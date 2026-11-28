@@ -553,7 +553,6 @@ o.cn=(Array.isArray(d.cn)?d.cn:[]).slice(0,60).map((c,i)=>({id:id(c&&c.id,i+3e4)
 o.cl=(Array.isArray(d.cl)?d.cl:[]).slice(0,2e4).filter(l=>l&&dk.test(l.d)).map((l,i)=>({id:id(l.id,i+4e4),c:Math.floor(+l.c),d:l.d,p:mnum(l.p)||0}))}
 return o}
 function mitems(k,all){const m=MD(),it=[];m.rec.filter(r=>r.from<=k&&(!r.to||r.to>=k)).forEach(r=>{const off=(r.off||[]).includes(k);if(!off||all)it.push({n:r.name,a:r.amt,c:r.cat,id:r.id,rec:1,off:off?1:0,day:r.day||0,pd:(r.paid||[]).includes(k)?1:0})});
-{const g={};m.cl.filter(l=>ymk(l.d)==k).forEach(l=>{const q=g[l.c]=g[l.c]||{n:0,a:0};q.n++;q.a+=l.p});m.cn.forEach(c=>{const q=g[c.id];if(q&&q.a>0)it.push({n:c.name+' ×'+q.n,a:Math.round(q.a*100)/100,c:c.cat,id:c.id,cn:1})})}
 m.tx.filter(t=>ymk(t.d)==k).forEach(t=>it.push({n:t.note,a:t.amt,c:t.cat,id:t.id,d:t.d}));return it}
 function mrender(){
 const m=MD(),k=mkey,bud=m.b[k]==null?null:m.b[k]+(m.carry[k]||0),it=mitems(k),sv=x=>mcat(x.c).sav,sm=f=>it.filter(f).reduce((s,x)=>s+x.a,0),spent=sm(x=>!sv(x)),put=sm(sv),left=(bud||0)-spent-put,tot=Math.max(bud||0,spent+put)||1;
