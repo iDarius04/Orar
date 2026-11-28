@@ -1,0 +1,91 @@
+/* Paleta de culori și setările de culoare pe discipline. */
+.swr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sw {
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  line-height: 1;
+}
+.sw.on {
+  border-color: var(--fg);
+  box-shadow: 0 0 0 2px var(--card) inset;
+}
+.sw.def {
+  background: var(--card);
+  color: var(--mut);
+  font-size: 12px;
+  border-color: var(--ln);
+}
+.sw.def.on {
+  border-color: var(--fg);
+}
+.cr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cnm {
+  flex: 0 0 220px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: var(--ln);
+}
+.cnm.set {
+  background: hsl(var(--h) var(--s) var(--l));
+}
+@media (max-width: 720px) {
+  #cc {
+    grid-column: 1/-1;
+  }
+  .cnm {
+    flex: 1 1 100%;
+  }
+  #CL {
+    margin: 0 12px;
+  }
+  .cr {
+    padding: 10px;
+    background: var(--card);
+    border-radius: 14px;
+  }
+  .sw {
+    width: 34px;
+    height: 34px;
+  }
+}
+details.cd2 {
+  margin: 18px 0 8px;
+}
+details.cd2 > summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+details.cd2[open] > summary {
+  margin-bottom: 8px;
+}
+@media (max-width: 720px) {
+  details.cd2 {
+    margin: 28px 12px 10px;
+  }
+  details.cd2 > summary {
+    font-size: 13px;
+    color: var(--mut);
+  }
+  #CL {
+    margin: 0;
+  }
+}
