@@ -1,0 +1,159 @@
+/* Modul ecran complet: navigare pe o singură zi. */
+/* ===== Mod ecran complet: navigare pe o singură zi ===== */
+body.fs-mode {
+  overflow: hidden;
+}
+body.fs-mode .w {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+body.fs-mode .w > :not(#top):not(.gw) {
+  display: none !important;
+}
+body.fs-mode #top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 0 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--ln);
+}
+body.fs-mode #top .nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin: 0 0 6px;
+}
+body.fs-mode #top .nav button,
+body.fs-mode #top .nav select {
+  min-height: 40px;
+  border-radius: 10px;
+}
+body.fs-mode #top .nav select {
+  flex: 1;
+  min-width: 0;
+}
+body.fs-mode #top #mcToggle {
+  display: none;
+}
+body.fs-mode #top #fsToggle {
+  white-space: nowrap;
+  padding: 0 12px;
+  border-color: var(--acc);
+  color: var(--acc);
+  font-weight: 600;
+}
+body.fs-mode #dt {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+body.fs-mode #dt button {
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+}
+body.fs-mode #dt button.act {
+  background: var(--acc);
+  color: var(--onacc);
+  box-shadow: none;
+}
+body.fs-mode #dt button small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+}
+body.fs-mode .gw {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 8px 0 0;
+  overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  box-shadow: none;
+}
+body.fs-mode .g {
+  min-width: 0 !important;
+  width: 100%;
+}
+body.fs-mode .hd {
+  padding: 7px 4px;
+  font-size: 13px;
+}
+body.fs-mode .hd small {
+  display: inline;
+  margin-left: 5px;
+  font-size: 11px;
+}
+body.fs-mode .b {
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 9px;
+}
+body.fs-mode .b b {
+  font-size: 13px;
+}
+body.fs-mode .tm {
+  display: block;
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+@media (max-width: 720px) {
+  body.fs-mode .w {
+    padding: env(safe-area-inset-top, 0px) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  body.fs-mode #top {
+    top: env(safe-area-inset-top, 0px);
+    padding: 4px 0 7px;
+  }
+  body.fs-mode #top .nav {
+    gap: 4px;
+  }
+  body.fs-mode #top .nav button,
+  body.fs-mode #top .nav select {
+    min-height: 38px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 13px;
+  }
+  body.fs-mode #top #fsToggle {
+    flex: 0 0 38px;
+    padding: 0;
+    font-size: 19px;
+  }
+  body.fs-mode #dt button {
+    font-size: 11px;
+    min-height: 32px;
+  }
+  body.fs-mode .gw {
+    margin-top: 7px;
+    border-radius: 12px;
+  }
+  body.fs-mode .b {
+    font-size: 11.5px;
+    padding: 5px 6px;
+  }
+  body.fs-mode .b b {
+    font-size: 12px;
+  }
+}

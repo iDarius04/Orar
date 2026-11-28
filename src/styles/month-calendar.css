@@ -1,0 +1,192 @@
+/* Calendarul lunar. */
+/* Calendar lunar */
+#mc[hidden] {
+  display: none;
+}
+#mc {
+  margin: 12px 0;
+  background: var(--card);
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  padding: 12px;
+}
+.mc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mc-head strong {
+  font-size: 16px;
+  text-transform: capitalize;
+}
+.mc-head button {
+  min-width: 42px;
+  min-height: 38px;
+}
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.mc-weekday {
+  text-align: center;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 3px 0;
+}
+.mc-day {
+  min-width: 0;
+  min-height: 68px;
+  padding: 6px 5px;
+  border: 1px solid var(--ln);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  text-align: left;
+}
+.mc-day.outside {
+  opacity: 0.45;
+}
+.mc-day.out-range {
+  opacity: 0.28;
+  cursor: default;
+}
+.mc-day.has-work {
+  background: color-mix(in srgb, #3478d4 13%, var(--card));
+  border-color: color-mix(in srgb, #3478d4 45%, var(--ln));
+}
+.mc-day.has-exam {
+  background: color-mix(in srgb, var(--bad) 13%, var(--card));
+  border-color: color-mix(in srgb, var(--bad) 55%, var(--ln));
+}
+.mc-day.has-work.has-exam {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #3478d4 16%, var(--card)) 0 50%,
+    color-mix(in srgb, var(--bad) 16%, var(--card)) 50% 100%
+  );
+  border-color: color-mix(in srgb, var(--bad) 48%, #3478d4);
+}
+.mc-day.selected {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.mc-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.mc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+.mc-tag {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 9px;
+  line-height: 1.3;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mc-work {
+  background: #3478d4;
+  color: #fff;
+}
+.mc-exam {
+  background: var(--bad);
+  color: #fff;
+}
+.mc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+  color: var(--mut);
+  font-size: 11px;
+}
+.mc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mc-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.mc-legend .work-key {
+  background: #3478d4;
+}
+.mc-legend .exam-key {
+  background: var(--bad);
+}
+#ck {
+  min-height: 38px;
+}
+@media (max-width: 720px) {
+  #mc {
+    margin: 10px 12px 0;
+    padding: 10px;
+    border: 0;
+    border-radius: 18px;
+    box-shadow:
+      0 1px 2px rgba(20, 24, 40, 0.06),
+      0 10px 28px -14px rgba(20, 24, 40, 0.25);
+  }
+  .mc-grid {
+    gap: 3px;
+  }
+  .mc-day {
+    min-height: 57px;
+    padding: 5px 3px;
+    border-radius: 8px;
+    gap: 4px;
+  }
+  .mc-num {
+    font-size: 12px;
+  }
+  .mc-tags {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mc-tag {
+    font-size: 8px;
+    padding: 1px 3px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mc-head {
+    margin-bottom: 8px;
+  }
+  .mc-head strong {
+    font-size: 15px;
+  }
+  .mc-head button {
+    min-height: 36px;
+    min-width: 38px;
+    padding: 4px 10px;
+  }
+  #ckWrap {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 721px) {
+  #sh {
+    align-items: center;
+  }
+  #sh .sc {
+    border-radius: 20px;
+  }
+}

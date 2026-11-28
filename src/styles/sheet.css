@@ -1,0 +1,89 @@
+/* Panoul de acțiuni (foaia de jos) și excepțiile (anulat / mutat). */
+/* ===== etapa 3: panou acțiuni + excepții ===== */
+.xc {
+  opacity: 0.45;
+}
+.xc b {
+  text-decoration: line-through;
+}
+.mv {
+  outline: 2px dashed var(--acc);
+  outline-offset: -2px;
+}
+#sh {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 12, 20, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#sh[hidden] {
+  display: none;
+}
+#sh .sc {
+  background: var(--card);
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  max-height: 85vh;
+  overflow: auto;
+  box-shadow: 0 -10px 40px -12px rgba(15, 20, 40, 0.4);
+}
+#sh h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+#sh .acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+#sh .acts button {
+  min-height: 46px;
+  border-radius: 12px;
+  text-align: left;
+}
+#sh .mvf {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+}
+#sh .mvf label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+@media (max-width: 460px) {
+  #sh .mvf {
+    grid-template-columns: 1fr 1fr;
+  }
+  #sh .mvf label:first-child {
+    grid-column: 1/-1;
+  }
+}
+#sh select,
+#sh input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+#sh .pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
+  font-weight: 600;
+}
+#sh .dng {
+  color: var(--bad);
+}
