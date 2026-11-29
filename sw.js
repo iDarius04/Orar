@@ -36,6 +36,7 @@ const PRECACHE = [
   "src/js/nutrition/model.js",
   "src/js/nutrition/render.js",
   "src/js/nutrition/events.js",
+  "src/js/nutrition/ai.js",
   "src/js/core/tabs.js",
   "src/js/main.js",
 ];

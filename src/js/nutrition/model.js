@@ -2,6 +2,8 @@
 // S.food = { goal: {kcal,p,c,f,water}, items: [aliment], log: [intrare], water: {"AAAA-LL-ZZ": pahare} }
 // aliment = { id, name, per: "100g" | "buc", kcal, p, c, f, fav?, del? }
 // intrare = { id, d: "AAAA-LL-ZZ", meal: "b"|"l"|"d"|"s", item: id aliment, q: grame sau bucăți }
+//        sau { id, d, meal, txt: "ce ai mâncat, în cuvinte", v?: {kcal,p,c,f} }: o masă scrisă liber;
+//        fără `v` e „de calculat” (valorile le completezi tu sau AI-ul); `ai: 1` și `note` dacă le-a pus AI-ul.
 const ND = () => {
   const f = (S.food = S.food || {});
   if (!f.goal) f.goal = Object.assign({}, NUT_GOAL);
@@ -33,8 +35,12 @@ function nutDay(d) {
   ND()
     .log.filter((e) => e.d == d)
     .forEach((e) => {
-      const it = nutFood(e.item),
-        a = it ? nutAmt(it, e.q) : { kcal: 0, p: 0, c: 0, f: 0 };
+      const it = e.txt ? null : nutFood(e.item),
+        a = e.txt
+          ? Object.assign({ kcal: 0, p: 0, c: 0, f: 0 }, e.v)
+          : it
+            ? nutAmt(it, e.q)
+            : { kcal: 0, p: 0, c: 0, f: 0 };
       for (const k in t) t[k] += a[k];
       (by[e.meal] || by.s).push({ e, it, a });
     });
@@ -54,11 +60,20 @@ function nutRecent(n = 10) {
   }
   return out;
 }
+// Mesele scrise liber care nu au încă valori.
+const nutPending = () => ND().log.filter((e) => e.txt && !e.v);
+// Valorile unei mese scrise liber, validate; null dacă lipsesc sau sunt toate 0.
+function nutVals(v) {
+  if (!v || typeof v != "object") return null;
+  const o = {};
+  ["kcal", "p", "c", "f"].forEach((k) => (o[k] = nutNum(v[k], 20000) || 0));
+  return o.kcal || o.p || o.c || o.f ? o : null;
+}
 // Copiază toate intrările dintr-o zi în alta. Întoarce câte au fost copiate.
 function nutCopyDay(from, to) {
   const f = ND(),
     src = f.log.filter((e) => e.d == from);
-  src.forEach((e) => f.log.push({ id: nid(), d: to, meal: e.meal, item: e.item, q: e.q }));
+  src.forEach((e) => f.log.push(Object.assign(JSON.parse(JSON.stringify(e)), { id: nid(), d: to })));
   return src.length;
 }
 function cleanFood(d) {
@@ -86,9 +101,21 @@ function cleanFood(d) {
       o.items.push(it);
     });
   (Array.isArray(d.log) ? d.log : []).slice(-30000).forEach((e, i) => {
-    const q = nutNum(e && e.q, 10000);
-    if (!e || !dk.test(e.d) || !(+e.item > 0) || !q) return;
-    o.log.push({ id: id(e.id, i), d: e.d, meal: meals.includes(e.meal) ? e.meal : "s", item: +e.item, q });
+    if (!e || !dk.test(e.d)) return;
+    const b = { id: id(e.id, i), d: e.d, meal: meals.includes(e.meal) ? e.meal : "s" },
+      q = nutNum(e.q, 10000),
+      txt = typeof e.txt == "string" ? e.txt.trim().slice(0, 300) : "";
+    if (txt) {
+      b.txt = txt;
+      const v = nutVals(e.v);
+      if (v) {
+        b.v = v;
+        if (e.ai) b.ai = 1;
+        if (e.note) b.note = String(e.note).slice(0, 200);
+      }
+    } else if (+e.item > 0 && q) Object.assign(b, { item: +e.item, q });
+    else return;
+    o.log.push(b);
   });
   for (const k in d.water || {}) {
     const v = Math.floor(+d.water[k]);

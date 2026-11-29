@@ -235,3 +235,19 @@
     min-height: 44px;
   }
 }
+
+.npend {
+  color: var(--acc);
+  font-style: normal;
+  font-size: 13px;
+}
+.ntxtb {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+#ntx {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}

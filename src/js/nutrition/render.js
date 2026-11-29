@@ -48,12 +48,14 @@ function nutRender() {
             '<button class="nrow" data-act="edit" data-id="' +
             r.e.id +
             '"><span>' +
-            (r.it ? san(r.it.name) : "<i>Aliment șters</i>") +
-            " <small>" +
-            nqty(r.it, r.e.q) +
-            "</small></span><span>" +
-            nfmt(r.a.kcal) +
-            " kcal</span></button>",
+            (r.e.txt
+              ? san(r.e.txt)
+              : (r.it ? san(r.it.name) : "<i>Aliment șters</i>") + " <small>" + nqty(r.it, r.e.q) + "</small>") +
+            "</span><span>" +
+            (r.e.txt && !r.e.v
+              ? '<i class="npend">' + (nutAsking.has(r.e.id) ? "se calculează…" : "de calculat") + "</i>"
+              : (r.e.ai ? "≈ " : "") + nfmt(r.a.kcal) + " kcal") +
+            "</span></button>",
         )
         .join("") +
       '<button class="nadd" data-act="add" data-meal="' +
@@ -169,7 +171,8 @@ function nutSheet() {
     h =
       "<h3>Adaugă la " +
       NUT_MEALS.find((m) => m[0] == s.meal)[1].toLowerCase() +
-      '</h3><input id="nq" type="search" placeholder="Caută aliment…" autocomplete="off" /><div id="nql"></div>' +
+      '</h3><input id="nq" type="search" placeholder="Caută aliment…" autocomplete="off" />' +
+      '<button class="ntxtb" data-act="txt">✎ Nu știi caloriile? Scrie ce ai mâncat</button><div id="nql"></div>' +
       '<div class="acts"><button data-act="newfood">+ Aliment nou</button><button data-act="close">Închide</button></div>';
   } else if (s.mode == "qty") {
     const it = nutFood(s.item),
@@ -197,6 +200,42 @@ function nutSheet() {
       '</label></div><p id="nqp" class="nprev"></p><div class="acts"><button class="act" data-act="saveq">' +
       (e ? "Salvează" : "Adaugă") +
       "</button>" +
+      (e ? '<button data-act="delq">Șterge din jurnal</button>' : '<button data-act="back">Înapoi</button>') +
+      '<button data-act="close">Închide</button></div>';
+  } else if (s.mode == "txt") {
+    const e = s.entry && ND().log.find((x) => x.id == s.entry),
+      v = (e && e.v) || {},
+      n = (k, l) =>
+        "<label>" +
+        l +
+        ' <input id="nv' +
+        k +
+        '" type="number" inputmode="decimal" min="0" step="any" value="' +
+        (v[k] == null ? "" : v[k]) +
+        '" /></label>';
+    h =
+      "<h3>" +
+      (e ? "Masă scrisă de tine" : "Scrie ce ai mâncat") +
+      '</h3><div class="st">Ex.: „2 sarmale cu mămăligă și smântână”. Dacă nu completezi valorile, masa rămâne „de calculat”.</div>' +
+      '<div class="nform"><label class="full">Ce ai mâncat <textarea id="ntx" rows="3" maxlength="300">' +
+      san((e && e.txt) || s.txt || "") +
+      '</textarea></label><label class="full">Masa ' +
+      mealSel(e ? e.meal : s.meal) +
+      "</label>" +
+      n("kcal", "Calorii (kcal)") +
+      n("p", "Proteine (g)") +
+      n("c", "Carbohidrați (g)") +
+      n("f", "Grăsimi (g)") +
+      "</div>" +
+      (e && e.note ? '<p class="st">AI: ' + san(e.note) + "</p>" : "") +
+      (nutAIerr && e && !e.v ? '<p class="cf">' + nutAIerr + "</p>" : "") +
+      (UID
+        ? '<p class="st">Lasă valorile goale și AI-ul le calculează după ce salvezi.</p>'
+        : '<p class="st">Calculul automat cu AI merge doar când ești conectat cu cont.</p>') +
+      '<div class="acts"><button class="act" data-act="savetxt">' +
+      (e ? "Salvează" : "Adaugă") +
+      "</button>" +
+      (e && UID ? '<button data-act="ai">Calculează din nou cu AI</button>' : "") +
       (e ? '<button data-act="delq">Șterge din jurnal</button>' : '<button data-act="back">Înapoi</button>') +
       '<button data-act="close">Închide</button></div>';
   } else if (s.mode == "food") {

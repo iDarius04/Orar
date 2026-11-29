@@ -73,3 +73,14 @@ test("tabul Mâncare: adaugi un aliment la o masă și rămâne după reîncărc
   await expect(page.locator("#nt")).toBeVisible();
   await expect(page.locator("#nt")).toContainText("Ou");
 });
+
+test("tabul Mâncare: o masă scrisă în cuvinte apare „de calculat”", async ({ page }) => {
+  await page.click("#sk");
+  await page.click("#tN");
+  await page.click('#nt [data-act="add"][data-meal="d"]');
+  await page.click('#nsh [data-act="txt"]');
+  await page.fill("#ntx", "2 sarmale cu mămăligă");
+  await page.click('#nsh [data-act="savetxt"]');
+  await expect(page.locator("#nt")).toContainText("2 sarmale cu mămăligă");
+  await expect(page.locator("#nt .npend")).toHaveText("de calculat");
+});

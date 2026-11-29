@@ -85,3 +85,29 @@ test("copierea zilei precedente creează intrări noi pentru ziua aleasă", () =
   assert.equal(log[1].d, "2026-11-29");
   assert.notEqual(log[1].id, 20);
 });
+
+test("o masă scrisă liber e „de calculat” până primește valori, și intră în total după", () => {
+  const app = load();
+  app.get(`ND().log.push({ id: 30, d: "2026-11-29", meal: "d", txt: "2 sarmale cu mămăligă" })`);
+  assert.equal(app.get("nutPending().length"), 1);
+  assert.equal(plain(app.get('nutDay("2026-11-29")')).t.kcal, 0);
+  app.get(`ND().log[0].v = { kcal: 650, p: 30, c: 55, f: 32 }`);
+  assert.equal(app.get("nutPending().length"), 0);
+  assert.equal(plain(app.get('nutDay("2026-11-29")')).t.kcal, 650);
+});
+
+test("cleanFood păstrează mesele scrise liber și valorile lor", () => {
+  const c = plain(
+    load().get("cleanFood")({
+      log: [
+        { id: 1, d: "2026-11-29", meal: "d", txt: " sarmale ", v: { kcal: "650", p: 30 } },
+        { id: 2, d: "2026-11-29", meal: "d", txt: "ciorbă", v: { kcal: 0 } },
+        { id: 3, d: "2026-11-29", meal: "d", txt: "   " },
+      ],
+    }),
+  );
+  assert.deepEqual(c.log, [
+    { id: 1, d: "2026-11-29", meal: "d", txt: "sarmale", v: { kcal: 650, p: 30, c: 0, f: 0 } },
+    { id: 2, d: "2026-11-29", meal: "d", txt: "ciorbă" },
+  ]);
+});

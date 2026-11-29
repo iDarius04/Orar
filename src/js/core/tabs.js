@@ -12,6 +12,9 @@ function setTab(t) {
     $(TABS[k][0]).classList.toggle("on", k == t);
   }
   if (t == "m") mrender();
-  if (t == "n") nutRender();
+  if (t == "n") {
+    nutRender();
+    nutAIpending();
+  }
 }
 for (const k in TABS) $(TABS[k][0]).onclick = () => setTab(k);
