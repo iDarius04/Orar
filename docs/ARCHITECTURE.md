@@ -20,6 +20,7 @@ src/
     fullscreen.css      modul ecran complet
     colors.css          paleta de culori pe discipline
     budget.css          taburile Orar/Bani și tot ce ține de buget
+    nutrition.css       tabul Mâncare (jurnalul de mese) și panoul lui de jos
   js/
     timetable/data.js        discipline, orarul fix, laboratoare, perioadele semestrului, zile libere
     core/state.js            starea aplicației (S), migrate(), salvarea în localStorage
@@ -39,6 +40,11 @@ src/
     budget/widgets.js        Bani: portofele, donut, plicuri, prognoză, scadențe, plan
     timetable/deadlines.js   termene limită și adăugarea rapidă
     timetable/ics-export.js  exportul în calendar (.ics)
+    nutrition/data.js        Mâncare: mesele, obiectivele implicite, lista de pornire cu alimente
+    nutrition/model.js       Mâncare: starea (S.food), cleanFood(), totalurile pe zi, copierea unei zile
+    nutrition/render.js      Mâncare: nutRender() și panoul de jos (nutSheet)
+    nutrition/events.js      Mâncare: acțiunile utilizatorului
+    core/tabs.js             comutarea între taburi (Orar, Bani, Mâncare)
     main.js                  pornirea aplicației (ultimul fișier)
 supabase/schema.sql     tabelele și regulile RLS
 scripts/serve.js        server static pentru dezvoltare locală (npm start)
@@ -74,6 +80,8 @@ treptat, fișier cu fișier, ca pas separat.
 - Local: `localStorage["orar-v2"]`. Pe server: un rând pe utilizator în `orar_data` (coloana `state`, JSON).
 - Versiunea formatului e `S.v` (acum 6). Orice schimbare a formei datelor trece prin `migrate()` și primește
   un test în `tests/unit/migration.test.js`.
+- Bani e în `S.money`, Mâncare în `S.food`. Ambele se creează la prima folosire (`MD()`, `ND()`), deci nu au
+  nevoie de migrare. Elementele din liste au `id`, ca `m3()` să le combine unul câte unul.
 - Datele vechi din `orar_state` sunt citite o singură dată, în `pull()`, dacă utilizatorul nu are încă rând în
   `orar_data`.
 

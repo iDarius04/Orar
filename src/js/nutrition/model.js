@@ -1,0 +1,101 @@
+// Mâncare: starea (S.food), validarea (cleanFood) și calculele pe zi.
+// S.food = { goal: {kcal,p,c,f,water}, items: [aliment], log: [intrare], water: {"AAAA-LL-ZZ": pahare} }
+// aliment = { id, name, per: "100g" | "buc", kcal, p, c, f, fav?, del? }
+// intrare = { id, d: "AAAA-LL-ZZ", meal: "b"|"l"|"d"|"s", item: id aliment, q: grame sau bucăți }
+const ND = () => {
+  const f = (S.food = S.food || {});
+  if (!f.goal) f.goal = Object.assign({}, NUT_GOAL);
+  if (!Array.isArray(f.items))
+    f.items = NUT_FOODS.map((x, i) => ({ id: i + 1, name: x[0], per: x[1], kcal: x[2], p: x[3], c: x[4], f: x[5] }));
+  if (!Array.isArray(f.log)) f.log = [];
+  if (!f.water || typeof f.water != "object") f.water = {};
+  return f;
+};
+// Număr ≥ 0 (acceptă și virgulă), rotunjit la o zecimală; null dacă nu e valid.
+const nutNum = (x, max = 1e5) => {
+  x = parseFloat(String(x).replace(",", "."));
+  return isFinite(x) && x >= 0 && x <= max ? Math.round(x * 10) / 10 : null;
+};
+let nutSeq = 0;
+const nid = () => Date.now() * 100 + (nutSeq++ % 100),
+  nshift = (d, n) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8) + n)).toISOString().slice(0, 10),
+  nutFood = (id) => ND().items.find((x) => x.id == id);
+// Valorile nutriționale pentru o cantitate dintr-un aliment.
+function nutAmt(it, q) {
+  const k = it.per == "buc" ? q : q / 100;
+  return { kcal: it.kcal * k, p: it.p * k, c: it.c * k, f: it.f * k };
+}
+// Totalul zilei și intrările grupate pe mese.
+function nutDay(d) {
+  const t = { kcal: 0, p: 0, c: 0, f: 0 },
+    by = {};
+  NUT_MEALS.forEach((m) => (by[m[0]] = []));
+  ND()
+    .log.filter((e) => e.d == d)
+    .forEach((e) => {
+      const it = nutFood(e.item),
+        a = it ? nutAmt(it, e.q) : { kcal: 0, p: 0, c: 0, f: 0 };
+      for (const k in t) t[k] += a[k];
+      (by[e.meal] || by.s).push({ e, it, a });
+    });
+  return { t, by };
+}
+// Alimentele folosite recent, cel mai nou primul.
+function nutRecent(n = 10) {
+  const out = [],
+    seen = new Set(),
+    log = ND().log;
+  for (let i = log.length - 1; i >= 0 && out.length < n; i--) {
+    const it = nutFood(log[i].item);
+    if (it && !it.del && !seen.has(it.id)) {
+      seen.add(it.id);
+      out.push(it);
+    }
+  }
+  return out;
+}
+// Copiază toate intrările dintr-o zi în alta. Întoarce câte au fost copiate.
+function nutCopyDay(from, to) {
+  const f = ND(),
+    src = f.log.filter((e) => e.d == from);
+  src.forEach((e) => f.log.push({ id: nid(), d: to, meal: e.meal, item: e.item, q: e.q }));
+  return src.length;
+}
+function cleanFood(d) {
+  const o = { goal: Object.assign({}, NUT_GOAL), items: [], log: [], water: {} },
+    dk = /^\d{4}-\d\d-\d\d$/,
+    meals = NUT_MEALS.map((m) => m[0]),
+    id = (x, i) => Math.floor(+x > 0 && +x < 9e15 ? +x : Date.now() + i),
+    g = (d && d.goal) || {};
+  for (const k in NUT_GOAL) {
+    const v = nutNum(g[k], 20000);
+    if (v != null) o.goal[k] = v;
+  }
+  if (!Array.isArray(d.items)) o.items = undefined;
+  else
+    d.items.slice(0, 2000).forEach((x, i) => {
+      if (!x || typeof x != "object") return;
+      const it = {
+        id: id(x.id, i),
+        name: String(x.name || "Aliment").slice(0, 60),
+        per: x.per == "buc" ? "buc" : "100g",
+      };
+      ["kcal", "p", "c", "f"].forEach((k) => (it[k] = nutNum(x[k], 10000) || 0));
+      if (x.fav) it.fav = 1;
+      if (x.del) it.del = 1;
+      o.items.push(it);
+    });
+  (Array.isArray(d.log) ? d.log : []).slice(-30000).forEach((e, i) => {
+    const q = nutNum(e && e.q, 10000);
+    if (!e || !dk.test(e.d) || !(+e.item > 0) || !q) return;
+    o.log.push({ id: id(e.id, i), d: e.d, meal: meals.includes(e.meal) ? e.meal : "s", item: +e.item, q });
+  });
+  for (const k in d.water || {}) {
+    const v = Math.floor(+d.water[k]);
+    if (dk.test(k) && v > 0 && v <= 50) o.water[k] = v;
+  }
+  if (!o.items) delete o.items;
+  return o;
+}
+let nday = mtoday(),
+  nsheet = null;

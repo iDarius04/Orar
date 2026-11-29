@@ -13,6 +13,7 @@ const PRECACHE = [
   "src/styles/fullscreen.css",
   "src/styles/colors.css",
   "src/styles/budget.css",
+  "src/styles/nutrition.css",
   "src/js/timetable/data.js",
   "src/js/core/state.js",
   "src/js/sync/sync.js",
@@ -31,6 +32,11 @@ const PRECACHE = [
   "src/js/budget/widgets.js",
   "src/js/timetable/deadlines.js",
   "src/js/timetable/ics-export.js",
+  "src/js/nutrition/data.js",
+  "src/js/nutrition/model.js",
+  "src/js/nutrition/render.js",
+  "src/js/nutrition/events.js",
+  "src/js/core/tabs.js",
   "src/js/main.js",
 ];
 self.addEventListener("install", (e) => {

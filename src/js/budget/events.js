@@ -301,16 +301,3 @@ $("mn").onchange = (e) => {
   save();
   mrender();
 };
-function mSetTab(t) {
-  mtab = t;
-  try {
-    localStorage.setItem("orar-tab", t);
-  } catch (e) {}
-  $("tt").style.display = t == "t" ? "" : "none";
-  $("mn").style.display = t == "m" ? "block" : "none";
-  $("tT").classList.toggle("on", t == "t");
-  $("tM").classList.toggle("on", t == "m");
-  if (t == "m") mrender();
-}
-$("tT").onclick = () => mSetTab("t");
-$("tM").onclick = () => mSetTab("m");

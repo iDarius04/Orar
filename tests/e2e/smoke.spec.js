@@ -55,3 +55,21 @@ test("o activitate personală adăugată rămâne salvată după reîncărcare",
   await page.click("#sk");
   await expect(page.locator("#G")).toContainText("Test e2e");
 });
+
+test("tabul Mâncare: adaugi un aliment la o masă și rămâne după reîncărcare", async ({ page }) => {
+  await page.click("#sk");
+  await page.click("#tN");
+  await expect(page.locator("#nt")).toBeVisible();
+  await expect(page.locator("#tt")).toBeHidden();
+  await page.click('#nt [data-act="add"][data-meal="b"]');
+  await page.fill("#nq", "ou");
+  await page.click('#nql [data-act="pick"] >> text=Ou');
+  await page.fill("#nqq", "2");
+  await expect(page.locator("#nqp")).toContainText("156 kcal");
+  await page.click('#nsh [data-act="saveq"]');
+  await expect(page.locator("#nsh")).toBeHidden();
+  await expect(page.locator("#nt .nring")).toContainText("156");
+  await page.reload();
+  await expect(page.locator("#nt")).toBeVisible();
+  await expect(page.locator("#nt")).toContainText("Ou");
+});
