@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="src/styles/fullscreen.css" />
     <link rel="stylesheet" href="src/styles/colors.css" />
     <link rel="stylesheet" href="src/styles/budget.css" />
+    <link rel="stylesheet" href="src/styles/nutrition.css" />
   </head>
   <body>
     <div id="lg">
@@ -33,7 +34,9 @@
       </form>
     </div>
     <div class="w">
-      <div id="tabs"><button id="tT" class="on">Orar</button><button id="tM">Bani</button></div>
+      <div id="tabs">
+        <button id="tT" class="on">Orar</button><button id="tM">Bani</button><button id="tN">Mâncare</button>
+      </div>
       <div id="tt">
         <h1>Planificator orar pe săptămâni</h1>
         <p class="sub">
@@ -176,6 +179,7 @@
         </p>
       </div>
       <div id="mn"></div>
+      <div id="nt"></div>
     </div>
     <div id="sh" hidden>
       <div class="sc">
@@ -183,6 +187,9 @@
         <div class="st" id="shi"></div>
         <div id="shb"></div>
       </div>
+    </div>
+    <div id="nsh" hidden>
+      <div class="sc" id="nsc"></div>
     </div>
     <!-- Ordinea contează: fișierele sunt scripturi clasice care împart același scope global (vezi docs/ARCHITECTURE.md). -->
     <script src="config.js"></script>
@@ -205,6 +212,11 @@
     <script src="src/js/budget/widgets.js"></script>
     <script src="src/js/timetable/deadlines.js"></script>
     <script src="src/js/timetable/ics-export.js"></script>
+    <script src="src/js/nutrition/data.js"></script>
+    <script src="src/js/nutrition/model.js"></script>
+    <script src="src/js/nutrition/render.js"></script>
+    <script src="src/js/nutrition/events.js"></script>
+    <script src="src/js/core/tabs.js"></script>
     <script src="src/js/main.js"></script>
   </body>
 </html>

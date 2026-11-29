@@ -47,7 +47,7 @@ let mq = 0,
   mfl = null,
   medt = null,
   mco = 0,
-  mtab = localStorage.getItem("orar-tab") == "m" ? "m" : "t";
+  mtab = localStorage.getItem("orar-tab") || "t";
 function cleanMoney(d) {
   const o = { b: {}, tx: [], rec: [], carry: {}, roll: {} },
     mk = /^\d{4}-\d\d$/,

@@ -98,6 +98,7 @@ function clean(d) {
     o.one.push(Object.assign({ id: Math.floor(num(q.id, 1, 9e15, Date.now() + 1000 + i)), wk: k }, b));
   });
   if (d.money && typeof d.money == "object") o.money = cleanMoney(d.money);
+  if (d.food && typeof d.food == "object") o.food = cleanFood(d.food);
   if (Array.isArray(d.dl))
     o.dl = d.dl
       .slice(0, 300)

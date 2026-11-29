@@ -1,0 +1,237 @@
+/* Tabul Mâncare: jurnalul de mese, inelul de calorii, apa și panoul de jos (#nsh). */
+#nt {
+  display: none;
+}
+.nnav {
+  align-items: center;
+}
+.nnav b {
+  flex: 1;
+  text-align: center;
+  text-transform: capitalize;
+}
+.ntop {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.nring {
+  width: 150px;
+  flex: none;
+}
+.nring circle {
+  fill: none;
+  stroke-width: 18;
+}
+.nring .bg {
+  stroke: var(--ln);
+}
+.nring .fg {
+  stroke: var(--acc);
+  stroke-linecap: round;
+}
+.nring .fg.over {
+  stroke: var(--bad);
+}
+.nring text {
+  fill: currentColor;
+  text-anchor: middle;
+}
+.nring .big {
+  font-size: 34px;
+  font-weight: 700;
+}
+.nring .sm {
+  font-size: 14px;
+  fill: var(--mut);
+}
+.nmac {
+  flex: 1;
+  min-width: 180px;
+}
+.nmac > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.nrest {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.nbar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ln);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.nbar i {
+  display: block;
+  height: 100%;
+}
+.nm-p .nbar i {
+  background: #26a69a;
+}
+.nm-c .nbar i {
+  background: #ffa726;
+}
+.nm-f .nbar i {
+  background: #ab47bc;
+}
+.ncard {
+  background: var(--card);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.ncard summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.nmh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 2px 0 4px;
+}
+.nmh span {
+  color: var(--mut);
+  font-size: 14px;
+}
+.nrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+  border-radius: 0;
+  padding: 8px 0;
+  color: inherit;
+  font: inherit;
+}
+.nrow small {
+  color: var(--mut);
+}
+.nrow > span:last-child {
+  white-space: nowrap;
+  color: var(--mut);
+}
+.nadd {
+  margin-top: 6px;
+}
+.nglass {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ng {
+  width: 26px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #29b6f6;
+  border-radius: 3px 3px 8px 8px;
+  background: none;
+}
+.ng.on {
+  background: #29b6f6;
+}
+.ngoal label,
+.nform label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.ngoal input {
+  width: 90px;
+}
+.nform {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+  margin-top: 10px;
+}
+.nform label {
+  flex-direction: column;
+  align-items: stretch;
+  font-size: 13px;
+}
+.nform .full {
+  grid-column: 1 / -1;
+}
+.nform label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}
+.nprev {
+  font-weight: 600;
+}
+.nsec {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mut);
+  margin: 12px 0 2px;
+}
+#nq {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+}
+/* Panoul de jos, la fel ca cel din Orar (#sh). */
+#nsh {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 12, 20, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#nsh[hidden] {
+  display: none;
+}
+#nsh .sc {
+  background: var(--card);
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  max-height: 85vh;
+  overflow: auto;
+  box-shadow: 0 -10px 40px -12px rgba(15, 20, 40, 0.4);
+}
+#nsh h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+#nsh .acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+#nsh .acts button {
+  min-height: 46px;
+  border-radius: 12px;
+}
+@media (pointer: coarse) {
+  #nt button:not(.ng),
+  #nt input,
+  #nsh input,
+  #nsh select {
+    min-height: 44px;
+  }
+}

@@ -4,8 +4,9 @@ render = function () {
   _render();
   dlRender();
   if (mtab == "m") mrender();
+  if (mtab == "n") nutRender();
 };
-mSetTab(mtab);
+setTab(mtab);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (cfgOK) {
   SB = supabase.createClient(cfg.url, cfg.key);
