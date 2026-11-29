@@ -44,9 +44,11 @@ src/
     nutrition/model.js       Mâncare: starea (S.food), cleanFood(), totalurile pe zi, copierea unei zile
     nutrition/render.js      Mâncare: nutRender() și panoul de jos (nutSheet)
     nutrition/events.js      Mâncare: acțiunile utilizatorului
+    nutrition/ai.js          Mâncare: calculul cu AI al meselor scrise în cuvinte (cheamă funcția Supabase)
     core/tabs.js             comutarea între taburi (Orar, Bani, Mâncare)
     main.js                  pornirea aplicației (ultimul fișier)
 supabase/schema.sql     tabelele și regulile RLS
+supabase/functions/     funcții Supabase (Deno); estimate-macros = estimarea caloriilor cu AI (docs/AI-MANCARE.md)
 scripts/serve.js        server static pentru dezvoltare locală (npm start)
 tests/unit/             teste node:test (merge, buget, migrare, precache)
 tests/e2e/              teste Playwright (pornire, navigare, Bani, salvare)

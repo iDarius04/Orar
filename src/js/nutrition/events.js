@@ -14,7 +14,10 @@ $("nt").onclick = (ev) => {
   else if (a == "add") nsheet = { mode: "pick", meal: b.dataset.meal };
   else if (a == "edit") {
     const e = f.log.find((x) => x.id == b.dataset.id);
-    if (e) nsheet = { mode: "qty", item: e.item, meal: e.meal, entry: e.id };
+    if (e)
+      nsheet = e.txt
+        ? { mode: "txt", meal: e.meal, entry: e.id }
+        : { mode: "qty", item: e.item, meal: e.meal, entry: e.id };
   } else if (a == "food") nsheet = { mode: "food", id: +b.dataset.id };
   else if (a == "newfood") nsheet = { mode: "food" };
   else if (a == "copy") {
@@ -55,7 +58,37 @@ $("nsh").onclick = (ev) => {
     s = nsheet;
   if (a == "close") nsheet = null;
   else if (a == "back") nsheet = { mode: "pick", meal: s.meal };
-  else if (a == "pick") nsheet = { mode: "qty", item: +b.dataset.id, meal: s.meal };
+  else if (a == "txt") nsheet = { mode: "txt", meal: s.meal, txt: $("nq").value.trim() };
+  else if (a == "savetxt" || a == "ai") {
+    const txt = $("ntx").value.trim().slice(0, 300),
+      meal = $("nqm").value,
+      v = nutVals({ kcal: $("nvkcal").value, p: $("nvp").value, c: $("nvc").value, f: $("nvf").value });
+    if (!txt) return $("ntx").focus();
+    let e = s.entry && f.log.find((x) => x.id == s.entry);
+    if (!e) f.log.push((e = { id: nid(), d: nday }));
+    const same = (x, y) => JSON.stringify(x || null) == JSON.stringify(y || null),
+      txtChanged = e.txt != txt;
+    Object.assign(e, { meal, txt });
+    if (a == "ai" || (e.ai && txtChanged && same(v, e.v))) {
+      // Recalculare: valorile vechi ale AI-ului nu mai corespund textului.
+      delete e.v;
+      delete e.ai;
+      delete e.note;
+    } else if (!same(v, e.v)) {
+      // Valori scrise de mână: nu mai sunt ale AI-ului.
+      delete e.ai;
+      delete e.note;
+      if (v) e.v = v;
+      else delete e.v;
+    }
+    nsheet = null;
+    nutDone();
+    if (!e.v) {
+      nutAIfail.delete(e.id);
+      nutAI(e.id);
+    }
+    return;
+  } else if (a == "pick") nsheet = { mode: "qty", item: +b.dataset.id, meal: s.meal };
   else if (a == "newfood") nsheet = { mode: "food", meal: s && s.meal };
   else if (a == "saveq") {
     const q = nutNum($("nqq").value, 10000),

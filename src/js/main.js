@@ -4,7 +4,10 @@ render = function () {
   _render();
   dlRender();
   if (mtab == "m") mrender();
-  if (mtab == "n") nutRender();
+  if (mtab == "n") {
+    nutRender();
+    nutAIpending();
+  }
 };
 setTab(mtab);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
