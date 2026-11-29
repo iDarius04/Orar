@@ -89,7 +89,7 @@ function cnHtml(m, k, opts) {
     pk = mshift(k, -1);
   return (
     "<h2>Contoare" +
-    (tot ? " <small>· total " + lei(tot) + "</small>" : "") +
+    (tot ? " <small>· total " + lei(tot) + " · doar evidență, nu scade din buget</small>" : "") +
     '</h2><div class="cng">' +
     m.cn
       .map((c) => {
@@ -226,7 +226,7 @@ function mpl(m, k, pl, pp, left, bud, days) {
         return (
           '<div class="pr' +
           (p.on ? " on" : "") +
-          '"><label class="sw"><input type="checkbox" data-a="pt" data-i="' +
+          '"><label class="tgl"><input type="checkbox" data-a="pt" data-i="' +
           p.id +
           '"' +
           (p.on ? " checked" : "") +

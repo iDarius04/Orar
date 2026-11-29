@@ -251,6 +251,11 @@ i.dot {
 .pr.on {
   opacity: 1;
 }
+/* Comutatorul planului: nu se micșorează și nu intră peste nume. */
+.pr .tgl {
+  flex: none;
+  display: block;
+}
 .pr .pn {
   flex: 1;
   min-width: 0;
@@ -290,7 +295,7 @@ i.dot {
 .sim b {
   font-size: 22px;
 }
-#mn .sw input[type="checkbox"] {
+#mn .tgl input[type="checkbox"] {
   width: 46px;
   height: 26px;
   border-radius: 13px;
@@ -300,7 +305,7 @@ i.dot {
   border: 0;
   background: var(--ln);
 }
-#mn .sw input[type="checkbox"]::after {
+#mn .tgl input[type="checkbox"]::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -314,10 +319,10 @@ i.dot {
   margin: 0;
   transition: left 0.15s;
 }
-#mn .sw input[type="checkbox"]:checked {
+#mn .tgl input[type="checkbox"]:checked {
   background: var(--acc);
 }
-#mn .sw input[type="checkbox"]:checked::after {
+#mn .tgl input[type="checkbox"]:checked::after {
   left: 23px;
   transform: none;
 }
