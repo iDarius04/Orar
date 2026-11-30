@@ -45,7 +45,16 @@ function push() {
 }
 let RT = 0;
 const J = JSON.stringify,
-  eq = (a, b) => J(a) === J(b),
+  // Comparăm după conținut, nu după ordinea cheilor: serverul (prin clean) poate întoarce aceleași date cu cheile în altă ordine.
+  canon = (x) =>
+    Array.isArray(x)
+      ? x.map(canon)
+      : x && typeof x == "object"
+        ? Object.keys(x)
+            .sort()
+            .reduce((o, k) => ((o[k] = canon(x[k])), o), {})
+        : x,
+  eq = (a, b) => a === b || J(canon(a)) === J(canon(b)),
   strip = (o) => {
     const c = { ...o };
     delete c.ts;
@@ -112,3 +121,45 @@ const save = () => {
   loc();
   push();
 };
+// Păstrează ce ai scris într-un formular (text, categoria aleasă, cursorul) când pagina se redesenează din cauza sincronizării.
+function keepForm(fn) {
+  const roots = ["mn", "nt", "nsc"].map((id) => document.getElementById(id)).filter(Boolean),
+    saved = [],
+    act = document.activeElement,
+    key = (e) => (e.type == "radio" ? "r:" + e.name + ":" + e.value : e.id ? "i:" + e.id : null);
+  let focus = null;
+  roots.forEach((r) =>
+    r.querySelectorAll("input,textarea,select").forEach((e) => {
+      const k = key(e);
+      if (!k || e.type == "file") return;
+      saved.push([k, e.type == "radio" || e.type == "checkbox" ? e.checked : e.value]);
+      if (e === act) {
+        let s = null;
+        try {
+          s = [e.selectionStart, e.selectionEnd];
+        } catch (x) {}
+        focus = [k, s];
+      }
+    }),
+  );
+  fn();
+  const find = (k) => {
+    for (const r of roots) for (const e of r.querySelectorAll("input,textarea,select")) if (key(e) === k) return e;
+    return null;
+  };
+  saved.forEach(([k, v]) => {
+    const e = find(k);
+    if (!e) return;
+    if (e.type == "radio" || e.type == "checkbox") e.checked = v;
+    else if (e.value !== v) e.value = v;
+  });
+  if (focus) {
+    const e = find(focus[0]);
+    if (e && document.activeElement !== e) {
+      try {
+        e.focus({ preventScroll: true });
+        if (focus[1] && focus[1][0] != null) e.setSelectionRange(focus[1][0], focus[1][1]);
+      } catch (x) {}
+    }
+  }
+}

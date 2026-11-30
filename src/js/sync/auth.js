@@ -70,11 +70,21 @@ async function pull() {
         loc();
         sel = null;
         ed = null;
-        render();
+        keepForm(render);
       },
       bs = getBase(),
       lc = strip(pack()),
       rs = strip(d);
+    // Serverul are exact ce ai și tu: nu redesenăm nimic (altfel s-ar șterge ce scrii acum într-un formular).
+    if (eq(rs, lc)) {
+      setBase();
+      if (rt > lt) {
+        S.ts = rt;
+        loc();
+      }
+      SY("sincronizat ✓");
+      return;
+    }
     if (!bs) {
       if (rt > lt) {
         apply(d);
