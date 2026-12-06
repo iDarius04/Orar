@@ -54,7 +54,7 @@ function nutCleanBody(d) {
 // Profilul curent (fără să-l creeze).
 const nutBody = () => (S.cfg && S.cfg.body) || {};
 // Mifflin-St Jeor → ținte de pornire. null dacă lipsesc date sau vârsta e sub 18 ani.
-// p = { goal, w, h, a, sex, act, pkg? } → { bmr, tdee, kcal, p, c, f }
+// p = { goal, w, h, a, sex, act, pkg? } → { bmr, tdee, kcal, p, c, f, note? }
 function nutCalc(p) {
   if (!p || !(p.a >= 18) || !(p.w > 0) || !(p.h > 0) || !NUT_FLOOR[p.sex] || !(p.act > 0)) return null;
   const goal = NUT_GOALS.some((g) => g[0] == p.goal) ? p.goal : "keep",
@@ -70,11 +70,21 @@ function nutCalc(p) {
     P = nutR5(pkg * wr);
   let F = nutR5(Math.max(0.6 * wr, (0.25 * kcal) / 9)),
     C = nutR5((kcal - 4 * P - 9 * F) / 4);
+  let note = "";
   if (C < 100) {
+    // Grăsimile coboară la minimul de 0,6 g/kg (greutatea de referință) înainte de carbohidrați.
     F = nutR5(0.6 * wr);
     C = nutR5((kcal - 4 * P - 9 * F) / 4);
   }
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p: P, c: Math.max(0, C), f: F };
+  if (C < 0) {
+    // Proteinele + grăsimile depășesc singure caloriile: urcăm caloriile cât să se potrivească macro-urile.
+    kcal = 50 * Math.ceil((4 * P + 9 * F) / 50);
+    C = Math.max(0, nutR5((kcal - 4 * P - 9 * F) / 4));
+    note = "Caloriile au fost mărite ca să acopere proteinele și grăsimile minime.";
+  }
+  const r = { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p: P, c: C, f: F };
+  if (note) r.note = note;
+  return r;
 }
 // Zi de sală: antrenament planificat (gyPlanned, de la tabul Sală) sau deja notat în S.gym.ses.
 function nutGymDay(d) {
@@ -105,8 +115,9 @@ function nutDayStat(d) {
 // Lunea din săptămâna care conține data d.
 const nutMonday = (d) => nshift(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 // Rezumatul săptămânii (funcție pură). days = 7 × { d, t, n, w, g: ținta zilei }.
-// floor = pragul pentru check-in. Întoarce statistici + ≤3 observații neutre și `check` (mesajul blând).
-function nutWeekSum(days, floor = 1200) {
+// floor = pragul pentru check-in; hk = „Ascunde caloriile” (fără observația despre calorii).
+// Întoarce statistici + ≤3 observații neutre și `check` (mesajul blând).
+function nutWeekSum(days, floor = 1200, hk = false) {
   const L = days.filter((x) => x.n > 0),
     n = L.length,
     pOk = (x) => x.g.p > 0 && x.t.p >= 0.9 * x.g.p,
@@ -128,7 +139,8 @@ function nutWeekSum(days, floor = 1200) {
     );
   if (n < 5) ins.push("Ai notat " + n + " zile. Rezumatul e mai precis cu mai multe zile (fără presiune).");
   const dk = o.tk ? (o.kcal - o.tk) / o.tk : 0;
-  if (Math.abs(dk) > 0.1)
+  // Cu „Ascunde caloriile” pornit nu vorbim deloc despre calorii.
+  if (!hk && Math.abs(dk) > 0.1)
     ins.push(
       "Media caloriilor a fost cu ~" + Math.round(Math.abs(dk) * 100) + "% " + (dk > 0 ? "peste" : "sub") + " țintă.",
     );
@@ -147,7 +159,7 @@ function nutWeek(mon) {
     const d = nshift(mon, i);
     days.push(Object.assign(nutDayStat(d), { g: nutTargets(d) }));
   }
-  return nutWeekSum(days, NUT_FLOOR[nutBody().sex] || 1200);
+  return nutWeekSum(days, NUT_FLOOR[nutBody().sex] || 1200, !!nutBody().hk);
 }
 // „Ce să mai mănânc”: până la 3 idei din alimentele tale pentru ce a rămas din zi (funcție pură).
 // items = lista de alimente, goal = ținta zilei, t = totalul zilei, fav = Set cu id-urile recente.

@@ -270,3 +270,23 @@ test("cleanFood: păstrează cele mai noi alimente și dă id-uri de rezervă st
   assert.equal(again.log[0].id, c.log[0].id);
   assert.deepEqual(plain(cleanFood(c)), c, "idempotent");
 });
+
+test("nutCalc: dacă proteinele + grăsimile depășesc caloriile, caloriile cresc și macro-urile se potrivesc", () => {
+  const nutCalc = load().get("nutCalc");
+  // Date extreme (vârsta în afara validării), ca să forțăm cazul: 4P + 9F > kcal.
+  const r = plain(nutCalc({ goal: "cut", w: 145, h: 220, a: 200, sex: "f", act: 1.2, pkg: 2.2 }));
+  assert.equal(r.f, 85, "grăsimile la minimul 0,6 × greutatea de referință");
+  assert.ok(r.c >= 0);
+  assert.ok(4 * r.p + 9 * r.f <= r.kcal, "proteinele + grăsimile încap în calorii");
+  assert.ok(r.kcal - (4 * r.p + 4 * r.c + 9 * r.f) < 50, "macro-urile acoperă caloriile");
+  assert.match(r.note, /Caloriile au fost mărite/);
+  assert.equal(nutCalc({ goal: "gain", w: 75, h: 180, a: 21, sex: "m", act: 1.55 }).note, undefined);
+});
+
+test("nutWeekSum: cu „Ascunde caloriile” nu apare observația despre calorii", () => {
+  const s = load().get("nutWeekSum");
+  const days = ["a", "b", "c", "d"].map((d) => day(d, 2800, 150, 2, 8));
+  days.push(none("e"), none("f"), none("g"));
+  assert.ok(plain(s(days)).ins.some((x) => /Media caloriilor/.test(x)));
+  assert.ok(!plain(s(days, 1200, true)).ins.some((x) => /calori/i.test(x)));
+});

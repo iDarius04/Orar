@@ -30,7 +30,7 @@ Carbs follow the USDA convention and include fiber. EU labels exclude it, so add
 
 In "Obiective zilnice", add a choice: **"Folosesc valori manuale"** (default, the current inputs) or **"Calculează pentru mine"**.
 
-Stored as `S.food.profile = {mode:"manual"|"auto", goal:"cut"|"keep"|"gain", w, h, a, sex:"m"|"f"|"x", act, pkg, gymCarbs}`. Validate it in `cleanFood`: w 35–250 kg, h 130–220 cm, a 18–90.
+Stored in `S.cfg.body = {mode:"manual"|"auto", goal:"cut"|"keep"|"gain", w, h, a, sex:"m"|"f"|"x", act, pkg, gymCarbs, hk, ckw}` (not in `S.food`: a missing nested field counts as a deletion during sync, see plan-data.md). Created via `CD()` and validated by `nutCleanBody(d)`: w 35–250 kg, h 130–220 cm, a 18–90, act ∈ {1.2, 1.375, 1.55, 1.725}, pkg 1.6–2.2; invalid fields and unknown keys are dropped (`"bulk"` is accepted as `"gain"`). `hk` = "Ascunde caloriile", `ckw` = Monday of the week whose check-in card was dismissed. The calculated targets are written to `S.food.goal` only when the user taps "Aplică țintele".
 
 **Inputs:** Obiectiv (Slăbire / Menținere / Masă musculară), Greutate (kg), Înălțime (cm), Vârstă, Sex (Bărbat / Femeie / Prefer să nu spun), Activitate.
 
@@ -47,6 +47,7 @@ P = round5(pkg × w)              pkg default 1.8 (cut: 2.0), slider 1.6–2.2
 F = round5(max(0.6 × w, 0.25 × kcal / 9))
 C = round5((kcal − 4P − 9F) / 4)
 if C < 100: F = round5(0.6 × w), then recompute C
+if C < 0:   kcal = ceil to 50 of (4P + 9F), recompute C, show a note that kcal was raised
 ```
 
 `round5(x) = 5 × Math.round(x / 5)`. If BMI ≥ 30, use `w_ref = 25 × (h/100)²` for P and F. Show the results as editable fields. Editing any field switches the mode to manual.

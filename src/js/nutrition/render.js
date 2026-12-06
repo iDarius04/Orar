@@ -136,7 +136,7 @@ function nutRender() {
         (prev == 1 ? " aliment" : " alimente") +
         ")</button></div>"
       : "") +
-    (hk ? "" : nutSugHtml(g, t)) +
+    nutSugHtml(g, t, hk) +
     meals +
     '<div class="ncard"><div class="nmh"><b>Apă</b><span>' +
     w +
@@ -234,7 +234,7 @@ function nutSheet() {
       n("f", "Grăsimi (g)") +
       "</div>" +
       (e && e.note ? '<p class="st">AI: ' + san(e.note) + "</p>" : "") +
-      (nutAIerr && e && !e.v ? '<p class="cf">' + nutAIerr + "</p>" : "") +
+      (nutAIerr && e && !e.v ? '<p class="cf">' + san(nutAIerr, 200) + "</p>" : "") +
       (UID
         ? '<p class="st">Lasă valorile goale și AI-ul le calculează după ce salvezi.</p>'
         : '<p class="st">Calculul automat cu AI merge doar când ești conectat cu cont.</p>') +
@@ -495,11 +495,14 @@ function nutGoalHtml(g) {
             r.c +
             " g · G " +
             r.f +
-            ' g</p><p class="st">Estimare de pornire; ajustează după cum te simți în 2–3 săptămâni.</p><div class="acts"><button class="act" data-act="applyt">Aplică țintele</button></div>'
+            " g</p>" +
+            (r.note ? '<p class="st">' + r.note + "</p>" : "") +
+            '<p class="st">Estimare de pornire; ajustează după cum te simți în 2–3 săptămâni.</p><div class="acts"><button class="act" data-act="applyt">Aplică țintele</button></div>'
           : '<p class="st">Completează toate câmpurile ca să vezi o estimare.</p>');
   }
   return (
-    '<details class="ncard ngoal"><summary>Obiective zilnice</summary>' +
+    '<details class="ncard ngoal"><summary>Obiective zilnice (ținte estimate)</summary>' +
+    '<p class="st">Țintele sunt estimate: un punct de pornire, nu sfat medical.</p>' +
     '<div class="nmode"><label><input type="radio" name="nbmode" value="manual"' +
     (auto ? "" : " checked") +
     ' /> Folosesc valori manuale</label><label><input type="radio" name="nbmode" value="auto"' +
