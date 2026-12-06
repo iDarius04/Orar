@@ -71,12 +71,13 @@ test("odihna-scurta: 22:00 → 08:00 = 10 ore nu; 22:30 → 08:00 = 9,5 ore da; 
   app.add(W, 0, 15.5, 22, { kind: "work", name: "Muncă" });
   app.add(W, 1, 8, 10);
   assert.equal(has(app, "odihna-scurta"), false);
-  assert.equal(has(app, "somn-ok"), true);
+  assert.equal(app.obs().find((x) => x.id == "somn-ok").msg, "După serile lungi ai destul timp de odihnă.");
   app = load();
   app.add(W, 0, 15.5, 22.5, { kind: "work", name: "Muncă" });
   app.add(W, 1, 8, 10);
   const o = app.obs().find((x) => x.id == "odihna-scurta");
-  assert.equal(o.msg, "Între Luni seara (22:30) și Marți (08:00) rămân doar 9,5 ore.");
+  assert.equal(o.msg, "Între luni seara (22:30) și marți (08:00) rămân doar 9,5 ore.");
+  assert.equal(o.tip, "Poți pregăti din timp lucrurile pentru dimineață.");
   assert.equal(o.d, 0);
   assert.equal(has(app, "somn-ok"), false);
   // seara se termină înainte de 22:00: nu se verifică, chiar dacă odihna e scurtă
@@ -92,7 +93,7 @@ test("odihna-scurta: duminică → luni se uită în săptămâna următoare; nu
   app.add(W + 1, 0, 8, 10);
   assert.equal(
     app.obs().find((x) => x.id == "odihna-scurta").msg,
-    "Între Duminică seara (23:00) și Luni (08:00) rămân doar 9 ore.",
+    "Între duminică seara (23:00) și luni (08:00) rămân doar 9 ore.",
   );
   app = load();
   const last = app.get("NW") - 1;

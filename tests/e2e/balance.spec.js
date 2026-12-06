@@ -28,18 +28,18 @@ async function seed(page, extra = () => {}) {
     render();
   }, extra === true);
 }
-const REST = "Între Joi seara (22:30) și Vineri (08:00) rămân doar 9,5 ore.";
+const REST = "Între joi seara (22:30) și vineri (08:00) rămân doar 9,5 ore.";
 
 test("arată observația, punctul pe zi, și „✕” o ascunde doar în săptămâna aceasta", async ({ page }) => {
   await seed(page);
   const card = page.locator("#bal .bl-card");
   await expect(card).toContainText(REST);
-  await expect(card).toContainText("Pregătește lucrurile de dimineață din timp");
+  await expect(card).toContainText("Poți pregăti din timp lucrurile pentru dimineață.");
   await expect(page.locator(".bl-dot").first()).toBeAttached();
-  await expect(page.locator(`.bl-dot[title*="Joi seara"]`).first()).toBeAttached();
+  await expect(page.locator(`.bl-dot[title*="joi seara"]`).first()).toBeAttached();
   await card.locator(".bl-obs", { hasText: REST }).locator(".bl-x").click();
   await expect(card).not.toContainText(REST);
-  await expect(page.locator(`.bl-dot[title*="Joi seara"]`)).toHaveCount(0);
+  await expect(page.locator(`.bl-dot[title*="joi seara"]`)).toHaveCount(0);
   await page.reload();
   await page.click("#sk");
   await page.click("#tT");

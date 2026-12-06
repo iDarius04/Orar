@@ -175,17 +175,17 @@ function balAll(w, from) {
           "atentie",
           d,
           "Între " +
-            D[d] +
+            D[d].toLowerCase() +
             " seara (" +
             balHm(end) +
             ") și " +
-            D[(d + 1) % 7] +
+            D[(d + 1) % 7].toLowerCase() +
             " (" +
             balHm(s) +
             ") rămân doar " +
             balN(rest) +
             " ore.",
-          "Pregătește lucrurile de dimineață din timp și culcă-te cât mai repede după.",
+          "Poți pregăti din timp lucrurile pentru dimineață.",
         ),
       );
     }
@@ -248,7 +248,7 @@ function balAll(w, from) {
       ),
     );
   // pozitive
-  if (late && !shortRest) o.push(balObj("somn-ok", "bine", null, "După turele de seară ai destul timp de odihnă."));
+  if (late && !shortRest) o.push(balObj("somn-ok", "bine", null, "După serile lungi ai destul timp de odihnă."));
   const fe = freeEve.findIndex((f, d) => f && d >= from);
   if (fe >= 0)
     o.push(balObj("seara-libera", "bine", fe, "Ai o seară liberă " + D[fe].toLowerCase() + " — bună pentru odihnă."));
@@ -300,10 +300,7 @@ function balGym(w) {
         add(
           "sala-dupa-tura",
           d,
-          when +
-            ", după tura până la " +
-            balHm(late < 0 ? late + 24 : late) +
-            ": după o tură târzie recuperarea e mai grea.",
+          when + ": sala începe la scurt timp după tura încheiată la " + balHm(late < 0 ? late + 24 : late) + ".",
           "Poți alege un antrenament mai ușor sau altă zi.",
         );
       const next = (d < 6 ? A.filter((y) => y.d == d + 1) : nx.filter((y) => y.d == 0)).filter(cls);
@@ -315,17 +312,17 @@ function balGym(w) {
             "sala-curs-devreme",
             d,
             "Între sala de " +
-              D[d] +
+              D[d].toLowerCase() +
               " (" +
               balHm(g.e) +
               ") și cursul de " +
-              D[(d + 1) % 7] +
+              D[(d + 1) % 7].toLowerCase() +
               " (" +
               balHm(s) +
-              ") rămân " +
+              ") rămân doar " +
               balN(gap) +
-              " ore — mai puțin de 8 h până la curs.",
-            "Dacă se poate, mută antrenamentul mai devreme.",
+              " ore.",
+            "Dacă se poate, mută antrenamentul mai devreme, ca să rămână timp de somn.",
           );
       }
     });
@@ -472,7 +469,7 @@ function balCard(w, obs) {
             " (" +
             balFd(x.di) +
             "): " +
-            D[x.j % 7] +
+            D[x.j % 7].toLowerCase() +
             " " +
             balHm(x.s) +
             "–" +

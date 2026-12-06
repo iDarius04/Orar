@@ -97,7 +97,7 @@
 .bl-help summary,
 .bl-set summary {
   cursor: pointer;
-  min-height: 32px;
+  min-height: 44px;
   display: flex;
   align-items: center;
 }
@@ -166,4 +166,9 @@
   grid-column: 1 / -1;
   justify-self: start;
   min-height: 44px;
+}
+/* În tabul Azi cardul urmează cardurile de acolo. */
+.az .bl-card {
+  margin: 0 0 8px;
+  border: 1px solid var(--ln);
 }

@@ -54,7 +54,7 @@ test("sala-dupa-tura: tura până la ≥ 21:00 și sala la < 3 h după; 20:45 sa
   app.gym(W, 1, 23.75, 24);
   assert.equal(
     app.find("sala-dupa-tura").msg,
-    "Marți, 23:45–24:00, după tura până la 21:00: după o tură târzie recuperarea e mai grea.",
+    "Marți, 23:45–24:00: sala începe la scurt timp după tura încheiată la 21:00.",
   );
   app = load();
   app.work(W, 1, 14, 20.75);
@@ -81,10 +81,8 @@ test("sala-curs-devreme: sub 8 h până la primul curs de a doua zi; exact 8 h n
   app.gym(W, 1, 22, 23.5);
   const o = app.find("sala-curs-devreme");
   assert.equal(o.d, 1);
-  assert.equal(
-    o.msg,
-    "Între sala de Marți (23:30) și cursul de Miercuri (07:00) rămân 7,5 ore — mai puțin de 8 h până la curs.",
-  );
+  assert.equal(o.tip, "Dacă se poate, mută antrenamentul mai devreme, ca să rămână timp de somn.");
+  assert.equal(o.msg, "Între sala de marți (23:30) și cursul de miercuri (07:00) rămân doar 7,5 ore.");
   app = load();
   app.cls(0, 7);
   app.gym(W, 6, 22, 23.5);
