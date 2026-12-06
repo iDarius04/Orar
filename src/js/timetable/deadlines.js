@@ -1,5 +1,8 @@
 // Termene limită și adăugarea rapidă de activități/examene.
 const DL = () => (S.dl = S.dl || []);
+// Taie textul brut la n caractere ÎNAINTE de escapare (altfel tăietura poate rupe o entitate: „&quo”)
+// și fără să rupă un caracter din două unități UTF-16 (ex. emoji). Limitele sunt cele din clean() (backup.js).
+const ttCut = (s, n) => Array.from(s).slice(0, n).join("");
 function dlRender() {
   const t = mtoday(),
     el = $("tdl");
@@ -24,7 +27,7 @@ function dlRender() {
 }
 $("tdb").onclick = () => {
   const d = $("tdd").value,
-    n = esc($("tdn").value.trim());
+    n = esc(ttCut($("tdn").value.trim(), 60));
   if (!n || !/^\d{4}-\d\d-\d\d$/.test(d)) return;
   DL().push({ id: Date.now(), name: n, d });
   $("tdn").value = "";
@@ -57,7 +60,7 @@ $("qqb").onclick = () => {
   S.one.push({
     id: Date.now(),
     wk: wkey(Math.floor(i / 7)),
-    name: esc($("qqn").value.trim() || (k == "exam" ? "Examen" : "Activitate")),
+    name: esc(ttCut($("qqn").value.trim(), 80) || (k == "exam" ? "Examen" : "Activitate")),
     kind: k == "work" ? "work" : "personal",
     exam: k == "exam" ? 1 : 0,
     days: [i % 7],

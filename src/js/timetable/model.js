@@ -20,10 +20,10 @@ const off = (w, d) => {
   const f = FREE[dkey(w, d)];
   return f ? "zi liberă · " + f : "";
 };
+// Ora zecimală → „H:MM”. Rotunjim totalul de minute, altfel 9.9999 ar da „9:60”.
 const hm = (t) => {
-    const h = Math.floor(t),
-      m = Math.round((t - h) * 60);
-    return h + ":" + String(m).padStart(2, "0");
+    const m = Math.round(t * 60);
+    return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
   },
   esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]),
   nm = (x) => x.nm || C[x.c];
