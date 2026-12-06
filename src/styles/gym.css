@@ -1,1 +1,496 @@
 /* Sală: tabul #gy. Clasele încep cu .gy- */
+.gy-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 0 120px;
+}
+.gy-card {
+  background: var(--card);
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 0 0 8px;
+}
+.gy-card summary {
+  cursor: pointer;
+  padding: 4px 0;
+  min-height: 32px;
+}
+.gy-card summary .st {
+  font-weight: 400;
+}
+.gy-sec {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mut);
+  margin: 20px 4px 6px;
+}
+#gysh .gy-sec {
+  margin: 12px 0 2px;
+}
+.gy-today b {
+  display: block;
+  font-size: 18px;
+  margin: 2px 0 10px;
+}
+.gy-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gy-acts button {
+  flex: 1 1 auto;
+}
+#gy button,
+#gysh button {
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+}
+#gy .gy-pri {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: var(--acc);
+  font-weight: 600;
+}
+#gy .gy-dng {
+  color: var(--bad);
+}
+#gy .gy-sm {
+  min-height: 36px;
+  padding: 4px 12px;
+}
+#gy .gy-x {
+  min-width: 44px;
+  background: none;
+  border: 0;
+  color: var(--mut);
+}
+.gy-dash {
+  width: 100%;
+  margin: 4px 0 8px;
+  background: none;
+  border: 1.5px dashed var(--ln);
+  color: var(--mut);
+}
+.gy-empty .st {
+  margin: 0;
+}
+/* rânduri de listă (sesiuni, programe, exerciții) */
+.gy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border-bottom: 1px solid var(--ln);
+  padding: 6px 0;
+}
+.gy-row:last-child,
+.gy-card > .gy-row:last-of-type {
+  border-bottom: 0;
+}
+#gy button.gy-open {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 6px 0;
+  color: inherit;
+}
+.gy-open > span:first-child,
+.gy-day .gy-open {
+  min-width: 0;
+}
+.gy-day .gy-open {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.gy-open .st {
+  display: block;
+  font-size: 13px;
+}
+/* badge PR: forma lui .examt, verde */
+.gy-pr {
+  display: inline-block;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #2e7d4f;
+  color: #fff;
+  vertical-align: middle;
+}
+/* formular de planificare */
+.gy-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  align-items: end;
+}
+.gy-form label,
+#gysh label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.gy-form input,
+.gy-form select,
+#gysh input:not([type="checkbox"]),
+#gysh select {
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--fg);
+}
+.gy-form button,
+.gy-form p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#gy label.gy-tgl {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--fg);
+  font-size: 14px;
+}
+#gy .gy-tgl input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+}
+/* volum săptămânal */
+.gy-vol {
+  display: grid;
+  grid-template-columns: 110px 1fr 28px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.gy-vol b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gy-vbar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--ln) var(--b0),
+    color-mix(in srgb, var(--mut) 35%, var(--ln)) var(--b0) var(--b1),
+    var(--ln) var(--b1)
+  );
+  overflow: hidden;
+}
+.gy-vbar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--acc);
+}
+.gy-safe {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  line-height: 1.45;
+}
+.gy-safe li {
+  margin-bottom: 6px;
+}
+/* antrenamentul în curs */
+.gy-live-h {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + var(--tabs-h, 0px));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg);
+  padding: 8px 2px;
+  margin-bottom: 8px;
+}
+.gy-live-h b {
+  display: block;
+  font-size: 17px;
+}
+#gyclk {
+  font-variant-numeric: tabular-nums;
+}
+.gy-exh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.gy-exh b {
+  font-size: 16px;
+}
+#gy .gy-chip {
+  min-height: 32px;
+  margin: 6px 0 2px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 10%, var(--card));
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.gy-set {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr 52px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.gy-set.done {
+  grid-template-columns: 24px 1fr 52px;
+  background: color-mix(in srgb, var(--acc) 10%, var(--card));
+  border-radius: 10px;
+  border-bottom-color: transparent;
+  margin-top: 4px;
+  padding: 2px 0;
+}
+.gy-set.warm {
+  background: color-mix(in srgb, var(--mut) 10%, var(--card));
+}
+.gy-set:not(.done) .gy-step b {
+  color: var(--mut);
+}
+.gy-i {
+  text-align: center;
+  color: var(--mut);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#gy .gy-val {
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gy-val small {
+  color: var(--mut);
+  font-weight: 400;
+}
+.gy-ok {
+  text-align: center;
+  color: var(--acc);
+  font-weight: 700;
+}
+.gy-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+#gy .gy-step button {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+.gy-step b {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gy-step b small {
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 2px;
+}
+#gy .gy-do {
+  font-size: 20px;
+  font-weight: 700;
+  border: 1.5px solid var(--acc);
+  color: var(--acc);
+  background: var(--card);
+}
+.gy-exa {
+  margin-top: 8px;
+}
+/* cronometrul de pauză: deasupra barei de jos, nu blochează logarea */
+.gy-rest {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  max-width: 616px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 20px;
+  background: var(--acc);
+  color: var(--onacc);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+}
+.gy-rest span {
+  flex: 1;
+}
+.gy-rest b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+#gy .gy-rest button {
+  background: transparent;
+  color: var(--onacc);
+  border: 1px solid color-mix(in srgb, var(--onacc) 50%, transparent);
+}
+/* progres */
+.gy-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.gy-kpi > div {
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.gy-kpi b {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.gy-seg {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+.gy-seg button {
+  flex: 1;
+}
+#gy .gy-seg button.on {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: var(--acc);
+}
+.gy-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.gy-chart line {
+  stroke: var(--ln);
+}
+.gy-chart polyline {
+  stroke: var(--acc);
+  stroke-width: 2;
+  fill: none;
+}
+.gy-chart circle {
+  fill: var(--acc);
+}
+.gy-chart text {
+  fill: var(--mut);
+  font-size: 11px;
+}
+.gy-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.gy-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.gy-list li > span:last-child {
+  text-align: right;
+}
+.gy-new {
+  margin-top: 12px;
+}
+.gy-new label {
+  margin-top: 6px;
+}
+/* panoul de jos, ca #nsh */
+.gy-sh {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 12, 20, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.gy-sh .sc {
+  background: var(--card);
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  max-height: 85vh;
+  overflow: auto;
+  box-shadow: 0 -10px 40px -12px rgba(15, 20, 40, 0.4);
+}
+.gy-sh h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.gy-sh .acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+#gyq {
+  width: 100%;
+  margin: 8px 0 4px;
+}
+.gy-edit {
+  grid-template-columns: 1fr 1fr;
+  border: 0;
+}
+@media (max-width: 720px) {
+  .gy-wrap {
+    padding: 8px 12px 120px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gy-pr {
+    background: #6fd39a;
+    color: #10131f;
+  }
+}
+:root[data-theme="dark"] .gy-pr {
+  background: #6fd39a;
+  color: #10131f;
+}

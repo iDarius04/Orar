@@ -117,7 +117,8 @@ function baseItems(w) {
   return a;
 }
 function items(w) {
-  const a = baseItems(w),
+  // Sală: antrenamentele planificate (gyItems din gym/model.js) apar în grilă ca activități personale.
+  const a = baseItems(w).concat(typeof gyItems == "function" ? gyItems(w) : []),
     r = [];
   a.forEach((x) => {
     if (x.g) {
