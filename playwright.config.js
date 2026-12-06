@@ -14,7 +14,7 @@ module.exports = defineConfig({
     serviceWorkers: "block",
     locale: "ro-RO",
     timezoneId: "Europe/Bucharest",
-    trace: "off",
+    trace: "retain-on-failure",
     // Permite folosirea unui Chromium deja instalat (ex. în containere): PW_CHROMIUM=/cale/chromium
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },

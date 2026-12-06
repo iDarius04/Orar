@@ -39,7 +39,7 @@ const mergeGuest = (remote, local) => {
   });
   return mg;
 };
-const mkey = () => "orar-merge:" + UID;
+const guestMergeKey = () => "orar-merge:" + UID;
 function pull() {
   if (!UID) return Promise.resolve();
   return lock(pullNow);
@@ -82,11 +82,11 @@ async function pullNow() {
       d = c;
     }
     const lt = S.ts || 0,
-      guest = localStorage.getItem(mkey()) == "1";
+      guest = localStorage.getItem(guestMergeKey()) == "1";
     RT = rt;
     if (guest) {
       try {
-        localStorage.removeItem(mkey());
+        localStorage.removeItem(guestMergeKey());
       } catch (e) {}
       if (d) {
         adopt(mergeGuest(d, strip(pack())));
@@ -179,7 +179,7 @@ async function onUser(email) {
         "Ai date salvate pe acest dispozitiv, folosite fără cont. Le adaug în contul tău?\n\nOK = le combin cu datele din cont. Anulează = rămân doar datele din cont (o copie a celor locale se păstrează în acest browser).",
       );
       try {
-        if (keep) localStorage.setItem(mkey(), "1");
+        if (keep) localStorage.setItem(guestMergeKey(), "1");
         else localStorage.setItem("orar-backup-guest", JSON.stringify(S));
       } catch (e) {}
       if (!keep) blank();
