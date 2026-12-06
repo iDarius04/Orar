@@ -3,3 +3,7 @@
 function nutCleanBody(d) {
   return {};
 }
+// Contract pentru Azi: totalurile de azi și țintele → { kcal, p, c, f, tk, tp, tc, tf } (tk.. = ținte).
+function nutToday() {
+  return null;
+}
