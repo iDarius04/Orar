@@ -64,7 +64,25 @@ let UID = null,
 const SY = (x) => {
     $("sy").textContent = " · " + x;
   },
-  SK = ["v", "dx", "exam", "par0", "struct", "showC", "col", "base", "wp", "ser", "one", "ts", "money", "dl", "food"];
+  SK = [
+    "v",
+    "dx",
+    "exam",
+    "par0",
+    "struct",
+    "showC",
+    "col",
+    "base",
+    "wp",
+    "ser",
+    "one",
+    "ts",
+    "money",
+    "dl",
+    "food",
+    "gym",
+    "cfg",
+  ];
 const pack = () => {
   const o = {};
   SK.forEach((k) => (o[k] = S[k]));

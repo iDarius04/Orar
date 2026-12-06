@@ -21,6 +21,9 @@
     <link rel="stylesheet" href="src/styles/colors.css" />
     <link rel="stylesheet" href="src/styles/budget.css" />
     <link rel="stylesheet" href="src/styles/nutrition.css" />
+    <link rel="stylesheet" href="src/styles/balance.css" />
+    <link rel="stylesheet" href="src/styles/today.css" />
+    <link rel="stylesheet" href="src/styles/gym.css" />
   </head>
   <body>
     <div id="lg">
@@ -48,10 +51,13 @@
     </div>
     <div class="w">
       <div id="tabs" role="tablist" aria-label="Secțiuni">
-        <button id="tT" class="on" role="tab" aria-selected="true" aria-controls="tt">Orar</button
-        ><button id="tM" role="tab" aria-selected="false" aria-controls="mn">Bani</button
-        ><button id="tN" role="tab" aria-selected="false" aria-controls="nt">Mâncare</button>
+        <button id="tA" role="tab" aria-selected="false" aria-controls="az">Azi</button
+        ><button id="tT" class="on" role="tab" aria-selected="true" aria-controls="tt">Orar</button
+        ><button id="tG" role="tab" aria-selected="false" aria-controls="gy">Sală</button
+        ><button id="tN" role="tab" aria-selected="false" aria-controls="nt">Mâncare</button
+        ><button id="tM" role="tab" aria-selected="false" aria-controls="mn">Bani</button>
       </div>
+      <div id="az" role="tabpanel" aria-labelledby="tA" style="display: none"></div>
       <div id="tt">
         <h1>Planificator orar pe săptămâni</h1>
         <p class="sub">
@@ -200,6 +206,7 @@
           Modificările se salvează local și se sincronizează între dispozitive prin contul tău.
         </p>
       </div>
+      <div id="gy" role="tabpanel" aria-labelledby="tG" style="display: none"></div>
       <div id="mn"></div>
       <div id="nt"></div>
     </div>
@@ -245,6 +252,14 @@
     <script src="src/js/nutrition/render.js"></script>
     <script src="src/js/nutrition/events.js"></script>
     <script src="src/js/nutrition/ai.js"></script>
+    <script src="src/js/nutrition/targets.js"></script>
+    <script src="src/js/timetable/balance.js"></script>
+    <script src="src/js/gym/data.js"></script>
+    <script src="src/js/gym/model.js"></script>
+    <script src="src/js/gym/render.js"></script>
+    <script src="src/js/gym/events.js"></script>
+    <script src="src/js/core/cfg.js"></script>
+    <script src="src/js/today/render.js"></script>
     <script src="src/js/core/tabs.js"></script>
     <script src="src/js/main.js"></script>
   </body>

@@ -1,6 +1,6 @@
-// Comutarea între taburi (Orar, Bani, Mâncare). Tabul ales e ținut minte în localStorage["orar-tab"].
+// Comutarea între taburi (Azi, Orar, Sală, Mâncare, Bani). Tabul ales e ținut minte în localStorage["orar-tab"].
 // Pentru un tab nou: un buton în #tabs, un <div> pentru conținut și o linie aici [buton, conținut].
-const TABS = { t: ["tT", "tt"], m: ["tM", "mn"], n: ["tN", "nt"] };
+const TABS = { a: ["tA", "az"], t: ["tT", "tt"], g: ["tG", "gy"], n: ["tN", "nt"], m: ["tM", "mn"] };
 function setTab(t) {
   if (!TABS[t]) t = "t";
   mtab = t;
@@ -15,6 +15,8 @@ function setTab(t) {
   }
   // Orarul nu se redesenează cât timp e ascuns (vezi render()); îl aducem la zi când revii pe el.
   if (t == "t" && ttDirty) render();
+  if (t == "a") azRender();
+  if (t == "g") gyRender();
   if (t == "m") mrender();
   if (t == "n") {
     nutRender();

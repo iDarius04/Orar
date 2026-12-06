@@ -3,6 +3,8 @@ const _render = render;
 render = function () {
   _render();
   dlRender();
+  if (mtab == "a") azRender();
+  if (mtab == "g") gyRender();
   if (mtab == "m") mrender();
   if (mtab == "n") {
     nutRender();
