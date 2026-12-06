@@ -12,13 +12,41 @@
 
 ```json
 {
-  "ex": [{ "id": 1, "name": "Genuflexiuni", "mg": "legs" },
-         { "id": 172301, "name": "Hip thrust", "mg": "legs", "del": 1 }],
-  "pl": [{ "id": 173301, "name": "Push A", "ser": 1730000001, "note": "",
-           "it": [{ "id": 173302, "e": 3, "n": 4, "r": [6, 8], "kg": 60 }] }],
-  "ses": [{ "id": 173401, "d": "2026-12-05", "pl": 173301, "ser": 1730000001,
-            "s": 18.5, "e": 19.75, "note": "umăr ok",
-            "ex": [{ "id": 173402, "e": 3, "st": [[8, 60], [8, 60], [6, 62.5]] }] }]
+  "ex": [
+    { "id": 1, "name": "Genuflexiuni", "mg": "legs" },
+    { "id": 172301, "name": "Hip thrust", "mg": "legs", "del": 1 }
+  ],
+  "pl": [
+    {
+      "id": 173301,
+      "name": "Push A",
+      "ser": 1730000001,
+      "note": "",
+      "it": [{ "id": 173302, "e": 3, "n": 4, "r": [6, 8], "kg": 60 }]
+    }
+  ],
+  "ses": [
+    {
+      "id": 173401,
+      "d": "2026-12-05",
+      "pl": 173301,
+      "ser": 1730000001,
+      "s": 18.5,
+      "e": 19.75,
+      "note": "umăr ok",
+      "ex": [
+        {
+          "id": 173402,
+          "e": 3,
+          "st": [
+            [8, 60],
+            [8, 60],
+            [6, 62.5]
+          ]
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -29,18 +57,19 @@
 
 ### `cleanGym(d)` rules
 
-| field | rule |
-|---|---|
-| `ex` | ≤ 300; `name` string, trimmed, ≤ 40, default "Exercițiu"; `mg` ∈ {push,pull,legs,core,cardio,other} else "other"; `del`→1 |
-| `pl` | ≤ 30; `name` ≤ 40; `note` ≤ 120; `ser` positive int or dropped; `it` ≤ 20 rows: `e` int>0, `n` 1–10, `r` two ints 1–100 with lo≤hi, `kg` 0–1000 or dropped |
+| field | rule                                                                                                                                                                                                                                                                                                                                   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ex`  | ≤ 300; `name` string, trimmed, ≤ 40, default "Exercițiu"; `mg` ∈ {push,pull,legs,core,cardio,other} else "other"; `del`→1                                                                                                                                                                                                              |
+| `pl`  | ≤ 30; `name` ≤ 40; `note` ≤ 120; `ser` positive int or dropped; `it` ≤ 20 rows: `e` int>0, `n` 1–10, `r` two ints 1–100 with lo≤hi, `kg` 0–1000 or dropped                                                                                                                                                                             |
 | `ses` | stable-sort by `d`, keep the **last 1500**; `d` matches `isK`, between 2000 and 2100; `pl`/`ser` int or dropped; `s`/`e` 0–24, `e>s`, both or neither; `note` ≤ 200; `ex` ≤ 20 rows, `e` int>0, `st` ≤ 15 tuples (reps int 0–100, kg 0–1000 rounded to 0.25); drop rows with no sets; drop the session if it has no `ex` and no `note` |
-| all | unknown keys dropped; strings stored raw and escaped at render with `san()` (the Mâncare convention); ids are positive ints < 9e15 |
+| all   | unknown keys dropped; strings stored raw and escaped at render with `san()` (the Mâncare convention); ids are positive ints < 9e15                                                                                                                                                                                                     |
 
 **The id fallback must be deterministic** (for example `1e15 + index`, not `Date.now()+i`), so that `cleanGym(cleanGym(x))` equals `cleanGym(x)`. See issue 1.
 
 ### How `m3` merges it
 
 `ex`, `pl`, `ses`, `pl.it` and `ses.ex` are id lists, so they merge item by item:
+
 - A session logged on each of two devices: both are kept.
 - A session deleted on one device and untouched on the other: it is deleted.
 - Delete on one device and edit on the other: the edit wins.
@@ -55,13 +84,14 @@ A session with 5 exercises × 4 sets is about 250 B. At 4 sessions a week that i
 
 ```json
 {
-  "wb":   { "on": 1, "dayH": 10, "weekH": 45, "late": 21, "gym": 3 },
-  "azi":  { "hide": ["money"] },
+  "wb": { "on": 1, "dayH": 10, "weekH": 45, "late": 21, "gym": 3 },
+  "azi": { "hide": ["money"] },
   "body": { "goal": "cut", "kg": 78.5, "act": 3 }
 }
 ```
 
 `cleanCfg` rules:
+
 - `wb.on` is 0 or 1.
 - `dayH` 4–16, `weekH` 10–80, `late` 17–24, `gym` 0–7; an invalid value falls back to its default.
 - `azi.hide` holds only known card ids, at most 10.

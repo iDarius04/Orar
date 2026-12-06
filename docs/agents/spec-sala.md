@@ -7,6 +7,7 @@ Reuse Mâncare patterns: `.ncard`/`.nrow`, bottom sheet like `#nsh`, ← date �
 **Home:** card "Azi: Upper 1 · 18:00" + **[Începe antrenamentul] (Start workout)**, **[Antrenament liber] (Free workout)**. Below: recent sessions, **Programe (Templates)**, **Progres (Progress)**.
 
 **Session:** one card per exercise; header shows "Data trecută: 60 kg × 8, 8, 7" (Last time) and chip "Sugestie: 62,5 kg" (Suggestion).
+
 - Rows **pre-filled from last session** (same exercise, same set index), greyed until logged.
 - **1 tap:** ✓ logs the row as shown. **≤3 taps:** tap kg/reps → stepper sheet (±2,5 kg, ±1) → **Salvează (Save)**.
 - **[Repetă ultimul set] (Repeat last set)**: 1 tap.
@@ -21,36 +22,40 @@ Reuse Mâncare patterns: `.ncard`/`.nrow`, bottom sheet like `#nsh`, ← date �
 Compounds rest 2-3 min, isolation 60-90 s. Work at 1-3 reps in reserve (RIR); no failure on heavy compounds. Templates are editable copies.
 
 **T1 Full Body 3×/săpt (beginner), alternate A/B**
-| A | B |
-|---|---|
-| sq 3×5-8 | dl 2×4-6 |
-| bp 3×6-10 | ohp 3×6-10 |
-| row 3×8-12 | lat 3×8-12 |
-| rdl 2×8-12 | lp 2×10-15 |
-| lr 2×12-20 | bc 2×10-15 |
+
+| A               | B           |
+| --------------- | ----------- |
+| sq 3×5-8        | dl 2×4-6    |
+| bp 3×6-10       | ohp 3×6-10  |
+| row 3×8-12      | lat 3×8-12  |
+| rdl 2×8-12      | lp 2×10-15  |
+| lr 2×12-20      | bc 2×10-15  |
 | plank 2×30-60 s | tpd 2×10-15 |
 
 **T2 Upper/Lower 4×/săpt**
-| Upper 1 | Lower 1 | Upper 2 | Lower 2 |
-|---|---|---|---|
-| bp 4×5-8 | sq 4×5-8 | ohp 3×6-10 | dl 3×3-6 |
-| row 4×6-10 | rdl 3×8-10 | pull 3×6-10 | lp 3×10-15 |
-| ibp 3×8-12 | bss 3×8-12 | dbrow 3×8-12 | ht 3×8-12 |
-| lat 3×8-12 | lc 3×10-15 | dip 3×8-12 | le 3×10-15 |
-| lr 3×12-20 | calf 3×10-15 | fp 3×12-20 | calf 3×10-15 |
-| hc 2×10-15 | hlr 3×8-15 | skull 2×10-15 | plank 3×30-60 s |
+
+| Upper 1    | Lower 1      | Upper 2       | Lower 2         |
+| ---------- | ------------ | ------------- | --------------- |
+| bp 4×5-8   | sq 4×5-8     | ohp 3×6-10    | dl 3×3-6        |
+| row 4×6-10 | rdl 3×8-10   | pull 3×6-10   | lp 3×10-15      |
+| ibp 3×8-12 | bss 3×8-12   | dbrow 3×8-12  | ht 3×8-12       |
+| lat 3×8-12 | lc 3×10-15   | dip 3×8-12    | le 3×10-15      |
+| lr 3×12-20 | calf 3×10-15 | fp 3×12-20    | calf 3×10-15    |
+| hc 2×10-15 | hlr 3×8-15   | skull 2×10-15 | plank 3×30-60 s |
 
 **T3 Push/Pull/Legs (intermediate, 3× or 6×/săpt)**
-| Push | Pull | Legs |
-|---|---|---|
-| bp 4×5-8 | pull 4×6-10 | sq 4×5-8 |
-| dbohp 3×8-12 | row 3×6-10 | rdl 3×8-10 |
-| ibp 3×8-12 | crow 3×10-12 | lp 3×10-15 |
-| lr 4×12-20 | fp 3×12-20 | lc 3×10-15 |
-| tpd 3×10-15 | bc 3×8-12 | calf 4×10-15 |
-| cfly 2×12-15 | hc 2×10-15 | hlr 3×8-15 |
+
+| Push         | Pull         | Legs         |
+| ------------ | ------------ | ------------ |
+| bp 4×5-8     | pull 4×6-10  | sq 4×5-8     |
+| dbohp 3×8-12 | row 3×6-10   | rdl 3×8-10   |
+| ibp 3×8-12   | crow 3×10-12 | lp 3×10-15   |
+| lr 4×12-20   | fp 3×12-20   | lc 3×10-15   |
+| tpd 3×10-15  | bc 3×8-12    | calf 4×10-15 |
+| cfly 2×12-15 | hc 2×10-15   | hlr 3×8-15   |
 
 **Starter exercises `SALA_EX`** (id, Romanian (English); group = primary muscle):
+
 - **Piept (Chest):** `bp` Împins la orizontală cu haltera (Bench press); `ibp` Împins înclinat cu gantere (Incline DB press); `dip` Flotări la paralele (Dips); `pu` Flotări (Push-up); `cfly` Fluturări la cablu (Cable fly)
 - **Spate (Back):** `dl` Îndreptări (Deadlift); `row` Ramat cu haltera (Barbell row); `dbrow` Ramat cu gantera (DB row); `pull` Tracțiuni (Pull-up); `lat` Tras la helcometru (Lat pulldown); `crow` Ramat la cablu (Cable row)
 - **Umeri (Shoulders):** `ohp` Împins deasupra capului (Overhead press); `dbohp` Împins cu gantere din șezut (Seated DB press); `lr` Ridicări laterale (Lateral raise); `fp` Tras la față (Face pull); `rf` Fluturări inverse (Reverse fly)
@@ -88,6 +93,7 @@ Flags: `bw` bodyweight (kg = added load); `inc` smallest step (2,5 default; 1-2 
 ## 5. In-app safety (Siguranță)
 
 Shown on first workout, then in a card:
+
 - "Durere ascuțită sau în articulații? Oprește exercițiul și mergi la medic sau kinetoterapeut." (Sharp/joint pain? Stop and see a doctor or physio.)
 - "Tehnica înaintea greutății." (Technique before weight.)
 - "Încălzește-te cu 1-3 seturi ușoare." (Warm up with 1-3 light sets.)

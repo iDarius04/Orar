@@ -10,10 +10,10 @@ Baseline: `npm test` 21/21 pass, `npm run lint` clean. Date math is sound: grid 
 4. **ics-export.js:24,37**: `DTSTAMP:20260101T000000Z` hard-coded. Fix: export time in UTC (`toISOString().replace(/[-:]/g,"").slice(0,15)+"Z"`).
 5. **ics-export.js:25-26**: floating times (no TZID) are read in the importing calendar's zone. Fix: `DTSTART;TZID=Europe/Bucharest:` + `VTIMEZONE` (EET/EEST).
 6. **ics-export.js:5-11**: newlines not escaped (`\n` → `\\n`); `&amp;` decoded first, so `&amp;lt;` becomes `<`. Fix: decode `&amp;` last, add newline escape. Also Blob (line 46) lacks `;charset=utf-8`; object URL never revoked.
-7. **core/backup.js:108**: `san(q.name).slice(0,60)` truncates *after* escaping, leaving broken entities (`&quo`) that go into `innerHTML` in `dlRender`. Fix: `san(String(q.name||"Termen").slice(0,60))`.
+7. **core/backup.js:108**: `san(q.name).slice(0,60)` truncates _after_ escaping, leaving broken entities (`&quo`) that go into `innerHTML` in `dlRender`. Fix: `san(String(q.name||"Termen").slice(0,60))`.
 8. **Escaping strategy (deadlines.js:27,60; backup.js:2)**: strings are stored HTML-escaped, so every non-HTML consumer (ICS, aria-labels, AI prompts, future "Azi") must unescape; `san`'s lookahead turns a typed `&lt;` into `<`. New modules: store raw, escape at render.
 9. **timetable/data.js:87**: `FREE["2027-01-24"]` lies in the exam session, but `off()` (model.js:20) only checks `FREE` in `did` weeks, so it never applies. Remove or document.
-10. **sw.js:2,~57**: cache name `orar-v1` never bumped, old caches never deleted; fallback `caches.match("./")` returns HTML for *any* failed GET (missing JS → SyntaxError). Fix: versioned name, cleanup in `activate`, `./` fallback only for `r.mode==="navigate"`.
+10. **sw.js:2,~57**: cache name `orar-v1` never bumped, old caches never deleted; fallback `caches.match("./")` returns HTML for _any_ failed GET (missing JS → SyntaxError). Fix: versioned name, cleanup in `activate`, `./` fallback only for `r.mode==="navigate"`.
 
 ## (B) Refactors worth doing now (low risk)
 
@@ -26,6 +26,7 @@ Baseline: `npm test` 21/21 pass, `npm run lint` clean. Date math is sound: grid 
 ### Naming convention
 
 The global scope already has many 1-2 letter names (`C F L D S sw dt fd nm off par pk sel ed wt pt dy wk`). ESLint does **not** catch a top-level name declared in two files; it only fails at runtime.
+
 - Freeze legacy short names; add no new short globals.
 - Prefix new top-level names by module: `core`, `tt` (timetable), `money` (legacy `m`), `nut`, `gym` (Sală), `azi` (dashboard), `bal` (balance checker). E.g. `gymRender`, `gymState()`, `GYM_EXERCISES`, `aziRender`, `balCheck`.
 - Same prefix for DOM ids (`gym-list`), CSS classes (`.gym-card`), localStorage (`orar-gym-*`), state (`S.gym`).

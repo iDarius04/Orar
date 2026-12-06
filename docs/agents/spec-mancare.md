@@ -8,19 +8,20 @@ All numbers are estimates. UI labels in Romanian.
 
 **Starter foods:** 24 of 30 match USDA-typical values (rice, potatoes, breads, pasta, minced beef 85/15 raw, tuna, salmon raw, beans, lentils, telemea, brânză de vaci, cașcaval, yogurt, milk, whey, tomatoes, cucumber, oil, butter, peanut butter, almonds, 70% chocolate). Corrections:
 
-| Food | Current | Proposed | Why |
-|---|---|---|---|
-| Piept de pui | 165/31/0/3.6 | Rename "Piept de pui (gătit)" + add "Piept de pui (crud)" 120/22.5/0/2.6 | 165 is roasted. Most people weigh it raw, so they over-count by about 35%. |
-| Fulgi de ovăz | 389/16.9/66/6.9 | 379/13.2/67.7/6.5 | Old USDA entry. Protein is too high. |
-| Ou | 78/6.3/0.6/5.3 | "Ou (L, ~50 g)" 72/6.3/0.4/4.8 | 78 is the hard-boiled entry. The raw value is the better default. |
-| Banană | 107/… | "Banană medie (~120 g)" 105/1.3/27/0.4 | Say the size. |
-| Măr | 94/0.5/25/0.3 | "Măr mediu (~150 g)" 78/0.4/21/0.3 | 94 is a 180 g US apple. Local apples are smaller. |
-| Mămăligă | 72/1.7/15.5/0.3 | Keep, add "(moale)". Optionally add "Mămăligă tare" 95/2.2/20.5/0.5 | Firm mămăligă is denser. |
-| Carne tocată de vită, Somon | — | Add "(crud/crudă)" to the names | Values are for raw. |
+| Food                        | Current         | Proposed                                                                 | Why                                                                        |
+| --------------------------- | --------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Piept de pui                | 165/31/0/3.6    | Rename "Piept de pui (gătit)" + add "Piept de pui (crud)" 120/22.5/0/2.6 | 165 is roasted. Most people weigh it raw, so they over-count by about 35%. |
+| Fulgi de ovăz               | 389/16.9/66/6.9 | 379/13.2/67.7/6.5                                                        | Old USDA entry. Protein is too high.                                       |
+| Ou                          | 78/6.3/0.6/5.3  | "Ou (L, ~50 g)" 72/6.3/0.4/4.8                                           | 78 is the hard-boiled entry. The raw value is the better default.          |
+| Banană                      | 107/…           | "Banană medie (~120 g)" 105/1.3/27/0.4                                   | Say the size.                                                              |
+| Măr                         | 94/0.5/25/0.3   | "Măr mediu (~150 g)" 78/0.4/21/0.3                                       | 94 is a 180 g US apple. Local apples are smaller.                          |
+| Mămăligă                    | 72/1.7/15.5/0.3 | Keep, add "(moale)". Optionally add "Mămăligă tare" 95/2.2/20.5/0.5      | Firm mămăligă is denser.                                                   |
+| Carne tocată de vită, Somon | —               | Add "(crud/crudă)" to the names                                          | Values are for raw.                                                        |
 
 Carbs follow the USDA convention and include fiber. EU labels exclude it, so add a hint in "Aliment nou": "Pe etichetele din UE, carbohidrații nu includ fibrele."
 
 **Migration:** `ND()` seeds `items` only once, and log entries reference items by id. Changing an existing item therefore rewrites historical totals. Rules:
+
 - Put the new values in `NUT_FOODS` only (applies to new users).
 - Add new foods with new fixed ids (31+).
 - For existing users, add an optional button "Actualizează valorile de pornire". It touches only items whose values still equal the old defaults and never changes `per`.
@@ -34,6 +35,7 @@ Stored as `S.food.profile = {mode:"manual"|"auto", goal:"cut"|"keep"|"gain", w, 
 **Inputs:** Obiectiv (Slăbire / Menținere / Masă musculară), Greutate (kg), Înălțime (cm), Vârstă, Sex (Bărbat / Femeie / Prefer să nu spun), Activitate.
 
 **Formulas (Mifflin-St Jeor):**
+
 ```
 BMR = 10·w + 6.25·h − 5·a + s     s = +5 (m), −161 (f), −78 (x)
 TDEE = BMR × act   act: 1.2 Sedentar · 1.375 Ușor activ (1–3 antrenamente/săpt.)
@@ -46,6 +48,7 @@ F = round5(max(0.6 × w, 0.25 × kcal / 9))
 C = round5((kcal − 4P − 9F) / 4)
 if C < 100: F = round5(0.6 × w), then recompute C
 ```
+
 `round5(x) = 5 × Math.round(x / 5)`. If BMI ≥ 30, use `w_ref = 25 × (h/100)²` for P and F. Show the results as editable fields. Editing any field switches the mode to manual.
 
 **Example (75 kg, 180 cm, 21, m, 1.55, gain):** BMR 1775 → TDEE 2751 → 3050 kcal, P 135, F 85, C 435.
@@ -60,6 +63,7 @@ if C < 100: F = round5(0.6 × w), then recompute C
 - If fewer than 3 days are logged, show only "Ai notat X zile; rezumatul apare de la 3 zile." No insights.
 
 **Insights:** at most 3, in priority order, all factual and neutral.
+
 1. P ≥ 0.9 × target on fewer than half the logged days: "Proteina a fost sub țintă în 4 din 5 zile notate. Idee: un iaurt sau ton la o masă."
 2. Logged days < 5: "Ai notat 3 zile. Rezumatul e mai precis cu mai multe zile (fără presiune)."
 3. Average kcal more than 10% above or below target: "Media caloriilor a fost cu ~12% peste/sub țintă." Same tone in both directions.
@@ -69,6 +73,7 @@ if C < 100: F = round5(0.6 × w), then recompute C
 ## 4. Suggestions ("Idei pentru restul zilei")
 
 Show only on today's date, when `rem.kcal = goal.kcal − t.kcal ≥ 150` and at least one entry exists.
+
 - **Gap focus:** the macro with the largest `rem[k]/goal[k]`, using protein if tied.
 - **Candidates:** non-deleted items, excluding items with >800 kcal/100 g (oil, butter).
 - **Portion:** `buc` → 1. `100g` → `clamp(round10(min(rem.kcal × 0.6, 400) / kcal × 100), 30, 200)` g.
@@ -79,6 +84,7 @@ Show only on today's date, when `rem.kcal = goal.kcal − t.kcal ≥ 150` and at
 ## 5. Gym link
 
 Add an option `gymCarbs` (off by default): "Mai mulți carbohidrați în zilele de sală". On days where the Sală tab reports a session (planned or logged, through e.g. `gymIsTrainingDay(d)`):
+
 - `C += round5(0.15 × C)` (≈ +40–60 g), and kcal rises by 4 × that amount.
 - Show the chip "Zi de sală: +45 g carbohidrați" and suggest +1–2 pahare of water.
 - Rest days stay unchanged. No carb cycling.
