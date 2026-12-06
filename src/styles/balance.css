@@ -1,1 +1,169 @@
 /* Echilibrul săptămânii. Clasele încep cu .bl- */
+/* Chihlimbar discret pentru „atenție” (roșul rămâne pentru suprapuneri), verde pentru observațiile bune. */
+.bl,
+#G,
+#dt {
+  --bl-warn: var(--warn, #a15c00);
+  --bl-ok: var(--ok, #2e7d4f);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bl,
+  :root:not([data-theme="light"]) #G,
+  :root:not([data-theme="light"]) #dt {
+    --bl-warn: var(--warn, #f0b44c);
+    --bl-ok: var(--ok, #6fd39a);
+  }
+}
+:root[data-theme="dark"] .bl,
+:root[data-theme="dark"] #G,
+:root[data-theme="dark"] #dt {
+  --bl-warn: var(--warn, #f0b44c);
+  --bl-ok: var(--ok, #6fd39a);
+}
+.bl-card {
+  background: var(--card);
+  border-radius: var(--r-lg, 16px);
+  padding: 12px 14px;
+  margin: 0 12px 8px;
+}
+.bl-obs {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+}
+.bl-obs + .bl-obs {
+  border-top: 1px solid var(--ln);
+}
+.bl-ic {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 5px;
+  border-radius: 50%;
+  background: var(--mut);
+}
+.bl-warn .bl-ic {
+  background: var(--bl-warn);
+}
+.bl-good .bl-ic {
+  background: var(--bl-ok);
+}
+.bl-none .bl-ic {
+  display: none;
+}
+.bl-tx {
+  flex: 1;
+  min-width: 0;
+}
+.bl-tx p {
+  margin: 0;
+  color: var(--fg);
+  font-size: 13px;
+}
+.bl-tx small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mut);
+  font-size: 12px;
+}
+.bl-x {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+}
+.bl-study {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--ln);
+  font-size: 13px;
+}
+.bl-study button {
+  min-height: 44px;
+}
+.bl-help {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--mut);
+}
+.bl-help summary,
+.bl-set summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.bl-help summary {
+  list-style: none;
+  text-decoration: underline;
+  width: max-content;
+}
+.bl-help summary::-webkit-details-marker {
+  display: none;
+}
+.bl-help p {
+  margin: 4px 0 0;
+  color: var(--fg);
+  font-size: 13px;
+}
+.bl-help a {
+  color: inherit;
+}
+.bl-set {
+  margin: 0 16px 8px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.bl-on {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg);
+}
+.bl-th {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.bl-th > b {
+  grid-column: 1 / -1;
+}
+.bl-th label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bl-th input {
+  width: 100%;
+  min-height: 40px;
+}
+/* Punctul din antetul zilei (grilă) și din butoanele zilelor (mobil). */
+.bl-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--bl-warn);
+}
+#dt .bl-dot {
+  width: 5px;
+  height: 5px;
+  margin-left: 3px;
+}
+.bl-th button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+}

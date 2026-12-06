@@ -33,6 +33,10 @@ function render() {
   $("fsToggle").setAttribute("aria-label", $("fsToggle").title);
   $("fsToggle").setAttribute("aria-pressed", String(fsMode));
   const HH = (RE - RS) * HR;
+  // Echilibrul săptămânii: punct discret (chihlimbar, nu roșu) pe zilele cu observații „atenție”.
+  const bo = balObs(wk),
+    bd = balDots(bo),
+    dot = (i) => (bd[i] ? '<i class="bl-dot" title="' + esc(bd[i]) + '"></i>' : "");
   let h =
     '<div class="hd"></div>' +
     cols
@@ -42,6 +46,7 @@ function render() {
           (wk * 7 + i == tIdx() ? " td" : "") +
           '">' +
           D[i] +
+          dot(i) +
           "<small>" +
           fd(dt(wk, i)) +
           "</small></div>",
@@ -170,6 +175,7 @@ function render() {
       i +
       '">' +
       d +
+      dot(i) +
       "<br><small>" +
       fd(dt(wk, i)) +
       (gh.has(i) ? " ⇄" : "") +
@@ -200,6 +206,13 @@ function render() {
         )
         .join("")
     : '<div class="ok">Nicio suprapunere în săptămâna aceasta.</div>';
+  // Cardul „Echilibru”: păstrăm deschise secțiunile <details> pe care utilizatorul le-a deschis.
+  const bal = $("bal");
+  if (bal) {
+    const open = new Set([...bal.querySelectorAll("details[open]")].map((x) => x.dataset.bl));
+    bal.innerHTML = balCard(wk, bo);
+    bal.querySelectorAll("details").forEach((x) => (x.open = open.has(x.dataset.bl)));
+  }
   const v = ch.filter((x) => x.k != "Curs" && x.k != "Personal"),
     q = ch.filter((x) => x.k == "Personal");
   $("st").textContent =
