@@ -60,7 +60,6 @@ for (const c in L) if (S.base[c] == null) S.base[c] = DEF[c] || 0;
 let UID = null,
   SB = null,
   wt = null,
-  wbusy = false,
   pt = null;
 const SY = (x) => {
     $("sy").textContent = " · " + x;

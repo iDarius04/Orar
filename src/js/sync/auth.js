@@ -18,7 +18,33 @@ const blank = () => {
   };
   for (const c in L) S.base[c] = DEF[c] || 0;
 };
-async function pull() {
+// Înlocuiește datele din S cu cele primite (de pe server sau din alt tab) fără să închidă editarea în curs
+// și fără să șteargă ce scrii într-un formular.
+function adopt(o) {
+  SK.forEach((k) => {
+    if (o[k] != null) S[k] = JSON.parse(JSON.stringify(o[k]));
+  });
+  for (const c in L) if (S.base[c] == null) S.base[c] = DEF[c] || 0;
+  loc();
+  // Editarea rămâne deschisă cât timp programul editat încă există.
+  if (ed && !((ed.one ? S.one : S.ser) || []).some((q) => q.id == ed.id)) ed = null;
+  keepForm(render);
+}
+// Combină datele folosite fără cont cu cele din cont: se păstrează tot ce există în oricare parte,
+// iar la valori diferite (setări) câștigă contul.
+const mergeGuest = (remote, local) => {
+  const mg = {};
+  SK.forEach((k) => {
+    if (k != "ts") mg[k] = m3(undefined, remote[k], local[k]);
+  });
+  return mg;
+};
+const mkey = () => "orar-merge:" + UID;
+function pull() {
+  if (!UID) return Promise.resolve();
+  return lock(pullNow);
+}
+async function pullNow() {
   if (!UID) return;
   try {
     const r = await SB.from(TBL).select("state,ts").eq("user_id", UID).maybeSingle();
@@ -55,29 +81,35 @@ async function pull() {
       }
       d = c;
     }
-    const lt = S.ts || 0;
+    const lt = S.ts || 0,
+      guest = localStorage.getItem(mkey()) == "1";
     RT = rt;
+    if (guest) {
+      try {
+        localStorage.removeItem(mkey());
+      } catch (e) {}
+      if (d) {
+        adopt(mergeGuest(d, strip(pack())));
+        setBase(d);
+        S.ts = Math.max(Date.now(), rt + 1);
+        loc();
+        push();
+        SY("datele de pe acest dispozitiv au fost adăugate în cont ✓");
+        return;
+      }
+    }
     if (!d) {
       if (S.ts) push();
       else SY("sincronizat ✓");
       return;
     }
-    const apply = (o) => {
-        SK.forEach((k) => {
-          if (o[k] != null) S[k] = JSON.parse(JSON.stringify(o[k]));
-        });
-        for (const c in L) if (S.base[c] == null) S.base[c] = DEF[c] || 0;
-        loc();
-        sel = null;
-        ed = null;
-        keepForm(render);
-      },
-      bs = getBase(),
+    // Fără nicio modificare locală (S.ts lipsește, ex. imediat după autentificare) nu avem bază: câștigă serverul.
+    const bs = S.ts ? getBase() : null,
       lc = strip(pack()),
       rs = strip(d);
     // Serverul are exact ce ai și tu: nu redesenăm nimic (altfel s-ar șterge ce scrii acum într-un formular).
     if (eq(rs, lc)) {
-      setBase();
+      setBase(d);
       if (rt > lt) {
         S.ts = rt;
         loc();
@@ -87,8 +119,8 @@ async function pull() {
     }
     if (!bs) {
       if (rt > lt) {
-        apply(d);
-        setBase();
+        adopt(d);
+        setBase(d);
         if (need) push();
         else SY("sincronizat ✓");
       } else if (rt < lt || need) push();
@@ -104,29 +136,54 @@ async function pull() {
       if (lch) push();
       else SY("sincronizat ✓");
     } else if (!lch) {
-      apply(d);
-      setBase();
+      adopt(d);
+      setBase(d);
       SY("sincronizat ✓");
     } else {
       const mg = {};
       SK.forEach((k) => {
         if (k != "ts") mg[k] = m3(bs[k], lc[k], rs[k]);
       });
-      apply(mg);
+      adopt(mg);
+      setBase(d);
       S.ts = Math.max(Date.now(), rt + 1);
       loc();
       push();
       SY("combinat cu celălalt dispozitiv ✓");
     }
   } catch (e) {
+    console.warn(e);
     SY("offline");
   }
 }
+// Datele folosite „fără cont” au conținut (nu doar setările implicite)?
+const hasGuestData = () =>
+  !!S.ts &&
+  !!(
+    (S.ser || []).length ||
+    (S.one || []).length ||
+    Object.keys(S.wp || {}).length ||
+    Object.keys(S.dx || {}).length ||
+    (S.dl || []).length ||
+    S.money ||
+    S.food
+  );
 async function onUser(email) {
   hideLogin();
   $("us").textContent = " · " + email;
-  if (localStorage.getItem("orar-user") !== UID) {
-    blank();
+  const prev = localStorage.getItem("orar-user");
+  if (prev !== UID) {
+    dropBase();
+    if (!prev && hasGuestData()) {
+      const keep = confirm(
+        "Ai date salvate pe acest dispozitiv, folosite fără cont. Le adaug în contul tău?\n\nOK = le combin cu datele din cont. Anulează = rămân doar datele din cont (o copie a celor locale se păstrează în acest browser).",
+      );
+      try {
+        if (keep) localStorage.setItem(mkey(), "1");
+        else localStorage.setItem("orar-backup-guest", JSON.stringify(S));
+      } catch (e) {}
+      if (!keep) blank();
+    } else blank();
     try {
       localStorage.setItem("orar-user", UID);
     } catch (e) {}
@@ -184,13 +241,14 @@ $("lo").onclick = async () => {
   let ok = true;
   if (SB && UID && S.ts) {
     try {
-      const st = pack(),
-        u = await SB.from(TBL)
-          .update({ state: st, ts: st.ts, updated_at: new Date().toISOString() })
-          .eq("user_id", UID)
-          .eq("ts", RT)
-          .select("user_id");
-      if (u.error) throw u.error;
+      // Așteptăm orice sincronizare în curs; la conflict combinăm întâi cu serverul și mai încercăm o dată.
+      let r = await lock(pushNow);
+      if (r == "conflict") {
+        await pull();
+        clearTimeout(wt);
+        r = await lock(pushNow);
+      }
+      ok = r == "ok";
     } catch (e) {
       ok = false;
     }
@@ -205,6 +263,8 @@ $("lo").onclick = async () => {
   try {
     if (SB) await SB.auth.signOut();
   } catch (e) {}
+  // Ștergem și baza: altfel, la următoarea autentificare, starea goală ar fi trimisă peste datele din cont.
+  dropBase();
   UID = null;
   clearInterval(pt);
   try {
@@ -219,4 +279,20 @@ $("lo").onclick = async () => {
 };
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && UID) pull();
+});
+window.addEventListener("online", () => {
+  if (UID) pull();
+});
+// Mai multe taburi deschise: fiecare preia imediat ce salvează celălalt (altfel un tab cu date vechi
+// le-ar trimite peste modificările din celălalt tab).
+window.addEventListener("storage", (e) => {
+  if (e.key == "orar-user") {
+    if (e.newValue !== (UID || null)) location.reload();
+    return;
+  }
+  if (e.key != "orar-v2" || !e.newValue) return;
+  try {
+    const o = JSON.parse(e.newValue);
+    if (o && typeof o == "object" && !eq(o, pack())) adopt(migrate(o));
+  } catch (x) {}
 });

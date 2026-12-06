@@ -1,46 +1,51 @@
 // Trimiterea către Supabase (push), merge-ul în 3 căi (m3) și save().
+// pull() și push() rulează pe rând (lock), altfel un pull vechi putea readuce date de dinainte de un push.
+let syncQ = Promise.resolve();
+const lock = (fn) => {
+  const p = syncQ.then(fn, fn);
+  syncQ = p.catch(() => {});
+  return p;
+};
+// Trimite starea acum (se apelează doar din lock). Întoarce "ok" sau "conflict" (serverul are o versiune mai nouă).
+async function pushNow() {
+  const st = pack(),
+    ts = st.ts || Date.now();
+  const u = await SB.from(TBL)
+    .update({ state: st, ts, updated_at: new Date().toISOString() })
+    .eq("user_id", UID)
+    .eq("ts", RT)
+    .select("user_id");
+  if (u.error) throw u.error;
+  if (!(u.data && u.data.length)) {
+    const e = await SB.from(TBL).select("ts").eq("user_id", UID).maybeSingle();
+    if (e.error) throw e.error;
+    if (e.data) return "conflict";
+    const i = await SB.from(TBL).insert({ user_id: UID, state: st, ts });
+    if (i.error) throw i.error;
+  }
+  RT = ts;
+  // Baza = exact ce a ajuns pe server, nu S de acum (care poate avea modificări făcute între timp).
+  setBase(st);
+  return "ok";
+}
 function push() {
   if (!UID) return;
   clearTimeout(wt);
   wt = setTimeout(async () => {
-    if (wbusy) {
-      push();
-      return;
-    }
-    wbusy = true;
-    SY("se sincronizează…");
-    try {
-      const st = pack(),
-        ts = st.ts || Date.now();
-      const u = await SB.from(TBL)
-        .update({ state: st, ts, updated_at: new Date().toISOString() })
-        .eq("user_id", UID)
-        .eq("ts", RT)
-        .select("user_id");
-      if (u.error) throw u.error;
-      if (u.data && u.data.length) {
-        RT = ts;
-        setBase();
-        SY("sincronizat ✓");
-      } else {
-        const e = await SB.from(TBL).select("ts").eq("user_id", UID).maybeSingle();
-        if (e.error) throw e.error;
-        if (!e.data) {
-          const i = await SB.from(TBL).insert({ user_id: UID, state: st, ts });
-          if (i.error) throw i.error;
-          RT = ts;
-          setBase();
-          SY("sincronizat ✓");
-        } else {
-          wbusy = false;
-          await pull();
-          return;
-        }
+    const r = await lock(async () => {
+      if (!UID) return "";
+      SY("se sincronizează…");
+      try {
+        const x = await pushNow();
+        if (x == "ok") SY("sincronizat ✓");
+        return x;
+      } catch (e) {
+        console.warn(e);
+        SY("offline: se sincronizează la reconectare");
+        return "";
       }
-    } catch (e) {
-      SY("offline: se sincronizează la reconectare");
-    }
-    wbusy = false;
+    });
+    if (r == "conflict") pull();
   }, 700);
 }
 let RT = 0;
@@ -68,9 +73,14 @@ const J = JSON.stringify,
       return null;
     }
   },
-  setBase = () => {
+  setBase = (st) => {
     try {
-      localStorage.setItem(bkey(), J(strip(pack())));
+      localStorage.setItem(bkey(), J(strip(st || pack())));
+    } catch (e) {}
+  },
+  dropBase = () => {
+    try {
+      localStorage.removeItem(bkey());
     } catch (e) {}
   };
 // merge 3 căi (b = ultima stare sincronizată, l = local, r = server): adăugările din ambele părți se păstrează, ștergerile se respectă, la conflict câștigă varianta locală

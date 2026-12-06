@@ -1,5 +1,8 @@
 // Service worker minimal: aplicația se deschide și offline (datele se sincronizează la reconectare).
-const C = "orar-v1";
+// Schimbă versiunea la fiecare lansare: cache-ul vechi e șters la activare, ca pagina să nu amestece fișiere vechi și noi.
+const VERSION = "2026-12-06";
+const C = "orar-" + VERSION;
+const TIMEOUT = 4000; // după atât, dacă rețeaua nu răspunde, folosim copia din cache
 // Fișierele aplicației, ca să meargă offline din prima. Când adaugi/redenumești un fișier în index.html, adaugă-l și aici (testul tests/unit/precache.test.js verifică asta).
 const PRECACHE = [
   "./",
@@ -44,17 +47,49 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then((c) => c.addAll(PRECACHE)));
 });
-self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith("orar-") && k !== C).map((k) => caches.delete(k))))
+      .then(() => clients.claim()),
+  ),
+);
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET" || /supabase\.co/.test(r.url)) return;
+  const u = new URL(r.url),
+    same = u.origin === self.location.origin;
+  // Doar fișierele aplicației și biblioteca de pe CDN; restul trece direct la rețea.
+  if (!same && u.hostname !== "cdn.jsdelivr.net") return;
+  const nav = r.mode === "navigate",
+    // Fără parametri în cheie (?v=...), altfel cache-ul ar crește la nesfârșit.
+    key = same ? u.origin + u.pathname : r.url;
   e.respondWith(
-    fetch(r)
-      .then((x) => {
-        const y = x.clone();
-        caches.open(C).then((c) => c.put(r, y));
+    (async () => {
+      const net = fetch(r).then((x) => {
+        // Păstrăm doar răspunsurile bune: o eroare 404/500 nu înlocuiește copia bună din cache.
+        if (x.ok && (x.type === "basic" || x.type === "cors")) {
+          const y = x.clone();
+          e.waitUntil(caches.open(C).then((c) => c.put(key, y)));
+        }
         return x;
-      })
-      .catch(() => caches.match(r).then((m) => m || caches.match("./"))),
+      });
+      const fromCache = async () => (await caches.match(key)) || (nav ? await caches.match("./") : undefined);
+      let timer;
+      const slow = new Promise((res) => (timer = setTimeout(() => res(null), TIMEOUT)));
+      try {
+        const x = await Promise.race([net, slow]);
+        if (x) return x;
+        // Rețeaua e prea lentă: copia din cache, dacă există; altfel așteptăm totuși rețeaua.
+        return (await fromCache()) || (await net);
+      } catch {
+        const m = await fromCache();
+        if (m) return m;
+        return Response.error();
+      } finally {
+        clearTimeout(timer);
+      }
+    })(),
   );
 });
