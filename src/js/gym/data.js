@@ -33,7 +33,7 @@ const SALA_EX = [
   ["rf", "Fluturări inverse", "um", 1, 0, 0],
   ["sq", "Genuflexiuni cu haltera", "cv", 2.5, 0, 1],
   ["gsq", "Genuflexiuni goblet", "cv", 2, 0, 1],
-  ["lp", "Presa pentru picioare", "cv", 5, 0, 1],
+  ["lp", "Presa pentru picioare", "cv", 2.5, 0, 1],
   ["bss", "Fandări bulgărești", "cv", 2, 0, 1],
   ["le", "Extensii pentru cvadriceps", "cv", 2.5, 0, 0],
   ["rdl", "Îndreptări românești", "fe", 2.5, 0, 1],
@@ -97,7 +97,7 @@ const GY_TPL = [
   }),
 );
 const GY_SAFE = [
-  "Durere ascuțită sau în articulații? Oprește exercițiul și mergi la medic sau kinetoterapeut.",
+  "Durere ascuțită sau în articulații? Oprește exercițiul; dacă durerea persistă, mergi la medic sau kinetoterapeut.",
   "Tehnica înaintea greutății.",
   "Încălzește-te cu 1-3 seturi ușoare.",
   "Folosește opritoare sau un partener la genuflexiuni și împins.",

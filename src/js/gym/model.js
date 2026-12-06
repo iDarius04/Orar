@@ -86,8 +86,10 @@ function cleanGym(d) {
     if (note) s.note = note;
     s.ex = gyList(x.ex, 20, (r) => {
       const e = gyRefId(r.e),
+        // exercițiile pe timp (planșa) țin secunde în loc de repetări: până la 600 s
+        maxR = e && SALA_EX[e - 1] && SALA_EX[e - 1][6] ? 600 : 100,
         st = (Array.isArray(r.st) ? r.st : [])
-          .filter((t) => Array.isArray(t) && gyInt(t[0], 0, 100) != null && gyNumIn(t[1], 0, 1000) != null)
+          .filter((t) => Array.isArray(t) && gyInt(t[0], 0, maxR) != null && gyNumIn(t[1], 0, 1000) != null)
           .slice(0, 15)
           .map((t) => (t[2] ? [t[0], Math.round(t[1] * 4) / 4, 1] : [t[0], Math.round(t[1] * 4) / 4]));
       return e && st.length ? { e, st } : null;
@@ -184,6 +186,24 @@ function gyHist(e) {
   });
   return out;
 }
+// Datele graficului: o singură măsură pe toată linia. Dacă vreun set de lucru are peste 10 repetări
+// (1RM estimat nu e valid acolo), folosim greutatea maximă; altfel 1RM estimat. La greutatea corpului /
+// secunde: cele mai multe repetări. → { m: "e1" | "kg" | "rep", pts: [{ d, v }] }
+function gyChartData(e, from = "") {
+  const x = gyEx(e) || {},
+    ses = gySesSorted()
+      .filter((s) => s.d >= from)
+      .map((s) => ({ d: s.d, st: gyWork(s.ex.filter((y) => y.e == e).flatMap((y) => y.st)) }))
+      .filter((s) => s.st.length),
+    m = x.bw || x.sec ? "rep" : ses.some((s) => s.st.some((t) => t[0] > 10)) ? "kg" : "e1";
+  return {
+    m,
+    pts: ses.map((s) => ({
+      d: s.d,
+      v: Math.max(...s.st.map((t) => (m == "rep" ? t[0] : m == "kg" ? t[1] : gyE1(t[0], t[1]) || 0))),
+    })),
+  };
+}
 // Recordurile (PR) dintr-o sesiune față de toate cele dinainte: 1RM estimat nou, cea mai mare greutate,
 // sau cele mai multe repetări la o greutate. Se calculează, nu se salvează. → [{ e, t: "1RM"|"kg"|"rep", v }]
 function gyPRs(ses) {
@@ -229,7 +249,7 @@ function gySuggest(e, lo, hi, n, skipId) {
   if (hist.length == 2 && below(hist[0]) && below(hist[1]) && kg > 0)
     return { kg: rnd(kg * 0.9), reps: Array(n).fill(lo), why: "−10%, reconstruiești" };
   if (last.every((t) => t[0] >= hi))
-    return { kg: rnd(kg + inc), reps: Array(n).fill(lo), why: "+" + gyKg(inc) + " kg" };
+    return { kg: Math.min(1000, kg + inc), reps: Array(n).fill(lo), why: "+" + gyKg(inc) + " kg" };
   const reps = Array.from({ length: n }, (_, i) => (top[i] ? top[i][0] : top[top.length - 1][0]));
   let w = 0;
   reps.forEach((r, i) => r < reps[w] && (w = i));

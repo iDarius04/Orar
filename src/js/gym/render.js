@@ -390,20 +390,28 @@ function gyTick() {
 // ---- graficul de progres (SVG inline) ----
 function gyChart(e) {
   const x = gyEx(e) || {},
-    from = nshift(mtoday(), -7 * gyUI.range),
-    pts = gyHist(e)
-      .filter((p) => p.d >= from)
-      .map((p) => ({ d: p.d, v: p.best.e1 || (x.bw || x.sec ? p.best.reps : p.best.kg) }));
+    { m, pts } = gyChartData(e, nshift(mtoday(), -7 * gyUI.range));
   if (pts.length < 2) return '<p class="st">Graficul apare după cel puțin 2 antrenamente în perioada aleasă.</p>';
   const lo = Math.min(...pts.map((p) => p.v)),
     hi = Math.max(...pts.map((p) => p.v)),
     span = hi - lo || 1,
     X = (i) => 34 + (i * 276) / (pts.length - 1),
     Y = (v) => 104 - ((v - lo) / span) * 88,
-    unit = x.bw || x.sec ? (x.sec ? " s" : " rep.") : " kg",
-    what = x.bw || x.sec ? "cel mai bun set" : "1RM estimat";
+    unit = m == "rep" ? (x.sec ? " s" : " rep.") : " kg",
+    what =
+      m == "rep"
+        ? x.sec
+          ? "Cele mai multe secunde"
+          : "Cele mai multe repetări"
+        : m == "kg"
+          ? "Greutatea maximă"
+          : "1RM estimat";
   return (
-    '<svg class="gy-chart" viewBox="0 0 320 120" role="img"><title>' +
+    '<p class="st gy-cm">Grafic: ' +
+    what.toLowerCase() +
+    " pe antrenament" +
+    (m == "kg" ? " (ai seturi de peste 10 repetări, unde 1RM estimat nu e precis)" : "") +
+    '</p><svg class="gy-chart" viewBox="0 0 320 120" role="img"><title>' +
     what +
     " pe sesiune: de la " +
     gyKg(Math.round(lo)) +

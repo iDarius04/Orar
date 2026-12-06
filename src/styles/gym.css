@@ -14,17 +14,18 @@
 .gy-card summary {
   cursor: pointer;
   padding: 4px 0;
-  min-height: 32px;
+  min-height: 44px;
+  box-sizing: border-box;
 }
 .gy-card summary .st {
   font-weight: 400;
 }
 .gy-sec {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--mut);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--fg);
   margin: 20px 4px 6px;
 }
 #gysh .gy-sec {
@@ -59,7 +60,7 @@
   color: var(--bad);
 }
 #gy .gy-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 12px;
 }
 #gy .gy-x {
@@ -246,7 +247,7 @@
   font-size: 16px;
 }
 #gy .gy-chip {
-  min-height: 32px;
+  min-height: 44px;
   margin: 6px 0 2px;
   padding: 2px 12px;
   border-radius: 999px;
@@ -308,8 +309,8 @@
   min-width: 0;
 }
 #gy .gy-step button {
-  width: 40px;
-  min-width: 40px;
+  width: 44px;
+  min-width: 44px;
   padding: 0;
   font-size: 20px;
   line-height: 1;
@@ -342,7 +343,7 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   z-index: 45;
   max-width: 616px;
   margin: 0 auto;

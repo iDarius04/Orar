@@ -200,3 +200,102 @@ test("antrenamentele planificate apar în gyPlanned și în items() din orar", (
   assert.equal(it[0].key, "G:7");
   assert.equal(it[0].od, "2026-12-01");
 });
+
+test("sugestia +pas nu rotunjește la multiplu de pas (21 kg + 2 kg = 23 kg)", () => {
+  const g = load();
+  const S = g.get("S");
+  g.get("GD()");
+  const ibp = g.get('gyKey("ibp")'); // gantere, pas 2 kg
+  S.gym.ses = [
+    {
+      id: 1,
+      d: "2026-12-01",
+      s: 18,
+      e: 19,
+      ex: [
+        {
+          id: 1,
+          e: ibp,
+          st: [
+            [12, 21],
+            [12, 21],
+          ],
+        },
+      ],
+    },
+  ];
+  assert.equal(g.get("gySuggest")(ibp, 8, 12, 2).kg, 23);
+});
+
+test("cleanGym păstrează seturile pe timp până la 600 s, dar nu și repetări peste 100", () => {
+  const g = load();
+  const plank = g.get('gyKey("plank")');
+  const c = plain(
+    g.get("cleanGym")({
+      ses: [
+        {
+          id: 1,
+          d: "2026-12-01",
+          ex: [
+            {
+              id: 1,
+              e: plank,
+              st: [
+                [300, 0],
+                [601, 0],
+              ],
+            },
+            {
+              id: 2,
+              e: 1,
+              st: [
+                [300, 60],
+                [8, 60],
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(c.ses[0].ex[0].st, [[300, 0]]);
+  assert.deepEqual(c.ses[0].ex[1].st, [[8, 60]]);
+});
+
+test("graficul folosește o singură măsură: greutatea maximă dacă există seturi peste 10 repetări", () => {
+  const g = load();
+  const S = g.get("S");
+  g.get("GD()");
+  S.gym.ses = [
+    { id: 1, d: "2026-12-01", s: 18, e: 19, ex: [{ id: 1, e: 1, st: [[5, 60]] }] },
+    {
+      id: 2,
+      d: "2026-12-03",
+      s: 18,
+      e: 19,
+      ex: [
+        {
+          id: 1,
+          e: 1,
+          st: [
+            [12, 50],
+            [6, 55],
+          ],
+        },
+      ],
+    },
+  ];
+  const a = plain(g.get("gyChartData")(1));
+  assert.equal(a.m, "kg");
+  assert.deepEqual(
+    a.pts.map((p) => p.v),
+    [60, 55],
+  );
+  S.gym.ses[1].ex[0].st = [[6, 55]];
+  const b = plain(g.get("gyChartData")(1));
+  assert.equal(b.m, "e1");
+  assert.deepEqual(
+    b.pts.map((p) => p.v),
+    [70, 66],
+  );
+});
