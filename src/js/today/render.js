@@ -149,15 +149,15 @@ function azFood() {
     tp: tp ? Math.round(tp) : null,
   };
 }
-// Maxim 3 observații despre săptămână; cele despre ziua de azi primele, apoi cele generale.
+// Doar observațiile de azi și cele despre toată săptămâna (d == null), maxim 3; cele de azi primele.
 function azBal(w, d) {
   let a = [];
   try {
     a = typeof balObs == "function" ? balObs(w) : [];
   } catch (e) {}
   return (Array.isArray(a) ? a : [])
-    .filter((o) => o && o.msg)
-    .map((o, i) => ({ o, i, r: o.d === d ? 0 : o.d == null ? 1 : 2 }))
+    .filter((o) => o && o.msg && (o.d === d || o.d == null))
+    .map((o, i) => ({ o, i, r: o.d === d ? 0 : 1 }))
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .slice(0, 3)
     .map(({ o }) => ({ sev: ["bine", "info", "atentie"].includes(o.sev) ? o.sev : "info", msg: azE(o.msg) }));

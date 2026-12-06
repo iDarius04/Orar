@@ -144,7 +144,7 @@ test("mâncare: null când nu e nimic setat, altfel totaluri și ținte rotunjit
   assert.deepEqual(sum(app, 2026, 12, 7, 9, 0).food, { kcal: 1450, p: 81, tk: 2200, tp: null });
 });
 
-test("echilibru: maxim 3 observații, cele de azi primele, textul escapat", () => {
+test("echilibru: doar azi + săptămâna, maxim 3, cele de azi primele, textul escapat", () => {
   const app = load();
   app.get(`globalThis.balObs = (w) => w != 10 ? [] : [
     { id: "a", sev: "info", d: 3, msg: "Joi" },
@@ -159,6 +159,13 @@ test("echilibru: maxim 3 observații, cele de azi primele, textul escapat", () =
     { sev: "info", msg: "Luni 2" },
     { sev: "bine", msg: "General" },
   ]);
+  // Observațiile despre alte zile nu apar pe Azi, chiar dacă sunt locuri libere.
+  app.get(`globalThis.balObs = () => [
+    { id: "x", sev: "atentie", d: 2, msg: "Miercuri" },
+    { id: "y", sev: "info", d: null, msg: "Săptămâna" },
+    { id: "z", sev: "bine", d: 6, msg: "Duminică" },
+  ]`);
+  assert.deepEqual(sum(app, 2026, 12, 7, 9, 0).bal, [{ sev: "info", msg: "Săptămâna" }]);
 });
 
 test("azCleanCfg păstrează doar cardurile cunoscute; S.cfg.azi.hide ascunde cardurile", () => {
