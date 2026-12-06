@@ -234,6 +234,7 @@ function balAll(w, from) {
         "Încearcă să păstrezi măcar o jumătate de zi fără obligații.",
       ),
     );
+  o.push(...balGym(w));
   // seri libere: nimic programat după ora `eve`
   const freeEve = W.map((iv) => !iv.some((x) => x[1] > t.eve));
   if (!freeEve.some(Boolean))
@@ -253,6 +254,81 @@ function balAll(w, from) {
     o.push(balObj("seara-libera", "bine", fe, "Ai o seară liberă " + D[fe].toLowerCase() + " — bună pentru odihnă."));
   const fz = W.findIndex((iv, d) => !iv.length && d >= from);
   if (fz >= 0) o.push(balObj("zi-libera", "bine", fz, D[fz] + " e complet liberă."));
+  return o;
+}
+// Avertismentele pentru sală (docs/agents/spec-sala.md §4): blocurile cu kind "gym" din items(w).
+// Suprapunere cu un curs/o tură; începe la mai puțin de 3 h după o tură care se termină la 21:00 sau mai târziu;
+// mai puțin de 8 h între finalul antrenamentului și primul curs din ziua următoare. Câte unul pe zi și regulă.
+const BAL_GY_LATE = 21,
+  BAL_GY_AFTER = 3,
+  BAL_GY_SLEEP = 8;
+function balGym(w) {
+  if (w < 0 || w >= NW) return [];
+  const real = (v) => (v >= 0 && v < NW ? items(v).filter((x) => balReal(v, x)) : []),
+    A = real(w),
+    nx = real(w + 1),
+    gym = (x) => x.k == "Personal" && x.kind == "gym",
+    shift = (x) => x.k == "Personal" && x.kind != "gym" && isWorkShift(x),
+    cls = (x) => x.k != "Personal",
+    o = [],
+    seen = new Set(),
+    add = (id, d, msg, tip) => {
+      if (seen.has(id + d)) return;
+      seen.add(id + d);
+      o.push(balObj(id, "atentie", d, msg, tip));
+    };
+  A.filter(gym)
+    .sort((a, b) => a.d - b.d || a.s - b.s)
+    .forEach((g) => {
+      const d = g.d,
+        when = D[d] + ", " + balHm(g.s) + "–" + balHm(g.e);
+      const hit = A.find((y) => y.d == d && (cls(y) || shift(y)) && g.s < y.e && y.s < g.e);
+      if (hit)
+        add(
+          "sala-suprapunere",
+          d,
+          when + ": sala se suprapune cu " + nm(hit) + ".",
+          "Dacă se poate, mută antrenamentul într-un interval liber.",
+        );
+      // tura din aceeași zi sau din seara precedentă (ora de final raportată la ziua sălii)
+      const prevDay = d > 0 ? A.filter((y) => y.d == d - 1) : real(w - 1).filter((y) => y.d == 6),
+        ends = A.filter((y) => y.d == d && shift(y))
+          .map((y) => y.e)
+          .concat(prevDay.filter(shift).map((y) => y.e - 24)),
+        late = ends.find((e) => e + (e < 0 ? 24 : 0) >= BAL_GY_LATE && g.s >= e && g.s - e < BAL_GY_AFTER);
+      if (late != null)
+        add(
+          "sala-dupa-tura",
+          d,
+          when +
+            ", după tura până la " +
+            balHm(late < 0 ? late + 24 : late) +
+            ": după o tură târzie recuperarea e mai grea.",
+          "Poți alege un antrenament mai ușor sau altă zi.",
+        );
+      const next = (d < 6 ? A.filter((y) => y.d == d + 1) : nx.filter((y) => y.d == 0)).filter(cls);
+      if (next.length) {
+        const s = Math.min(...next.map((y) => y.s)),
+          gap = 24 - g.e + s;
+        if (gap < BAL_GY_SLEEP)
+          add(
+            "sala-curs-devreme",
+            d,
+            "Între sala de " +
+              D[d] +
+              " (" +
+              balHm(g.e) +
+              ") și cursul de " +
+              D[(d + 1) % 7] +
+              " (" +
+              balHm(s) +
+              ") rămân " +
+              balN(gap) +
+              " ore — mai puțin de 8 h până la curs.",
+            "Dacă se poate, mută antrenamentul mai devreme.",
+          );
+      }
+    });
   return o;
 }
 const balRank = { atentie: 0, info: 1, bine: 2 };
