@@ -13,6 +13,20 @@
 .az-h h2 {
   padding: 0 4px;
 }
+/* Rezumatul zilei într-o privire, sub dată. */
+.az-line {
+  margin: -4px 4px 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.az-tip {
+  display: block;
+  margin-top: 2px;
+}
+.bl-card .az-go {
+  display: block;
+  margin-left: auto;
+}
 .az-h {
   display: flex;
   align-items: center;

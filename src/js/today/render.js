@@ -140,27 +140,53 @@ function azFood() {
     n = typeof nutToday == "function" ? nutToday() : null;
   } catch (e) {}
   if (!n || typeof n != "object") return null;
+  let hk = false;
+  try {
+    hk = typeof nutBody == "function" && !!(nutBody() || {}).hk;
+  } catch (e) {}
   const tk = azNum(n.tk),
     tp = azNum(n.tp);
   return {
+    hk,
     kcal: Math.round(azNum(n.kcal) || 0),
     p: Math.round(azNum(n.p) || 0),
     tk: tk ? Math.round(tk) : null,
     tp: tp ? Math.round(tp) : null,
   };
 }
-// Doar observațiile de azi și cele despre toată săptămâna (d == null), maxim 3; cele de azi primele.
+// Pe Azi apare o singură observație (spec-balance.md): cea mai importantă dintre cele de azi și cele despre
+// toată săptămâna (d == null). Atenție > info > bine; la egalitate, cea de azi, apoi ordinea din balObs.
+const AZ_SEV = { atentie: 0, info: 1, bine: 2 };
 function azBal(w, d) {
   let a = [];
   try {
     a = typeof balObs == "function" ? balObs(w) : [];
   } catch (e) {}
-  return (Array.isArray(a) ? a : [])
-    .filter((o) => o && o.msg && (o.d === d || o.d == null))
-    .map((o, i) => ({ o, i, r: o.d === d ? 0 : 1 }))
-    .sort((a, b) => a.r - b.r || a.i - b.i)
-    .slice(0, 3)
-    .map(({ o }) => ({ sev: ["bine", "info", "atentie"].includes(o.sev) ? o.sev : "info", msg: azE(o.msg) }));
+  const all = (Array.isArray(a) ? a : []).filter((o) => o && o.msg),
+    rel = all
+      .filter((o) => o.d === d || o.d == null)
+      .map((o, i) => ({ o, i, sev: o.sev in AZ_SEV ? o.sev : "info" }))
+      .sort((x, y) => AZ_SEV[x.sev] - AZ_SEV[y.sev] || (x.o.d == null) - (y.o.d == null) || x.i - y.i);
+  if (!rel.length) return { obs: null, more: 0 };
+  const { o, sev } = rel[0];
+  return { obs: { sev, msg: azE(o.msg), tip: o.tip ? azE(o.tip) : "" }, more: all.length - 1 };
+}
+// Rezumatul într-o privire: următoarea oră/tură, sala de azi, caloriile rămase. Părțile fără date lipsesc.
+function azLine(z) {
+  const p = [],
+    x = z.tl.find((t) => t.tab == "t" && t.e > z.h),
+    g = z.tl.find((t) => t.tab == "g" && t.e > z.h),
+    f = z.food;
+  if (x) {
+    const what = x.exam ? "examen" : x.type == "Muncă" ? "tură" : x.type.toLowerCase();
+    p.push(x.s <= z.h ? what + " acum, până la " + hm(x.e) : what + " la " + hm(x.s));
+  }
+  if (g) p.push(g.s <= z.h ? "sală acum" : "sală la " + hm(g.s));
+  if (f && !f.hk && f.tk) {
+    const r = f.tk - f.kcal;
+    p.push(r >= 0 ? r.toLocaleString("ro-RO") + " kcal rămase" : (-r).toLocaleString("ro-RO") + " kcal peste țintă");
+  }
+  return p.length ? "Azi: " + p.join(" · ") : "";
 }
 function azSummary(now) {
   now = now instanceof Date ? now : new Date();
@@ -176,7 +202,7 @@ function azSummary(now) {
   let next = null;
   if (cur) next = Object.assign({}, cur, { left: (cur.e - h) * 60, prog: (h - cur.s) / (cur.e - cur.s) });
   else if (nx) next = Object.assign({}, nx, { inMin: (nx.s - h) * 60 });
-  return {
+  const z = {
     k,
     h,
     greet: hr < 5 ? "Noapte bună" : hr < 12 ? "Bună dimineața" : hr < 18 ? "Bună ziua" : "Bună seara",
@@ -188,9 +214,11 @@ function azSummary(now) {
     dl: azDeadlines(k),
     food: azFood(),
     money: azMoney(k),
-    bal: w >= 0 ? azBal(w, i % 7) : [],
+    bal: w >= 0 ? azBal(w, i % 7) : { obs: null, more: 0 },
     hide: Array.isArray(cfg.hide) ? cfg.hide.filter((c) => AZ_CARDS.includes(c)) : [],
   };
+  z.line = azLine(z);
+  return z;
 }
 // ===== Desenarea =====
 const azHue = (x) => (x.hue != null ? ' style="--h:' + x.hue + '"' : ""),
@@ -320,7 +348,7 @@ function azFoodHtml(z) {
   return (
     azH2("Mâncare", azGo("n", "Mâncare")) +
     '<div class="az-card az-food">' +
-    azBar(f.kcal, f.tk, "kcal", "Calorii") +
+    (f.hk ? "" : azBar(f.kcal, f.tk, "kcal", "Calorii")) +
     azBar(f.p, f.tp, "g", "Proteină") +
     "</div>"
   );
@@ -348,24 +376,21 @@ function azMoneyHtml(z) {
   );
 }
 function azBalHtml(z) {
-  if (!z.bal.length) return "";
+  const o = z.bal.obs;
+  if (!o) return "";
   const ic = { bine: "✓", info: "i", atentie: "!" },
     tone = { bine: " bl-good", info: "", atentie: " bl-warn" };
   return (
-    azH2("Echilibru", azGo("t", "Orar")) +
-    '<div class="az-card bl-card">' +
-    z.bal
-      .map(
-        (o) =>
-          '<div class="bl-obs' +
-          tone[o.sev] +
-          '"><span class="az-ic" aria-hidden="true">' +
-          ic[o.sev] +
-          "</span><span>" +
-          o.msg +
-          "</span></div>",
-      )
-      .join("") +
+    azH2("Echilibru") +
+    '<div class="az-card bl-card"><div class="bl-obs' +
+    tone[o.sev] +
+    '"><span class="az-ic" aria-hidden="true">' +
+    ic[o.sev] +
+    "</span><span>" +
+    o.msg +
+    (o.tip ? '<span class="st az-tip">' + o.tip + "</span>" : "") +
+    "</span></div>" +
+    (z.bal.more ? azGo("t", "Vezi toate (" + (z.bal.more + 1) + ")") : "") +
     "</div>"
   );
 }
@@ -394,6 +419,7 @@ function azHtml(z) {
     z.date +
     (z.wl ? " · " + z.wl : "") +
     "</p>" +
+    (z.line ? '<p class="az-line">' + z.line + "</p>" : "") +
     show("next", azNextHtml) +
     show("tl", azTlHtml) +
     show("dl", azDlHtml) +

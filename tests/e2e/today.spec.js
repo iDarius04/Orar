@@ -28,6 +28,8 @@ test("Azi arată următoarea oră, programul zilei și un termen din S.dl", asyn
   await expect(page.locator("#tt")).toBeHidden();
   await expect(az.locator(".az-next")).toContainText("Fundamentele bazelor de date");
   await expect(az.locator(".az-cd")).toHaveText("în 30 min");
+  // Fără sală și fără obiective de mâncare, rezumatul are doar următoarea oră.
+  await expect(az.locator(".az-line")).toHaveText("Azi: curs la 10:00");
   await expect(az.locator(".az-ti")).toHaveCount(3);
   await expect(az.locator(".az-dl")).toContainText("Proiect BD");
   await expect(az.locator(".az-due")).toHaveText("mâine");

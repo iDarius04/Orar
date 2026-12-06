@@ -82,7 +82,7 @@ test("în afara semestrului: nimic din orar, fără erori", () => {
   assert.deepEqual(z.tl, []);
   assert.equal(z.wl, "");
   assert.equal(z.next, null);
-  assert.deepEqual(z.bal, []);
+  assert.deepEqual(z.bal, { obs: null, more: 0 });
 });
 
 test("zi de examen: examenul apare în program și în termene, cu termenele din următoarele 7 zile", () => {
@@ -134,38 +134,79 @@ test("un modul care aruncă eroare nu strică tabloul", () => {
   const z = sum(app, 2026, 12, 7, 9, 0);
   assert.equal(z.tl.length, 3);
   assert.equal(z.food, null);
-  assert.deepEqual(z.bal, []);
+  assert.deepEqual(z.bal, { obs: null, more: 0 });
 });
 
 test("mâncare: null când nu e nimic setat, altfel totaluri și ținte rotunjite", () => {
   const app = load();
   assert.equal(sum(app, 2026, 12, 7, 9, 0).food, null);
   app.get(`globalThis.nutToday = () => ({ kcal: 1450.4, p: 80.6, c: 1, f: 1, tk: 2200, tp: 0 })`);
-  assert.deepEqual(sum(app, 2026, 12, 7, 9, 0).food, { kcal: 1450, p: 81, tk: 2200, tp: null });
+  assert.deepEqual(sum(app, 2026, 12, 7, 9, 0).food, { hk: false, kcal: 1450, p: 81, tk: 2200, tp: null });
 });
 
-test("echilibru: doar azi + săptămâna, maxim 3, cele de azi primele, textul escapat", () => {
+test("echilibru: o singură observație, cea mai importantă de azi sau a săptămânii, cu sfat și „Vezi toate”", () => {
   const app = load();
   app.get(`globalThis.balObs = (w) => w != 10 ? [] : [
-    { id: "a", sev: "info", d: 3, msg: "Joi" },
-    { id: "b", sev: "bine", d: null, msg: "General" },
-    { id: "c", sev: "atentie", d: 0, msg: "Luni <ore>" },
+    { id: "a", sev: "atentie", d: 3, msg: "Joi" },
+    { id: "b", sev: "atentie", d: null, msg: "Săptămâna" },
+    { id: "c", sev: "atentie", d: 0, msg: "Luni <ore>", tip: "Mută ceva & păstrează pauzele" },
     { id: "d", sev: "ciudat", d: 0, msg: "Luni 2" },
     { id: "e", sev: "info", d: 0 },
   ]`);
   const z = sum(app, 2026, 12, 7, 9, 0);
-  assert.deepEqual(z.bal, [
-    { sev: "atentie", msg: "Luni &lt;ore&gt;" },
-    { sev: "info", msg: "Luni 2" },
-    { sev: "bine", msg: "General" },
-  ]);
-  // Observațiile despre alte zile nu apar pe Azi, chiar dacă sunt locuri libere.
+  assert.deepEqual(z.bal, {
+    obs: { sev: "atentie", msg: "Luni &lt;ore&gt;", tip: "Mută ceva &amp; păstrează pauzele" },
+    more: 3,
+  });
+  const h = app.get("azBalHtml(azSummary(new Date(2026, 11, 7, 9, 0)))");
+  assert.equal((h.match(/bl-obs/g) || []).length, 1);
+  assert.match(h, /Vezi toate \(4\)/);
+  assert.match(h, /data-go="t"/);
+  // Severitatea bate ziua: o atenție pentru toată săptămâna trece înaintea unei informații de azi.
   app.get(`globalThis.balObs = () => [
     { id: "x", sev: "atentie", d: 2, msg: "Miercuri" },
-    { id: "y", sev: "info", d: null, msg: "Săptămâna" },
+    { id: "i", sev: "info", d: 0, msg: "Luni" },
+    { id: "y", sev: "atentie", d: null, msg: "Săptămâna" },
     { id: "z", sev: "bine", d: 6, msg: "Duminică" },
   ]`);
-  assert.deepEqual(sum(app, 2026, 12, 7, 9, 0).bal, [{ sev: "info", msg: "Săptămâna" }]);
+  assert.equal(sum(app, 2026, 12, 7, 9, 0).bal.obs.msg, "Săptămâna");
+  // O singură observație: fără „Vezi toate”.
+  app.get(`globalThis.balObs = () => [{ id: "y", sev: "bine", d: null, msg: "Echilibrat" }]`);
+  assert.doesNotMatch(app.get("azBalHtml(azSummary(new Date(2026, 11, 7, 9, 0)))"), /Vezi toate/);
+});
+
+test("linia de rezumat: următoarea oră, sala și caloriile rămase; părțile fără date lipsesc", () => {
+  const app = load();
+  // Doar orarul: prima oră e cursul de la 10:00.
+  assert.equal(sum(app, 2026, 12, 7, 9, 0).line, "Azi: curs la 10:00");
+  // În timpul seminarului.
+  assert.equal(sum(app, 2026, 12, 7, 14, 30).line, "Azi: seminar acum, până la 16:00");
+  app.get(`globalThis.gyPlanned = () => [{ s: 18, e: 19.25, name: "Sală" }]`);
+  app.get(`globalThis.nutToday = () => ({ kcal: 1000, p: 50, tk: 2200, tp: 120 })`);
+  assert.equal(sum(app, 2026, 12, 7, 9, 0).line, "Azi: curs la 10:00 · sală la 18:00 · 1.200 kcal rămase");
+  // După ore: rămân sala și caloriile; peste țintă se spune neutru.
+  app.get(`globalThis.nutToday = () => ({ kcal: 2500, p: 50, tk: 2200, tp: 120 })`);
+  assert.equal(sum(app, 2026, 12, 7, 18, 30).line, "Azi: sală acum · 300 kcal peste țintă");
+  // Tura de muncă se numește „tură”.
+  app.get(`S.one.push({ id: 5, wk: "2026-12-07", name: "Cafenea", kind: "work", days: [0], s: 19, e: 22 })`);
+  assert.equal(sum(app, 2026, 12, 7, 18, 30).line, "Azi: tură la 19:00 · sală acum · 300 kcal peste țintă");
+});
+
+test("linia de rezumat: fără calorii când sunt ascunse sau fără ținte; dispare când nu e nimic", () => {
+  const app = load();
+  app.get(`globalThis.nutToday = () => ({ kcal: 1000, p: 50, tk: 2200, tp: 120 })`);
+  app.get(`globalThis.nutBody = () => ({ hk: 1 })`);
+  const z = sum(app, 2026, 12, 7, 19, 0);
+  assert.equal(z.line, "");
+  assert.equal(z.food.hk, true);
+  const h = app.get("azFoodHtml(azSummary(new Date(2026, 11, 7, 19, 0)))");
+  assert.doesNotMatch(h, /kcal/);
+  assert.match(h, /Proteină/);
+  app.get(`globalThis.nutBody = () => ({})`);
+  app.get(`globalThis.nutToday = () => ({ kcal: 1000, p: 50, tk: 0, tp: 0 })`);
+  assert.equal(sum(app, 2026, 12, 7, 19, 0).line, "");
+  assert.doesNotMatch(app.get("azHtml(azSummary(new Date(2026, 11, 7, 19, 0)))"), /az-line/);
+  assert.match(app.get("azHtml(azSummary(new Date(2026, 11, 7, 9, 0)))"), /class="az-line">Azi: curs la 10:00/);
 });
 
 test("azCleanCfg păstrează doar cardurile cunoscute; S.cfg.azi.hide ascunde cardurile", () => {
