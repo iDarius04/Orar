@@ -41,3 +41,28 @@ const NUT_FOODS = [
   ["Migdale", "100g", 579, 21, 22, 50],
   ["Ciocolată neagră 70%", "100g", 598, 7.8, 46, 43],
 ];
+// Corecturile listei de pornire (docs/agents/spec-mancare.md §1).
+// IMPORTANT: NUT_FOODS de mai sus rămâne neschimbat. Jurnalul ține minte doar id-ul alimentului, deci dacă
+// am schimba valorile unui aliment existent, s-ar schimba și caloriile zilelor deja notate. De aceea:
+// - o corectură de valori creează un aliment NOU, cu id fix (100 + id-ul vechi); cel vechi e ascuns (del: 1)
+//   dacă apare în jurnal, altfel e scos din listă. Zilele trecute își păstrează totalurile.
+// - o corectură doar de nume (aceleași valori) redenumește alimentul pe loc: totalurile nu se schimbă.
+// - alimentele noi au id-uri fixe de la 31 în sus.
+// Utilizatorii noi (jurnal gol) primesc corecturile automat; ceilalți apasă „Actualizează valorile de pornire”.
+// Se aplică doar alimentelor ale căror valori sunt încă cele de pornire (nu și celor corectate de tine).
+// [id vechi, nume nou, kcal, proteine, carbohidrați, grăsimi] — valorile null = aceleași ca înainte (doar redenumire).
+const NUT_FIX = [
+  [1, "Ou (L, ~50 g)", 72, 6.3, 0.4, 4.8],
+  [2, "Piept de pui (gătit)", null],
+  [8, "Fulgi de ovăz", 379, 13.2, 67.7, 6.5],
+  [9, "Mămăligă (moale)", null],
+  [10, "Carne tocată de vită (crudă)", null],
+  [12, "Somon (crud)", null],
+  [22, "Banană medie (~120 g)", 105, 1.3, 27, 0.4],
+  [23, "Măr mediu (~150 g)", 78, 0.4, 21, 0.3],
+];
+// Alimente noi, cu id-uri fixe (31+), ca să nu se dubleze între dispozitive.
+const NUT_FOODS_NEW = [
+  [31, "Piept de pui (crud)", "100g", 120, 22.5, 0, 2.6],
+  [32, "Mămăligă tare", "100g", 95, 2.2, 20.5, 0.5],
+];

@@ -67,10 +67,11 @@ test("tabul Mâncare: adaugi un aliment la o masă și rămâne după reîncărc
   await page.fill("#nq", "ou");
   await page.click('#nql [data-act="pick"] >> text=Ou');
   await page.fill("#nqq", "2");
-  await expect(page.locator("#nqp")).toContainText("156 kcal");
+  // Utilizator nou: primește lista de pornire corectată („Ou (L, ~50 g)” = 72 kcal), deci 2 ouă = 144 kcal.
+  await expect(page.locator("#nqp")).toContainText("144 kcal");
   await page.click('#nsh [data-act="saveq"]');
   await expect(page.locator("#nsh")).toBeHidden();
-  await expect(page.locator("#nt .nring")).toContainText("156");
+  await expect(page.locator("#nt .nring")).toContainText("144");
   await page.reload();
   await expect(page.locator("#nt")).toBeVisible();
   await expect(page.locator("#nt")).toContainText("Ou");
