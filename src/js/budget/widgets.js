@@ -46,7 +46,7 @@ function mvHtml(m, k) {
     lei(b.sp, 0) +
     '</div></div><div class="mbar"><i style="width:' +
     pc +
-    '%;background:#e0892b"></i></div><div class="mf" style="margin-top:8px"><input id="mva" class="full amt" inputmode="decimal" placeholder="Cheltuit cu bonuri (lei)"><input id="mvn" class="full" placeholder="Unde (opțional)"><button data-a="mvad" class="act full">Adaugă cheltuială</button></div><div class="mf tkx"><input id="mvc" inputmode="decimal" placeholder="Primite luna asta" value="' +
+    '%;background:#e0892b"></i></div><div class="mf" style="margin-top:8px"><input id="mva" class="full amt" inputmode="decimal" aria-label="Cheltuit cu bonuri (lei)" placeholder="Cheltuit cu bonuri (lei)"><input id="mvn" class="full" aria-label="Unde (opțional)" placeholder="Unde (opțional)"><button data-a="mvad" class="act full">Adaugă cheltuială</button></div><div class="mf tkx"><input id="mvc" inputmode="decimal" aria-label="Bonuri primite luna asta (lei)" placeholder="Primite luna asta" value="' +
     (v.cr[k] || "") +
     '"><button data-a="mvcr">Salvează primite</button>' +
     (tr
@@ -100,7 +100,7 @@ function cnHtml(m, k, opts) {
           mcat(c.cat).color +
           '"><div class="ed"><button data-a="cpr" data-i="' +
           c.id +
-          '" aria-label="Preț">✎</button><button data-a="cdl" data-i="' +
+          '" aria-label="Modifică prețul">✎</button><button data-a="cdl" data-i="' +
           c.id +
           '" aria-label="Șterge">✕</button></div><div class="nm">' +
           esc(c.name) +
@@ -117,14 +117,16 @@ function cnHtml(m, k, opts) {
           c.id +
           '" aria-label="Scade">−</button><button class="pl" data-a="cp" data-i="' +
           c.id +
-          '" aria-label="Adaugă">+</button></div></div>'
+          '" aria-label="Adaugă">+</button></div>' +
+          minlHtml("cpr", c.id, c.price, 0, "Se aplică de acum; istoricul rămâne.") +
+          "</div>"
         );
       })
       .join("") +
     (mcn ? "" : '<button class="cnn" data-a="cnt">+ Contor nou</button>') +
     "</div>" +
     (mcn
-      ? '<div class="mf"><input id="cnn" placeholder="Nume (ex. Monster)"><input id="cnp" inputmode="decimal" placeholder="Preț / bucată">' +
+      ? '<div class="mf"><input id="cnn" aria-label="Nume contor" placeholder="Nume (ex. Monster)"><input id="cnp" inputmode="decimal" aria-label="Preț / bucată" placeholder="Preț / bucată">' +
         chips(m, "cnc", "groc") +
         '<button data-a="cnt">Anulează</button><button data-a="cnew" class="act">Adaugă</button></div>'
       : "")
@@ -242,9 +244,10 @@ function mpl(m, k, pl, pp, left, bud, days) {
           p.id +
           '">✓ Fă-o</button><button data-a="ped" data-i="' +
           p.id +
-          '" aria-label="Sumă">✎</button><button data-a="pdl" data-i="' +
+          '" aria-label="Modifică suma">✎</button><button data-a="pdl" data-i="' +
           p.id +
-          '" aria-label="Șterge">✕</button></div></div>'
+          '" aria-label="Șterge">✕</button></div></div>' +
+          minlHtml("ped", p.id, p.amt)
         );
       })
       .join(""),
@@ -270,7 +273,7 @@ function mpl(m, k, pl, pp, left, bud, days) {
     '<div class="fc"><div class="fh">🎯 Planuri de cheltuit <small>simulare, nu afectează bugetul</small></div>' +
     sim +
     rows +
-    '<div class="mf" style="margin-top:8px"><input id="pln" class="full" placeholder="Ce vrei să cumperi?"><input id="plm" class="full" inputmode="decimal" placeholder="Sumă">' +
+    '<div class="mf" style="margin-top:8px"><input id="pln" class="full" aria-label="Ce vrei să cumperi?" placeholder="Ce vrei să cumperi?"><input id="plm" class="full" inputmode="decimal" aria-label="Sumă" placeholder="Sumă">' +
     chips(m, "plc", "groc") +
     '<button data-a="pnew" class="full act">+ Adaugă plan</button></div></div>'
   );
@@ -308,7 +311,7 @@ function mtDonut(m, k, bud, out, left) {
   );
 }
 const qsheet = (m) =>
-  '<div class="qs" data-a="qx"><div data-a="qk"><b>Adăugare rapidă</b><input id="qam" inputmode="decimal" placeholder="Sumă (lei)"><input id="qnt" placeholder="Nume (opțional)" style="font-size:16px"><div class="ch">' +
+  '<div class="qs" data-a="qx"><div data-a="qk" role="dialog" aria-modal="true" aria-labelledby="qsh"><b id="qsh">Adăugare rapidă</b><input id="qam" inputmode="decimal" aria-label="Sumă (lei)" placeholder="Sumă (lei)"><input id="qnt" aria-label="Nume (opțional)" placeholder="Nume (opțional)" style="font-size:16px"><div class="ch">' +
   m.cats
     .map((c) => '<button data-a="qc" data-c="' + c.id + '" style="--cc:' + c.color + '">' + esc(c.name) + "</button>")
     .join("") +
@@ -407,5 +410,32 @@ function mextra(m, k, bud, left) {
       })
       .join("") +
     '</svg><p class="st">Bară = cheltuit · linie punctată = buget</p>'
+  );
+}
+// Formularul de editare pe loc a unei sume (în loc de prompt()); `day` doar pentru plățile recurente.
+function minlHtml(kind, id, amt, day, note) {
+  if (minl != kind + ":" + id) return "";
+  return (
+    '<div class="mf inl"><input id="ieA" inputmode="decimal" aria-label="' +
+    (kind == "cpr" ? "Preț nou pe bucată (lei)" : "Sumă nouă (lei)") +
+    '" value="' +
+    amt +
+    '">' +
+    (kind == "er"
+      ? '<input id="ieD" inputmode="numeric" aria-label="Ziua scadentă (1-31, opțional)" placeholder="Ziua (1-31)" value="' +
+        (day || "") +
+        '">'
+      : "") +
+    '<button data-a="' +
+    kind +
+    's" data-i="' +
+    id +
+    '" class="act">Salvează</button><button data-a="inx" data-o="' +
+    kind +
+    '" data-i="' +
+    id +
+    '">Anulează</button>' +
+    (note ? '<small class="st full">' + note + "</small>" : "") +
+    "</div>"
   );
 }

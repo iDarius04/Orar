@@ -1,11 +1,23 @@
 // Bani: acțiunile utilizatorului și comutarea între taburi.
+// Editarea pe loc a unei sume („er:id”, „ped:id”, „cpr:id”), în loc de prompt().
+let minl = null;
 $("mn").onclick = (e) => {
   const b = e.target.closest("[data-a]");
   if (!b) return;
   const a = b.dataset.a,
     m = MD(),
     v = (id) => $(id).value,
-    i = b.dataset.i;
+    i = b.dataset.i,
+    // Ștergerile se fac imediat și se pot anula din mesajul de jos (în loc de confirm()).
+    DEL = {
+      dt: "Tranzacție ștearsă",
+      dr: "Plată recurentă oprită",
+      dv: "Cheltuială cu bonuri ștearsă",
+      pdl: "Plan șters",
+      dc: "Categorie ștearsă",
+      cdl: "Contor șters",
+    },
+    snap = DEL[a] ? JSON.stringify(m) : null;
   if (a == "p") mkey = mshift(mkey, -1);
   else if (a == "n") mkey = mshift(mkey, 1);
   else if (a == "bed") medit = 1;
@@ -53,34 +65,26 @@ $("mn").onclick = (e) => {
       else r.to = mshift(mkey, -1);
     }
     save();
-  } else if (a == "er") {
+  } else if (a == "er" || a == "ped" || a == "cpr") minl = minl == a + ":" + i ? null : a + ":" + i;
+  else if (a == "inx") minl = null;
+  else if (a == "ers") {
+    // Editarea pe loc a unei plăți recurente (înlocuiește vechiul prompt „120 5”).
     const r = m.rec.find((r) => r.id == i),
-      q =
-        r &&
-        prompt(
-          "Sumă nouă lunară și, opțional, ziua scadentă (ex: 120 5). Se aplică începând cu " +
-            mlabel(mkey) +
-            "; istoricul rămâne:",
-          r.amt + (r.day ? " " + r.day : ""),
-        ),
-      [sa, sd] = String(q || "")
-        .trim()
-        .split(/\s+/),
-      x = mnum(sa),
-      dy = Math.floor(+sd);
-    if (r && x) {
-      const day = dy >= 1 && dy <= 31 ? dy : sd ? 0 : r.day || 0;
-      if (x != r.amt || day != (r.day || 0)) {
-        if (r.from >= mkey) {
-          r.amt = x;
-          r.day = day;
-        } else {
-          r.to = mshift(mkey, -1);
-          m.rec.push({ ...r, id: Date.now(), amt: x, day, from: mkey, to: null });
-        }
-        save();
+      x = mnum(v("ieA")),
+      q = Math.floor(+v("ieD")),
+      day = q >= 1 && q <= 31 ? q : 0;
+    if (!r || !x) return $("ieA").focus();
+    if (x != r.amt || day != (r.day || 0)) {
+      if (r.from >= mkey) {
+        r.amt = x;
+        r.day = day;
+      } else {
+        r.to = mshift(mkey, -1);
+        m.rec.push({ ...r, id: Date.now(), amt: x, day, from: mkey, to: null });
       }
+      save();
     }
+    minl = null;
   } else if (a == "nc") {
     m.cats.push({
       id: "c" + Date.now(),
@@ -91,10 +95,8 @@ $("mn").onclick = (e) => {
     });
     save();
   } else if (a == "dc") {
-    if (confirm("Ștergi categoria? Tranzacțiile rămân, ca „Fără categorie”.")) {
-      m.cats = m.cats.filter((c) => c.id != b.dataset.c);
-      save();
-    }
+    m.cats = m.cats.filter((c) => c.id != b.dataset.c);
+    save();
   } else if (a == "exp") {
     const q = (s) => '"' + String(s).replace(/"/g, '""') + '"',
       u = URL.createObjectURL(
@@ -225,13 +227,13 @@ $("mn").onclick = (e) => {
     } else if (a == "pdl") {
       m.pl = m.pl.filter((p) => p.id != i);
       save();
-    } else if (a == "ped") {
+    } else if (a == "peds") {
       const p = m.pl.find((p) => p.id == i),
-        x = p && mnum(prompt("Sumă nouă pentru plan:", p.amt));
-      if (x) {
-        p.amt = x;
-        save();
-      }
+        x = mnum(v("ieA"));
+      if (!p || !x) return $("ieA").focus();
+      p.amt = x;
+      minl = null;
+      save();
     } else if (a == "pf") {
       const p = m.pl.find((p) => p.id == i);
       if (p) {
@@ -265,24 +267,57 @@ $("mn").onclick = (e) => {
         m.cl = m.cl.filter((l) => l !== L);
         save();
       }
-    } else if (a == "cpr") {
+    } else if (a == "cprs") {
       const c = m.cn.find((c) => c.id == i),
-        x = c && mnum(prompt("Preț nou (se aplică de acum; istoricul rămâne):", c.price));
-      if (x) {
-        c.price = x;
-        save();
-      }
+        x = mnum(v("ieA"));
+      if (!c || !x) return $("ieA").focus();
+      c.price = x;
+      minl = null;
+      save();
     } else if (a == "cdl") {
-      if (confirm("Ștergi contorul și tot istoricul lui?")) {
-        m.cn = m.cn.filter((c) => c.id != i);
-        m.cl = m.cl.filter((l) => l.c != i);
-        save();
-      }
+      m.cn = m.cn.filter((c) => c.id != i);
+      m.cl = m.cl.filter((l) => l.c != i);
+      save();
     }
   }
-  mrender();
+  // Redesenăm păstrând textul scris în celelalte formulare și focusul; golim doar formularul folosit.
+  const MONTHLY = ["i:mbi", "i:mvc", "i:mdd"],
+    SKIP = {
+      add: ["i:mam", "i:mnt", "i:mdd", "r:mcat"],
+      et: ["i:mam", "i:mnt", "i:mdd", "r:mcat"],
+      ec: ["i:mam", "i:mnt", "i:mdd", "r:mcat"],
+      rec: ["i:mrn", "i:mrm", "i:mrd", "r:mrc"],
+      bud: ["i:mbi"],
+      bed: ["i:mbi"],
+      mvad: ["i:mva", "i:mvn"],
+      mvcr: ["i:mvc"],
+      pnew: ["i:pln", "i:plm", "r:plc"],
+      cnew: ["i:cnn", "i:cnp", "r:cnc"],
+      qc: ["i:qam", "i:qnt"],
+      qo: ["i:qam", "i:qnt"],
+      p: MONTHLY,
+      n: MONTHLY,
+    },
+    INL = ["i:ieA", "i:ieD"];
+  ["er", "ped", "cpr", "ers", "peds", "cprs", "inx"].forEach((k) => (SKIP[k] = (SKIP[k] || []).concat(INL)));
+  if (a == "p" || a == "n") minl = null;
+  keepUI(mrender, SKIP[a] || []);
+  if (snap && snap != JSON.stringify(m))
+    undoToast(DEL[a], () => {
+      S.money = JSON.parse(snap);
+      save();
+      keepUI(mrender);
+    });
   if (a == "et") $("mam").scrollIntoView({ block: "center" });
   if (a == "qo") $("qam").focus();
+  if (minl && $("ieA") && (a == "er" || a == "ped" || a == "cpr")) $("ieA").focus();
+  else if (/^(ers|peds|cprs|inx)$/.test(a)) {
+    // Focusul revine pe butonul ✎ de la care a pornit editarea.
+    const o = $("mn").querySelector(
+      '[data-a="' + (a == "inx" ? b.dataset.o : a.slice(0, -1)) + '"][data-i="' + i + '"]',
+    );
+    if (o) o.focus();
+  }
   if (a == "mvgo") $("mvsec").scrollIntoView({ behavior: "smooth" });
 };
 $("mn").onchange = (e) => {
@@ -299,5 +334,6 @@ $("mn").onchange = (e) => {
   else if (f == "lim") c.lim = mnum(t.value);
   else c.sav = t.checked ? 1 : 0;
   save();
-  mrender();
+  // După „change" focusul trece la câmpul următor; redesenăm după asta ca să-l păstrăm.
+  setTimeout(() => keepUI(mrender));
 };

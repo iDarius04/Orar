@@ -6,7 +6,26 @@
 }
 #tabs button.on {
   border-color: var(--acc);
-  box-shadow: 0 0 0 1px var(--acc);
+  background: var(--acc);
+  color: var(--onacc);
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  /* Taburile rămân vizibile la derulare. În Orar, #top (sticky) se așază sub ele. */
+  #tabs {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 40;
+    box-sizing: border-box;
+    height: var(--tabs-h);
+    margin: 0;
+    padding: 6px 12px;
+    background: var(--bg);
+  }
+  #tabs button {
+    flex: 1;
+    min-height: 44px;
+  }
 }
 #mn {
   display: none;
@@ -377,7 +396,7 @@ i.dot {
 .tx .am .pdd {
   background: var(--acc);
   border-color: var(--acc);
-  color: #fff;
+  color: var(--onacc);
 }
 .fab {
   position: fixed;
@@ -387,7 +406,7 @@ i.dot {
   height: 56px;
   border-radius: 50%;
   background: var(--acc);
-  color: #fff;
+  color: var(--onacc);
   border: 0;
   font-size: 30px;
   line-height: 1;
@@ -578,4 +597,15 @@ i.dot {
   background: none;
   color: var(--mut);
   font-size: 15px;
+}
+/* Editarea pe loc a unei sume (plată recurentă, plan, preț contor). */
+.mf.inl {
+  margin: 6px 0 10px;
+}
+.cnc .mf.inl {
+  width: 100%;
+}
+.cnc .mf.inl input {
+  min-width: 0;
+  width: 100%;
 }

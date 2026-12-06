@@ -1,5 +1,12 @@
 // Desenarea orarului săptămânal (render).
+let ttDirty = false;
 function render() {
+  // Cât timp e deschis alt tab (Bani, Mâncare), nu redesenăm grila; setTab("t") o redesenează la revenire.
+  if (typeof mtab != "undefined" && mtab != "t") {
+    ttDirty = true;
+    return;
+  }
+  ttDirty = false;
   const fsMode = document.body.classList.contains("fs-mode");
   const A = items(wk),
     examSession = wtype(wk) == "ses";
@@ -65,7 +72,15 @@ function render() {
             ? "Sesiune · marchează o activitate ca examen sau adaugă un examen nou (Tipul activității → Examen)"
             : o) +
           "</div>"
-        : "");
+        : "") +
+      // Pentru tastatură: un buton (vizibil doar la focus) care deschide adăugarea rapidă în ziua asta.
+      '<button type="button" class="qa" data-qa="' +
+      d +
+      '">+ Adaugă activitate ' +
+      D[d] +
+      " " +
+      fd(dt(wk, d)) +
+      "</button>";
     vis
       .filter((x) => x.d == d)
       .forEach((x) => {
@@ -107,7 +122,12 @@ function render() {
           (x.lab ? ' data-c="' + x.c + '"' : "") +
           (x.g ? "" : ' data-x="' + x.od + "|" + x.key + '"') +
           (x.lab && !x.g && !x.xc ? ' draggable="true"' : "") +
-          ' title="' +
+          (x.g && sel != x.c ? "" : ' tabindex="0" role="button"') +
+          ' aria-label="' +
+          (x.g ? "Mută laboratorul aici: " : "") +
+          tip.replace(/<[^>]*>/g, "") +
+          (x.exam ? " · examen" : "") +
+          '" title="' +
           tip +
           '" style="' +
           (hu != null ? "--h:" + hu + ";" : "") +

@@ -10,6 +10,11 @@
   --bd: 55%;
   --acc: #2f5fd0;
   --bad: #d03a2f;
+  /* text pe fundal --acc / --bad (contrast AA în ambele teme) */
+  --onacc: #fff;
+  --onbad: #fff;
+  /* pickerele native (dată, oră, select), bifele și barele de derulare urmează tema */
+  color-scheme: light dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -25,6 +30,8 @@
     --l: 24%;
     --acc: #7ea2ff;
     --bad: #ff6b5e;
+    --onacc: #10131f;
+    --onbad: #10131f;
   }
 }
 :root[data-theme="dark"] {
@@ -37,6 +44,12 @@
   --l: 24%;
   --acc: #7ea2ff;
   --bad: #ff6b5e;
+  --onacc: #10131f;
+  --onbad: #10131f;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 html {
   scroll-padding-top: env(safe-area-inset-top, 0px);
@@ -178,9 +191,20 @@ button {
   background: hsl(var(--h) var(--s) var(--l));
   border-left: 4px solid hsl(var(--h) 65% var(--bd));
 }
+/* Cursurile sunt mai discrete prin fundal (saturație mică, margine punctată), nu prin opacitate:
+   opacitatea estompa și textul (contrast 2.5:1). */
 .t-Curs {
   --h: 210;
-  opacity: 0.75;
+  --s: 45%;
+  border-left-style: dashed;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .t-Curs {
+    --s: 25%;
+  }
+}
+:root[data-theme="dark"] .t-Curs {
+  --s: 25%;
 }
 .t-Seminar {
   --h: 130;
@@ -215,8 +239,8 @@ button {
   padding: 1px 5px;
   border-radius: 5px;
   background: var(--bad);
-  color: #fff;
-  font-size: 9px;
+  color: var(--onbad);
+  font-size: 10px;
   font-style: normal;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -387,4 +411,33 @@ button {
   h1 {
     font-size: 18px;
   }
+}
+/* Accesibilitate: blocurile din orar se pot alege cu tastatura. */
+.b[role="button"]:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+  z-index: 6 !important;
+}
+/* Butonul „Adaugă activitate” din fiecare zi apare doar când primește focus de la tastatură. */
+.dc .qa {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 7;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.dc .qa:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  clip-path: none;
+  background: var(--acc);
+  color: var(--onacc);
+  font-size: 12px;
 }

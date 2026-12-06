@@ -1,9 +1,16 @@
 // Mâncare: acțiunile utilizatorului (navigare pe zile, jurnal, alimente, obiective, apă).
+// Redesenarea păstrează focusul, obiectivele scrise și secțiunile <details> deschise (keepUI din core/tabs.js).
 const nutDone = () => {
   save();
-  nutRender();
+  keepUI(nutRender, [], ["nt"]);
   nutSheet();
 };
+// Ștergerile se pot anula din mesajul de jos: punem înapoi starea Mâncare de dinainte.
+const nutUndo = (msg, snap) =>
+  undoToast(msg, () => {
+    S.food = JSON.parse(snap);
+    nutDone();
+  });
 $("nt").onclick = (ev) => {
   const b = ev.target.closest("[data-act]");
   if (!b) return;
@@ -31,7 +38,7 @@ $("nt").onclick = (ev) => {
     else delete f.water[nday];
     return nutDone();
   }
-  nutRender();
+  keepUI(nutRender, [], ["nt"]);
   nutSheet();
   if (nsheet && nsheet.mode == "pick") $("nq").focus();
 };
@@ -40,7 +47,9 @@ $("nt").onchange = (ev) => {
   if (!k) return;
   const v = nutNum(ev.target.value, 20000);
   if (v != null) ND().goal[k] = v;
-  nutDone();
+  save();
+  // După „change" focusul trece la câmpul următor; redesenăm după asta ca să-l păstrăm.
+  setTimeout(() => keepUI(nutRender, ["g:" + k], ["nt"]));
 };
 $("nsh").oninput = (ev) => {
   if (ev.target.id == "nq") nutPickList();
@@ -100,9 +109,11 @@ $("nsh").onclick = (ev) => {
     nsheet = null;
     return nutDone();
   } else if (a == "delq") {
+    const snap = JSON.stringify(f);
     f.log = f.log.filter((x) => x.id != s.entry);
     nsheet = null;
-    return nutDone();
+    nutDone();
+    return nutUndo("Șters din jurnal", snap);
   } else if (a == "savefood") {
     const name = $("nfn").value.trim().slice(0, 60),
       v = {};
@@ -121,10 +132,12 @@ $("nsh").onclick = (ev) => {
     return nutDone();
   } else if (a == "delfood") {
     // Dacă alimentul apare în jurnal, doar îl ascundem, ca zilele trecute să-și păstreze caloriile.
+    const snap = JSON.stringify(f);
     if (f.log.some((e) => e.item == s.id)) nutFood(s.id).del = 1;
     else f.items = f.items.filter((x) => x.id != s.id);
     nsheet = null;
-    return nutDone();
+    nutDone();
+    return nutUndo("Aliment șters", snap);
   }
   nutSheet();
   if (nsheet && nsheet.mode == "pick") $("nq").focus();

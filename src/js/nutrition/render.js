@@ -169,7 +169,8 @@ function nutSheet() {
   let h = "";
   if (s.mode == "pick") {
     h =
-      "<h3>Adaugă la " +
+      '<h3 id="nsht">' +
+      "Adaugă la " +
       NUT_MEALS.find((m) => m[0] == s.meal)[1].toLowerCase() +
       '</h3><input id="nq" type="search" placeholder="Caută aliment…" autocomplete="off" />' +
       '<button class="ntxtb" data-act="txt">✎ Nu știi caloriile? Scrie ce ai mâncat</button><div id="nql"></div>' +
@@ -179,7 +180,8 @@ function nutSheet() {
       e = s.entry && ND().log.find((x) => x.id == s.entry),
       q = e ? e.q : it.per == "buc" ? 1 : 100;
     h =
-      "<h3>" +
+      '<h3 id="nsht">' +
+      "" +
       san(it.name) +
       '</h3><div class="st">' +
       nper(it) +
@@ -214,7 +216,8 @@ function nutSheet() {
         (v[k] == null ? "" : v[k]) +
         '" /></label>';
     h =
-      "<h3>" +
+      '<h3 id="nsht">' +
+      "" +
       (e ? "Masă scrisă de tine" : "Scrie ce ai mâncat") +
       '</h3><div class="st">Ex.: „2 sarmale cu mămăligă și smântână”. Dacă nu completezi valorile, masa rămâne „de calculat”.</div>' +
       '<div class="nform"><label class="full">Ce ai mâncat <textarea id="ntx" rows="3" maxlength="300">' +
@@ -249,7 +252,8 @@ function nutSheet() {
         it[k] +
         '" /></label>';
     h =
-      "<h3>" +
+      '<h3 id="nsht">' +
+      "" +
       (s.id ? "Editează aliment" : "Aliment nou") +
       '</h3><div class="nform"><label class="full">Nume <input id="nfn" maxlength="60" value="' +
       san(it.name) +
