@@ -106,8 +106,8 @@ function azDeadlines(k) {
   });
   for (const x in S.exam || {}) {
     const dk = x.slice(0, 10),
-      c = x.slice(11).split(":")[1];
-    if (dk >= k && dk <= end && C[c]) a.push({ name: C[c], d: dk, exam: true });
+      name = ttKeyName(x.slice(11));
+    if (dk >= k && dk <= end && name) a.push({ name, d: dk, exam: true });
   }
   return a
     .map((x) => Object.assign(x, { n: azDiff(k, x.d) }))

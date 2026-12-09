@@ -41,7 +41,7 @@ function clean(d) {
     }
   if (d.dx && typeof d.dx == "object")
     for (const k in d.dx) {
-      const m = /^\d{4}-\d\d-\d\d\|[FLPO]:[\w:.-]{1,60}$/.test(k),
+      const m = /^\d{4}-\d\d-\d\d\|[FLPOU]:[\w:.-]{1,60}$/.test(k),
         e = d.dx[k],
         source = k.slice(0, 10);
       if (!m || source < MIN_DAY || source > MAX_DAY || dayIndex(source) < 0 || !e || typeof e != "object") continue;
@@ -54,7 +54,8 @@ function clean(d) {
     }
   if (d.exam && typeof d.exam == "object")
     for (const k in d.exam)
-      if (/^\d{4}-\d\d-\d\d\|[FL]:[\w:.-]{1,60}$/.test(k) && d.exam[k]) o.exam[k] = { u: num(d.exam[k].u, 0, 9e15, 0) };
+      if (/^\d{4}-\d\d-\d\d\|[FLU]:[\w:.-]{1,60}$/.test(k) && d.exam[k])
+        o.exam[k] = { u: num(d.exam[k].u, 0, 9e15, 0) };
   if (d.wp && typeof d.wp == "object")
     for (const k in d.wp) {
       if (!isK(k)) continue;

@@ -70,6 +70,33 @@
     grid-column: 1/-1;
   }
 }
+/* Formularul de curs (editorul orarului, timetable/custom.js). */
+#sh .ttf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+#sh .ttf .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+#sh .ttf .fld label {
+  font-size: 12px;
+  color: var(--mut);
+}
+#sh .ttf .full {
+  grid-column: 1/-1;
+}
+#sh .ttf .acts {
+  margin-top: 4px;
+}
+.ttb button,
+#ttL button {
+  min-height: 44px;
+}
 #sh select,
 #sh input {
   width: 100%;

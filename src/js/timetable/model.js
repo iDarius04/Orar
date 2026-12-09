@@ -38,41 +38,73 @@ const guessKind = (n) =>
       : "personal",
   kindOf = (x) => (x.kind == "work" || x.kind == "personal" ? x.kind : guessKind(x.name || x.nm)),
   isWorkShift = (x) => kindOf(x) == "work";
+// Orarul editat de utilizator (S.cfg.tt): cursuri adăugate (add) și chei ale cursurilor implicite ascunse (hide).
+const ttGet = () => {
+    const t = S.cfg && S.cfg.tt;
+    return {
+      add: t && Array.isArray(t.add) ? t.add : [],
+      hide: t && Array.isArray(t.hide) ? t.hide : [],
+    };
+  },
+  // Un curs adăugat (element din S.cfg.tt.add) în forma folosită de grilă; cheia „U:id” e stabilă.
+  ttItem = (u) => ({
+    c: u.c || "",
+    nm: u.name || C[u.c] || u.k,
+    k: u.k,
+    d: u.d,
+    s: u.s,
+    e: u.e,
+    t: u.t || "",
+    r: u.r || "",
+    par: u.par || 0,
+    uid: u.id,
+    key: "U:" + u.id,
+  }),
+  // Numele unei chei de curs („F:…”, „L:…”, „U:id”), escapat; null dacă nu mai există în orar.
+  ttKeyName = (k) => {
+    const t = ttGet(),
+      p = String(k).split(":");
+    if (p[0] == "U") {
+      const u = t.add.find((q) => "U:" + q.id == k);
+      return u ? u.name || C[u.c] || u.k : null;
+    }
+    return t.hide.includes(k) ? null : C[p[1]] || null;
+  };
 const ovl = (a, b) => a !== b && a.d == b.d && a.s < b.e && b.s < a.e,
   clash = (a, b) => ovl(a, b) && a.k != "Curs" && b.k != "Curs";
 function baseItems(w) {
   const p = par(w),
-    a = [];
+    a = [],
+    tt = ttGet(),
+    hid = new Set(tt.hide);
   F.forEach((f) => {
-    if (!f[4] || f[4] == p)
-      a.push({
-        c: f[0],
-        k: f[1],
-        d: f[2],
-        s: f[3],
-        e: f[3] + 2,
-        t: f[5],
-        r: f[6],
-        key: "F:" + f[0] + ":" + f[1] + ":" + f[2] + ":" + f[3],
-      });
+    const key = "F:" + f[0] + ":" + f[1] + ":" + f[2] + ":" + f[3];
+    if ((!f[4] || f[4] == p) && !hid.has(key))
+      a.push({ c: f[0], k: f[1], d: f[2], s: f[3], e: f[3] + 2, t: f[5], r: f[6], par: f[4], key });
   });
   for (const c in L)
-    L[c].forEach((v, i) => {
-      if (!v[2] || v[2] == p)
-        a.push({
-          c,
-          k: c == "ENG" ? "Seminar" : "Laborator",
-          d: v[0],
-          s: v[1],
-          e: v[1] + 2,
-          t: v[3],
-          r: v[4],
-          lab: 1,
-          i,
-          g: i != pk(c, w),
-          key: "L:" + c,
-        });
-    });
+    if (!hid.has("L:" + c))
+      L[c].forEach((v, i) => {
+        if (!v[2] || v[2] == p)
+          a.push({
+            c,
+            k: c == "ENG" ? "Seminar" : "Laborator",
+            d: v[0],
+            s: v[1],
+            e: v[1] + 2,
+            t: v[3],
+            r: v[4],
+            par: v[2],
+            lab: 1,
+            i,
+            g: i != pk(c, w),
+            key: "L:" + c,
+          });
+      });
+  // Cursurile adăugate de utilizator: textele sunt deja escapate (cleanTT / formularul), ca la activitățile personale.
+  tt.add.forEach((u) => {
+    if (!u.par || u.par == p) a.push(ttItem(u));
+  });
   S.ser.forEach((q) => {
     if (q.par && q.par != p) return;
     const o = q.ex[wkey(w)];

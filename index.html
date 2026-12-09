@@ -121,6 +121,15 @@
         <h2>Laboratoarele și engleza ta (apasă ca să alegi)</h2>
         <div id="P"></div>
         <div class="bar"><button id="rs">Resetează laboratoarele</button></div>
+        <h2 id="ttH">Cursurile din orar</h2>
+        <p class="note">
+          Apasă pe un curs din orar ca să-l modifici sau să-l scoți. Schimbările se aplică în fiecare săptămână.
+        </p>
+        <div class="bar ttb" role="group" aria-labelledby="ttH">
+          <button type="button" id="ttAdd">＋ Adaugă curs</button
+          ><button type="button" id="ttRst">Restabilește orarul inițial</button>
+        </div>
+        <div id="ttL"></div>
         <details class="cd2">
           <summary>Culorile materiilor (opțional)</summary>
           <div id="CL"></div>
@@ -202,7 +211,7 @@
         <p class="note">
           Paritatea se calculează după săptămânile didactice (28.09 = S1, 05.10 = S2, …), conform structurii anului FMI;
           vacanțele nu o inversează. Verifică la facultate calendarul exact. Doar o simulare: pentru un schimb real,
-          cineva din 1022/1 trebuie să preia locul tău. Orele sunt considerate de 2 h; cursurile nu contează la
+          cineva din 1022/1 trebuie să preia locul tău. Orele din orarul inițial sunt de 2 h; cursurile nu contează la
           suprapuneri. Limba engleză: 1022/1 joi 14–16, 1022/2 miercuri 14–16 (profesor și sală presupuse la fel).
           Modificările se salvează local și se sincronizează între dispozitive prin contul tău.
         </p>
@@ -248,6 +257,7 @@
     <script src="src/js/budget/widgets.js"></script>
     <script src="src/js/timetable/deadlines.js"></script>
     <script src="src/js/timetable/ics-export.js"></script>
+    <script src="src/js/timetable/custom.js"></script>
     <script src="src/js/nutrition/data.js"></script>
     <script src="src/js/nutrition/model.js"></script>
     <script src="src/js/nutrition/render.js"></script>

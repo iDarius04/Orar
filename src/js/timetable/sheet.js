@@ -29,7 +29,7 @@ function openSheet(k) {
     hm(x.s) +
     "–" +
     hm(x.e) +
-    (pr ? "" : " · " + x.k + " · " + x.r);
+    (pr ? "" : " · " + x.k + (x.r ? " · " + ttUnesc(x.r) : ""));
   let b = "";
   if (e)
     b +=
@@ -79,6 +79,11 @@ function openSheet(k) {
       (S.exam[k] ? "Elimină marcajul de examen" : "Marchează ca examen pe data asta") +
       "</button>";
   if (pr && !x.mv) b += '<button data-a="ed">Editează programul</button>';
+  // Cursurile (din orarul inițial sau adăugate): modificarea și ștergerea se aplică în fiecare săptămână (timetable/custom.js).
+  if (!pr && !x.g && !x.mv)
+    b +=
+      '<button data-a="tted">Editează cursul (în fiecare săpt.)</button>' +
+      '<button class="dng" data-a="ttdel">Șterge din orar (în fiecare săpt.)</button>';
   $("shb").innerHTML = b + '<button data-a="cl">Închide</button></div><div class="cf" id="shm"></div>';
   $("sh").hidden = false;
 }
@@ -88,14 +93,20 @@ $("sh").onclick = (e) => {
     return;
   }
   const a = e.target.closest("[data-a]");
-  if (!a || !SHK) return;
-  const k = SHK,
-    x = SHX,
-    t = a.dataset.a;
-  if (t == "cl") {
+  if (!a) return;
+  if (a.dataset.a == "cl") {
     closeSheet();
     return;
   }
+  // Acțiunile editorului de orar (formular, ștergere, restabilire) sunt în timetable/custom.js.
+  if (a.dataset.a.startsWith("tt")) {
+    ttSheetAct(a.dataset.a);
+    return;
+  }
+  if (!SHK) return;
+  const k = SHK,
+    x = SHX,
+    t = a.dataset.a;
   if (t == "exam") {
     if (S.exam[k]) delete S.exam[k];
     else S.exam[k] = { u: Date.now() };

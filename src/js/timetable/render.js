@@ -112,7 +112,7 @@ function render() {
             hm(x.s) +
             "–" +
             hm(x.e) +
-            (pr ? "" : " · " + x.t + " · " + x.r);
+            (pr ? "" : (x.t ? " · " + x.t : "") + (x.r ? " · " + x.r : ""));
         h +=
           '<div class="b t-' +
           x.k +
@@ -157,7 +157,9 @@ function render() {
           (x.exam ? '<i class="examt">EXAMEN</i><br>' : "") +
           (pr
             ? hm(x.s) + "–" + hm(x.e)
-            : (x.g ? "← " + (x.i ? "1022/1" : "1022/2") + " · lasă aici<br>" : "") + x.k + " · " + x.r + "<br>" + x.t) +
+            : (x.g ? "← " + (x.i ? "1022/1" : "1022/2") + " · lasă aici<br>" : "") +
+              [x.k, x.r].filter(Boolean).join(" · ") +
+              (x.t ? "<br>" + x.t : "")) +
           "</div>";
       });
     h += "</div>";
@@ -216,7 +218,7 @@ function render() {
   const v = ch.filter((x) => x.k != "Curs" && x.k != "Personal"),
     q = ch.filter((x) => x.k == "Personal");
   $("st").textContent =
-    v.reduce((s, x) => s + x.e - x.s, 0) +
+    Math.round(v.reduce((s, x) => s + x.e - x.s, 0) * 10) / 10 +
     " ore la seminare/laboratoare · " +
     new Set(v.map((x) => x.d)).size +
     " zile" +
@@ -248,7 +250,9 @@ function render() {
   $("tc").checked = !!S.showC;
   $("p0").value = S.par0;
   let p = "";
+  const ttHid = ttGet().hide;
   for (const c in L) {
+    if (ttHid.includes("L:" + c)) continue;
     const cur = pk(c, wk),
       ov = S.wp[wkey(wk)] && S.wp[wkey(wk)][c] != null;
     p +=
@@ -345,5 +349,6 @@ function render() {
       ".";
   $("ca").textContent = ed ? "Salvează" : "Adaugă";
   $("cdl").hidden = $("cx").hidden = !ed;
+  if (typeof ttRenderList == "function") ttRenderList();
   renderMonth();
 }
