@@ -75,6 +75,14 @@ async function pull() {
       bs = getBase(),
       lc = strip(pack()),
       rs = strip(d);
+    // Telefonul nu are încă nimic salvat (ex. imediat după reconectare): luăm datele din cloud și NU trimitem nimic înapoi.
+    // Altfel o stare goală ar putea fi trimisă peste datele bune de pe server.
+    if (!lt) {
+      apply(d);
+      setBase();
+      SY("sincronizat ✓");
+      return;
+    }
     // Serverul are exact ce ai și tu: nu redesenăm nimic (altfel s-ar șterge ce scrii acum într-un formular).
     if (eq(rs, lc)) {
       setBase();
@@ -128,6 +136,8 @@ async function onUser(email) {
   if (localStorage.getItem("orar-user") !== UID) {
     blank();
     try {
+      // Fără date locale, nici „ultima stare sincronizată” veche nu mai e valabilă.
+      localStorage.removeItem("orar-base:" + UID);
       localStorage.setItem("orar-user", UID);
     } catch (e) {}
     loc();
@@ -180,6 +190,13 @@ $("sk").onclick = () => {
   SY("doar pe acest dispozitiv");
 };
 $("lo").onclick = async () => {
+  if (
+    !confirm(
+      "Sigur te deconectezi? Datele rămân în cont, dar dispar de pe acest dispozitiv până te autentifici din nou cu același email.",
+    )
+  )
+    return;
+  const was = UID;
   clearTimeout(wt);
   let ok = true;
   if (SB && UID && S.ts) {
@@ -208,6 +225,7 @@ $("lo").onclick = async () => {
   UID = null;
   clearInterval(pt);
   try {
+    if (was) localStorage.removeItem("orar-base:" + was);
     localStorage.removeItem("orar-user");
     localStorage.removeItem("orar-v2");
   } catch (e) {}
