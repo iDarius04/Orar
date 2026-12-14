@@ -8,16 +8,13 @@ function render() {
   }
   ttDirty = false;
   const fsMode = document.body.classList.contains("fs-mode");
-  const A = items(wk),
-    examSession = wtype(wk) == "ses";
+  const A = items(wk);
   A.forEach((x) => {
     x.exam = !!S.exam[x.od + "|" + x.key] || !!x.xm;
-    x.examTemplate = examSession && !x.exam && x.k != "Personal";
   });
+  // În sesiune și restanțe (zile „off”) cursurile nu se mai arată deloc: rămân examenele, mutările și activitățile personale.
   const vis = A.filter(
-      (x) =>
-        (x.k == "Personal" || !off(wk, x.d) || x.exam || x.examTemplate || x.mv || x.xc) &&
-        (S.showC || x.k != "Curs" || x.exam),
+      (x) => (x.k == "Personal" || !off(wk, x.d) || x.exam || x.mv || x.xc) && (S.showC || x.k != "Curs" || x.exam),
     ),
     ch = vis.filter((x) => !x.g && !x.xc);
   const cols = mob.matches || fsMode ? [dy] : [0, 1, 2, 3, 4, 5, 6],
@@ -71,13 +68,7 @@ function render() {
       '" style="height:' +
       HH +
       'px">' +
-      (o
-        ? '<div class="ot">' +
-          (examSession
-            ? "Sesiune · marchează o activitate ca examen sau adaugă un examen nou (Tipul activității → Examen)"
-            : o) +
-          "</div>"
-        : "") +
+      (o ? '<div class="ot">' + o + "</div>" : "") +
       // Pentru tastatură: un buton (vizibil doar la focus) care deschide adăugarea rapidă în ziua asta.
       '<button type="button" class="qa" data-qa="' +
       d +
@@ -121,7 +112,6 @@ function render() {
           (cf ? " x" : "") +
           (x.xc ? " xc" : "") +
           (x.mv ? " mv" : "") +
-          (x.examTemplate ? " exam-template" : "") +
           (x.exam ? " exam" : "") +
           '"' +
           (x.lab ? ' data-c="' + x.c + '"' : "") +

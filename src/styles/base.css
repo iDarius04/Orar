@@ -223,11 +223,6 @@ button {
 .x {
   outline: 2px solid var(--bad);
 }
-.b.exam-template {
-  opacity: 0.32;
-  border-style: dashed;
-  cursor: pointer;
-}
 .b.exam {
   border: 2px solid var(--bad);
   border-left-width: 5px;

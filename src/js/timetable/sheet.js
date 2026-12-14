@@ -13,7 +13,6 @@ function openSheet(k) {
   SHX = x;
   const e = S.dx[k],
     pr = x.k == "Personal",
-    template = wtype(wk) == "ses",
     sourceDate = k.slice(0, 10),
     dateLabel = (q) => {
       const z = new Date(q + "T00:00:00Z");
@@ -48,7 +47,7 @@ function openSheet(k) {
       "</div>";
   b += '<div class="acts">';
   if (e && e.del) b += '<button class="pri" data-a="rv">Revino la programul normal</button>';
-  else if (!template || e) {
+  else {
     b += '<button class="dng" data-a="cx">Anulează doar pe ' + dateLabel(sourceDate) + "</button>";
     b +=
       '<div class="mvf"><label>Mută pe data<input type="date" id="shd" min="' +
