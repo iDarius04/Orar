@@ -12,6 +12,17 @@
     <meta name="theme-color" content="#2f5fd0" />
     <link rel="icon" href="icon.svg" />
     <title>Planificator orar · 1022/2 · pe săptămâni</title>
+    <!-- Biblioteca Supabase: începe să se descarce de aici, în paralel cu restul paginii; main.js o rulează (vezi startSync).
+         integrity = hash-ul exact al fișierului. Dacă schimbi versiunea, recalculează-l:
+         curl -sL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
+    <link
+      id="sbLib"
+      rel="preload"
+      as="script"
+      href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
+      integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
+      crossorigin="anonymous"
+    />
 
     <link rel="stylesheet" href="src/styles/base.css" />
     <link rel="stylesheet" href="src/styles/mobile.css" />
@@ -232,13 +243,8 @@
     </div>
     <!-- Ordinea contează: fișierele sunt scripturi clasice care împart același scope global (vezi docs/ARCHITECTURE.md). -->
     <script src="config.js"></script>
-    <!-- integrity = hash-ul exact al fișierului. Dacă schimbi versiunea, recalculează-l:
-         curl -sL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
-    <script
-      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
-      integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
-      crossorigin="anonymous"
-    ></script>
+    <!-- Biblioteca Supabase nu mai e un <script> aici: main.js o adaugă din preload-ul din <head> (id="sbLib"),
+         după ce orarul s-a desenat din datele locale. -->
     <script src="src/js/timetable/data.js"></script>
     <script src="src/js/core/state.js"></script>
     <script src="src/js/sync/sync.js"></script>
