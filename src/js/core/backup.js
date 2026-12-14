@@ -1,8 +1,14 @@
 // Validarea datelor (clean), export/import JSON și setări.
-const san = (s) =>
+// Escapează pentru HTML și taie la n caractere vizibile. Textul deja escapat e întâi readus la forma brută,
+// ca san(san(x)) == san(x) și să nu se taie niciodată o entitate („&amp;”) la jumătate.
+const san = (s, n = 80) =>
   String(s == null ? "" : s)
-    .slice(0, 80)
-    .replace(/&(?!amp;|lt;|gt;|quot;)/g, "&amp;")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .slice(0, n)
+    .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
@@ -35,7 +41,7 @@ function clean(d) {
     }
   if (d.dx && typeof d.dx == "object")
     for (const k in d.dx) {
-      const m = /^\d{4}-\d\d-\d\d\|[FLPO]:[\w:.-]{1,60}$/.test(k),
+      const m = /^\d{4}-\d\d-\d\d\|[FLPOU]:[\w:.-]{1,60}$/.test(k),
         e = d.dx[k],
         source = k.slice(0, 10);
       if (!m || source < MIN_DAY || source > MAX_DAY || dayIndex(source) < 0 || !e || typeof e != "object") continue;
@@ -48,7 +54,8 @@ function clean(d) {
     }
   if (d.exam && typeof d.exam == "object")
     for (const k in d.exam)
-      if (/^\d{4}-\d\d-\d\d\|[FL]:[\w:.-]{1,60}$/.test(k) && d.exam[k]) o.exam[k] = { u: num(d.exam[k].u, 0, 9e15, 0) };
+      if (/^\d{4}-\d\d-\d\d\|[FLU]:[\w:.-]{1,60}$/.test(k) && d.exam[k])
+        o.exam[k] = { u: num(d.exam[k].u, 0, 9e15, 0) };
   if (d.wp && typeof d.wp == "object")
     for (const k in d.wp) {
       if (!isK(k)) continue;
@@ -70,7 +77,8 @@ function clean(d) {
       ? null
       : { name, kind, exam: q.exam ? 1 : 0, days: dd, s, e, hue: q.hue == null ? null : num(q.hue, 0, 360, null) };
   };
-  (Array.isArray(d.ser) ? d.ser : []).slice(0, 200).forEach((q, i) => {
+  // La prea multe elemente le păstrăm pe cele mai noi (de la final).
+  (Array.isArray(d.ser) ? d.ser : []).slice(-200).forEach((q, i) => {
     const b = itm(q);
     if (!b) return;
     const ex = {};
@@ -85,27 +93,26 @@ function clean(d) {
         }
       }
     o.ser.push(
-      Object.assign(
-        { id: Math.floor(num(q.id, 1, 9e15, Date.now() + i)), par: Math.floor(num(q.par, 0, 2, 0)), ex },
-        b,
-      ),
+      Object.assign({ id: Math.floor(num(q.id, 1, 9e15, 1e15 + i)), par: Math.floor(num(q.par, 0, 2, 0)), ex }, b),
     );
   });
-  (Array.isArray(d.one) ? d.one : []).slice(0, 500).forEach((q, i) => {
+  (Array.isArray(d.one) ? d.one : []).slice(-500).forEach((q, i) => {
     const b = itm(q),
       k = (q || {}).wk;
     if (!b || !isK(k)) return;
-    o.one.push(Object.assign({ id: Math.floor(num(q.id, 1, 9e15, Date.now() + 1000 + i)), wk: k }, b));
+    o.one.push(Object.assign({ id: Math.floor(num(q.id, 1, 9e15, 1e15 + 1000 + i)), wk: k }, b));
   });
   if (d.money && typeof d.money == "object") o.money = cleanMoney(d.money);
   if (d.food && typeof d.food == "object") o.food = cleanFood(d.food);
+  if (d.gym && typeof d.gym == "object") o.gym = cleanGym(d.gym);
+  if (d.cfg && typeof d.cfg == "object") o.cfg = cleanCfg(d.cfg);
   if (Array.isArray(d.dl))
     o.dl = d.dl
-      .slice(0, 300)
       .filter((q) => q && /^\d{4}-\d\d-\d\d$/.test(q.d))
+      .slice(-300)
       .map((q, i) => ({
-        id: Math.floor(+q.id > 0 ? +q.id : Date.now() + i),
-        name: san(q.name || "Termen").slice(0, 60),
+        id: Math.floor(+q.id > 0 && +q.id < 9e15 ? +q.id : 1e15 + 2000 + i),
+        name: san(q.name || "Termen", 60),
         d: q.d,
       }));
   return o;
@@ -152,6 +159,10 @@ $("im").onchange = async (e) => {
       m +
       ' săptămâni cu schimburi de laborator. Importul <b>înlocuiește</b> datele curente.<div class="bar" style="margin:6px 0 0"><button id="iy">Înlocuiește datele</button><button id="in">Anulează</button></div>';
     $("iy").onclick = () => {
+      // Înlocuire completă: ce lipsește din fișier (ex. bani, mâncare, termene) dispare și din datele curente.
+      SK.forEach((k) => {
+        if (k != "ts" && !(k in p)) delete S[k];
+      });
       Object.assign(S, p);
       ed = null;
       sel = null;

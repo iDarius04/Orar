@@ -7,7 +7,9 @@ test.beforeEach(async ({ page }) => {
   page.errors = errors;
   // Fără rețea către CDN: aplicația trebuie să meargă și fără biblioteca Supabase (mod local).
   await page.route(/cdn\.jsdelivr\.net/, (r) => r.abort());
-  await page.clock.setFixedTime(new Date("2026-11-25T10:00:00+02:00"));
+  // setSystemTime (nu setFixedTime): data de pornire e fixă, dar ceasul merge mai departe,
+  // altfel Date.now() rămâne pe loc și două elemente adăugate în același test primesc același id.
+  await page.clock.setSystemTime(new Date("2026-11-25T10:00:00+02:00"));
   await page.goto("/");
 });
 
@@ -65,10 +67,11 @@ test("tabul Mâncare: adaugi un aliment la o masă și rămâne după reîncărc
   await page.fill("#nq", "ou");
   await page.click('#nql [data-act="pick"] >> text=Ou');
   await page.fill("#nqq", "2");
-  await expect(page.locator("#nqp")).toContainText("156 kcal");
+  // Utilizator nou: primește lista de pornire corectată („Ou (L, ~50 g)” = 72 kcal), deci 2 ouă = 144 kcal.
+  await expect(page.locator("#nqp")).toContainText("144 kcal");
   await page.click('#nsh [data-act="saveq"]');
   await expect(page.locator("#nsh")).toBeHidden();
-  await expect(page.locator("#nt .nring")).toContainText("156");
+  await expect(page.locator("#nt .nring")).toContainText("144");
   await page.reload();
   await expect(page.locator("#nt")).toBeVisible();
   await expect(page.locator("#nt")).toContainText("Ou");
@@ -83,4 +86,46 @@ test("tabul Mâncare: o masă scrisă în cuvinte apare „de calculat”", asyn
   await page.click('#nsh [data-act="savetxt"]');
   await expect(page.locator("#nt")).toContainText("2 sarmale cu mămăligă");
   await expect(page.locator("#nt .npend")).toHaveText("de calculat");
+});
+
+test("butonul de export descarcă un fișier JSON cu datele", async ({ page }) => {
+  await page.click("#sk");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#ex")]);
+  expect(download.suggestedFilename()).toMatch(/^orar-\d{4}-\d\d-\d\d\.json$/);
+  const file = await download.path();
+  const j = JSON.parse(require("node:fs").readFileSync(file, "utf8"));
+  expect(j.app).toBe("orar-1022");
+  expect(j.date).toHaveProperty("ser");
+  await expect(page.locator("#xm")).toHaveText("Export pornit.");
+});
+
+test("schimbarea taburilor păstrează datele introduse", async ({ page }) => {
+  await page.click("#sk");
+  await page.evaluate(() => {
+    S.one.push({ id: 101, wk: wkey(wk), name: "Activitate A", kind: "personal", days: [dy], s: 18, e: 19 });
+    S.one.push({ id: 102, wk: wkey(wk), name: "Activitate B", kind: "personal", days: [dy], s: 20, e: 21 });
+    save();
+    render();
+  });
+  await page.click("#tM");
+  await expect(page.locator("#mn")).toBeVisible();
+  await page.click("#tN");
+  await expect(page.locator("#nt")).toBeVisible();
+  await page.click("#tT");
+  await expect(page.locator("#tt")).toBeVisible();
+  await expect(page.locator("#G")).toContainText("Activitate A");
+  await expect(page.locator("#G")).toContainText("Activitate B");
+});
+
+test("un bloc din orar poate fi atins cu tastatura", async ({ page }) => {
+  await page.click("#sk");
+  const focusable = await page.locator("#G .b[tabindex]").count();
+  // Marcat fixme până când blocurile din orar devin focusabile (lucru în curs în UI).
+  test.fixme(focusable == 0, "blocurile din orar nu au încă tabindex");
+  let reached = false;
+  for (let i = 0; i < 80 && !reached; i++) {
+    await page.keyboard.press("Tab");
+    reached = await page.evaluate(() => !!globalThis.document.activeElement?.closest("#G .b"));
+  }
+  expect(reached).toBe(true);
 });

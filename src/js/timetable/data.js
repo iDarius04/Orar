@@ -79,12 +79,13 @@ const PER = [
   ["2027-02-08", "2027-02-14", "vac", "vacanță"],
   ["2027-02-15", "2027-02-21", "rest", "sesiune de restanțe"],
 ];
+// Zilele libere contează doar în săptămânile de activitate didactică (vezi off() în model.js).
+// 24 ianuarie 2027 (Ziua Unirii) cade duminică, în sesiune, deci nu mai e listată: nu s-ar fi aplicat niciodată.
 const FREE = {
   "2026-11-30": "Sf. Andrei",
   "2026-12-01": "Ziua Marii Uniri",
   "2027-01-06": "Boboteaza",
   "2027-01-07": "Sf. Ioan Botezătorul",
-  "2027-01-24": "Ziua Unirii",
 };
 const perOf = (k) => PER.find((p) => k >= p[0] && k <= p[1]) || PER[PER.length - 1],
   wtype = (w) => perOf(wkey(w))[2];

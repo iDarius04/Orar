@@ -1,16 +1,20 @@
 // Desenarea orarului săptămânal (render).
+let ttDirty = false;
 function render() {
+  // Cât timp e deschis alt tab (Bani, Mâncare), nu redesenăm grila; setTab("t") o redesenează la revenire.
+  if (typeof mtab != "undefined" && mtab != "t") {
+    ttDirty = true;
+    return;
+  }
+  ttDirty = false;
   const fsMode = document.body.classList.contains("fs-mode");
-  const A = items(wk),
-    examSession = wtype(wk) == "ses";
+  const A = items(wk);
   A.forEach((x) => {
     x.exam = !!S.exam[x.od + "|" + x.key] || !!x.xm;
-    x.examTemplate = examSession && !x.exam && x.k != "Personal";
   });
+  // În sesiune și restanțe (zile „off”) cursurile nu se mai arată deloc: rămân examenele, mutările și activitățile personale.
   const vis = A.filter(
-      (x) =>
-        (x.k == "Personal" || !off(wk, x.d) || x.exam || x.examTemplate || x.mv || x.xc) &&
-        (S.showC || x.k != "Curs" || x.exam),
+      (x) => (x.k == "Personal" || !off(wk, x.d) || x.exam || x.mv || x.xc) && (S.showC || x.k != "Curs" || x.exam),
     ),
     ch = vis.filter((x) => !x.g && !x.xc);
   const cols = mob.matches || fsMode ? [dy] : [0, 1, 2, 3, 4, 5, 6],
@@ -26,6 +30,10 @@ function render() {
   $("fsToggle").setAttribute("aria-label", $("fsToggle").title);
   $("fsToggle").setAttribute("aria-pressed", String(fsMode));
   const HH = (RE - RS) * HR;
+  // Echilibrul săptămânii: punct discret (chihlimbar, nu roșu) pe zilele cu observații „atenție”.
+  const bo = balObs(wk),
+    bd = balDots(bo),
+    dot = (i) => (bd[i] ? '<i class="bl-dot" title="' + esc(bd[i]) + '"></i>' : "");
   let h =
     '<div class="hd"></div>' +
     cols
@@ -35,6 +43,7 @@ function render() {
           (wk * 7 + i == tIdx() ? " td" : "") +
           '">' +
           D[i] +
+          dot(i) +
           "<small>" +
           fd(dt(wk, i)) +
           "</small></div>",
@@ -59,13 +68,15 @@ function render() {
       '" style="height:' +
       HH +
       'px">' +
-      (o
-        ? '<div class="ot">' +
-          (examSession
-            ? "Sesiune · marchează o activitate ca examen sau adaugă un examen nou (Tipul activității → Examen)"
-            : o) +
-          "</div>"
-        : "");
+      (o ? '<div class="ot">' + o + "</div>" : "") +
+      // Pentru tastatură: un buton (vizibil doar la focus) care deschide adăugarea rapidă în ziua asta.
+      '<button type="button" class="qa" data-qa="' +
+      d +
+      '">+ Adaugă activitate ' +
+      D[d] +
+      " " +
+      fd(dt(wk, d)) +
+      "</button>";
     vis
       .filter((x) => x.d == d)
       .forEach((x) => {
@@ -92,7 +103,7 @@ function render() {
             hm(x.s) +
             "–" +
             hm(x.e) +
-            (pr ? "" : " · " + x.t + " · " + x.r);
+            (pr ? "" : (x.t ? " · " + x.t : "") + (x.r ? " · " + x.r : ""));
         h +=
           '<div class="b t-' +
           x.k +
@@ -101,13 +112,17 @@ function render() {
           (cf ? " x" : "") +
           (x.xc ? " xc" : "") +
           (x.mv ? " mv" : "") +
-          (x.examTemplate ? " exam-template" : "") +
           (x.exam ? " exam" : "") +
           '"' +
           (x.lab ? ' data-c="' + x.c + '"' : "") +
           (x.g ? "" : ' data-x="' + x.od + "|" + x.key + '"') +
           (x.lab && !x.g && !x.xc ? ' draggable="true"' : "") +
-          ' title="' +
+          (x.g && sel != x.c ? "" : ' tabindex="0" role="button"') +
+          ' aria-label="' +
+          (x.g ? "Mută laboratorul aici: " : "") +
+          tip.replace(/<[^>]*>/g, "") +
+          (x.exam ? " · examen" : "") +
+          '" title="' +
           tip +
           '" style="' +
           (hu != null ? "--h:" + hu + ";" : "") +
@@ -132,7 +147,9 @@ function render() {
           (x.exam ? '<i class="examt">EXAMEN</i><br>' : "") +
           (pr
             ? hm(x.s) + "–" + hm(x.e)
-            : (x.g ? "← " + (x.i ? "1022/1" : "1022/2") + " · lasă aici<br>" : "") + x.k + " · " + x.r + "<br>" + x.t) +
+            : (x.g ? "← " + (x.i ? "1022/1" : "1022/2") + " · lasă aici<br>" : "") +
+              [x.k, x.r].filter(Boolean).join(" · ") +
+              (x.t ? "<br>" + x.t : "")) +
           "</div>";
       });
     h += "</div>";
@@ -150,6 +167,7 @@ function render() {
       i +
       '">' +
       d +
+      dot(i) +
       "<br><small>" +
       fd(dt(wk, i)) +
       (gh.has(i) ? " ⇄" : "") +
@@ -180,10 +198,17 @@ function render() {
         )
         .join("")
     : '<div class="ok">Nicio suprapunere în săptămâna aceasta.</div>';
+  // Cardul „Echilibru”: păstrăm deschise secțiunile <details> pe care utilizatorul le-a deschis.
+  const bal = $("bal");
+  if (bal) {
+    const open = new Set([...bal.querySelectorAll("details[open]")].map((x) => x.dataset.bl));
+    bal.innerHTML = balCard(wk, bo);
+    bal.querySelectorAll("details").forEach((x) => (x.open = open.has(x.dataset.bl)));
+  }
   const v = ch.filter((x) => x.k != "Curs" && x.k != "Personal"),
     q = ch.filter((x) => x.k == "Personal");
   $("st").textContent =
-    v.reduce((s, x) => s + x.e - x.s, 0) +
+    Math.round(v.reduce((s, x) => s + x.e - x.s, 0) * 10) / 10 +
     " ore la seminare/laboratoare · " +
     new Set(v.map((x) => x.d)).size +
     " zile" +
@@ -215,7 +240,9 @@ function render() {
   $("tc").checked = !!S.showC;
   $("p0").value = S.par0;
   let p = "";
+  const ttHid = ttGet().hide;
   for (const c in L) {
+    if (ttHid.includes("L:" + c)) continue;
     const cur = pk(c, wk),
       ov = S.wp[wkey(wk)] && S.wp[wkey(wk)][c] != null;
     p +=
@@ -312,5 +339,6 @@ function render() {
       ".";
   $("ca").textContent = ed ? "Salvează" : "Adaugă";
   $("cdl").hidden = $("cx").hidden = !ed;
+  if (typeof ttRenderList == "function") ttRenderList();
   renderMonth();
 }

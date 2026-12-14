@@ -1,8 +1,19 @@
 // Mâncare: acțiunile utilizatorului (navigare pe zile, jurnal, alimente, obiective, apă).
+// Redesenarea păstrează focusul, obiectivele scrise și secțiunile <details> deschise (keepUI din core/tabs.js).
 const nutDone = () => {
   save();
-  nutRender();
+  keepUI(nutRender, [], ["nt"]);
   nutSheet();
+};
+// Ștergerile se pot anula din mesajul de jos: punem înapoi starea Mâncare de dinainte.
+const nutUndo = (msg, snap) =>
+  undoToast(msg, () => {
+    S.food = JSON.parse(snap);
+    nutDone();
+  });
+// Schimbă profilul opțional (S.cfg.body); trece mereu prin nutCleanBody, ca să rămână valid la sincronizare.
+const nutSetBody = (patch) => {
+  CD().body = nutCleanBody(Object.assign({}, nutBody(), patch));
 };
 $("nt").onclick = (ev) => {
   const b = ev.target.closest("[data-act]");
@@ -11,7 +22,25 @@ $("nt").onclick = (ev) => {
     f = ND();
   if (a == "prev" || a == "next") nday = nshift(nday, a == "prev" ? -1 : 1);
   else if (a == "today") nday = mtoday();
-  else if (a == "add") nsheet = { mode: "pick", meal: b.dataset.meal };
+  else if (a == "wprev" || a == "wnext") nutWOff = Math.min(0, nutWOff + (a == "wprev" ? -1 : 1));
+  else if (a == "sug") nsheet = { mode: "qty", item: +b.dataset.id, meal: nutMealNow(), q: +b.dataset.n };
+  else if (a == "seedfix") {
+    nutSeedFix(f);
+    return nutDone();
+  } else if (a == "ckno") {
+    nutSetBody({ ckw: b.dataset.d });
+    return nutDone();
+  } else if (a == "applyt") {
+    const p = nutBody(),
+      r = nutCalc(Object.assign({}, p, { pkg: p.pkg || (p.goal == "cut" ? 2 : 1.8) }));
+    if (!r) return;
+    ["kcal", "p", "c", "f"].forEach((k) => (f.goal[k] = r[k]));
+    nutSetBody({ mode: "auto" });
+    save();
+    // Golim câmpurile de obiective păstrate de keepUI, ca să apară valorile noi.
+    keepUI(nutRender, ["g"], ["nt"]);
+    return;
+  } else if (a == "add") nsheet = { mode: "pick", meal: b.dataset.meal };
   else if (a == "edit") {
     const e = f.log.find((x) => x.id == b.dataset.id);
     if (e)
@@ -31,16 +60,36 @@ $("nt").onclick = (ev) => {
     else delete f.water[nday];
     return nutDone();
   }
-  nutRender();
+  keepUI(nutRender, [], ["nt"]);
   nutSheet();
   if (nsheet && nsheet.mode == "pick") $("nq").focus();
 };
 $("nt").onchange = (ev) => {
-  const k = ev.target.dataset.goal;
+  const el = ev.target,
+    id = el.id || "",
+    k = el.dataset.goal;
+  if (el.name == "nbmode" || id.startsWith("nb")) {
+    const map = { nbgoal: "goal", nbw: "w", nbh: "h", nba: "a", nbsex: "sex", nbact: "act", nbpkg: "pkg" };
+    if (el.name == "nbmode") nutSetBody({ mode: el.value });
+    else if (id == "nbgym") nutSetBody({ gymCarbs: el.checked ? 1 : 0 });
+    else if (id == "nbhk") nutSetBody({ hk: el.checked ? 1 : 0 });
+    else if (map[id]) {
+      // Sub 18 ani nu calculăm și nu salvăm vârsta; arătăm doar mesajul.
+      if (id == "nba") nutMinor = el.value !== "" && +el.value < 18;
+      nutSetBody({ [map[id]]: el.value === "" ? undefined : el.value });
+    }
+    save();
+    setTimeout(() => keepUI(nutRender, [], ["nt"]));
+    return;
+  }
   if (!k) return;
-  const v = nutNum(ev.target.value, 20000);
+  const v = nutNum(el.value, 20000);
   if (v != null) ND().goal[k] = v;
-  nutDone();
+  // Ai schimbat o țintă de mână: trecem pe „Folosesc valori manuale”.
+  if (nutBody().mode == "auto" && k != "water") nutSetBody({ mode: "manual" });
+  save();
+  // După „change" focusul trece la câmpul următor; redesenăm după asta ca să-l păstrăm.
+  setTimeout(() => keepUI(nutRender, ["g:" + k], ["nt"]));
 };
 $("nsh").oninput = (ev) => {
   if (ev.target.id == "nq") nutPickList();
@@ -100,9 +149,11 @@ $("nsh").onclick = (ev) => {
     nsheet = null;
     return nutDone();
   } else if (a == "delq") {
+    const snap = JSON.stringify(f);
     f.log = f.log.filter((x) => x.id != s.entry);
     nsheet = null;
-    return nutDone();
+    nutDone();
+    return nutUndo("Șters din jurnal", snap);
   } else if (a == "savefood") {
     const name = $("nfn").value.trim().slice(0, 60),
       v = {};
@@ -121,10 +172,12 @@ $("nsh").onclick = (ev) => {
     return nutDone();
   } else if (a == "delfood") {
     // Dacă alimentul apare în jurnal, doar îl ascundem, ca zilele trecute să-și păstreze caloriile.
+    const snap = JSON.stringify(f);
     if (f.log.some((e) => e.item == s.id)) nutFood(s.id).del = 1;
     else f.items = f.items.filter((x) => x.id != s.id);
     nsheet = null;
-    return nutDone();
+    nutDone();
+    return nutUndo("Aliment șters", snap);
   }
   nutSheet();
   if (nsheet && nsheet.mode == "pick") $("nq").focus();

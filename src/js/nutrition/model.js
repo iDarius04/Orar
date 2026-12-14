@@ -76,22 +76,63 @@ function nutCopyDay(from, to) {
   src.forEach((e) => f.log.push(Object.assign(JSON.parse(JSON.stringify(e)), { id: nid(), d: to })));
   return src.length;
 }
+// Aplică NUT_FIX / NUT_FOODS_NEW (vezi data.js). Doar alimentele încă neatinse (aceleași valori ca la
+// pornire) sunt corectate; nu schimbă niciodată `per` și nici totalurile zilelor deja notate.
+// dry = true doar numără ce s-ar schimba. Întoarce numărul de schimbări.
+function nutSeedFix(f, dry) {
+  const same = (it, x) =>
+    it.name == x[0] && it.per == x[1] && it.kcal == x[2] && it.p == x[3] && it.c == x[4] && it.f == x[5];
+  let n = 0;
+  NUT_FIX.forEach(([oid, name, kcal, p, c, fat]) => {
+    const i = f.items.findIndex((x) => x.id == oid),
+      it = f.items[i];
+    if (!it || it.del || !same(it, NUT_FOODS[oid - 1])) return;
+    if (kcal == null) {
+      n++;
+      if (!dry) it.name = name;
+      return;
+    }
+    if (f.items.some((x) => x.id == oid + 100)) return;
+    n++;
+    if (dry) return;
+    const nu = { id: oid + 100, name, per: it.per, kcal, p, c, f: fat };
+    if (it.fav) nu.fav = 1;
+    if (f.log.some((e) => e.item == oid)) {
+      it.del = 1;
+      f.items.splice(i + 1, 0, nu);
+    } else f.items.splice(i, 1, nu);
+  });
+  // Alimentele noi vin doar împreună cu o corectură (ca să nu reapară după ce le-ai șters).
+  if (n)
+    NUT_FOODS_NEW.forEach(([id, name, per, kcal, p, c, fat]) => {
+      if (f.items.some((x) => x.id == id)) return;
+      n++;
+      if (!dry) f.items.push({ id, name, per, kcal, p, c, f: fat });
+    });
+  return n;
+}
 function cleanFood(d) {
   const o = { goal: Object.assign({}, NUT_GOAL), items: [], log: [], water: {} },
     dk = /^\d{4}-\d\d-\d\d$/,
     meals = NUT_MEALS.map((m) => m[0]),
-    id = (x, i) => Math.floor(+x > 0 && +x < 9e15 ? +x : Date.now() + i),
+    // Id de rezervă stabil (aceeași poziție → același id), ca sincronizarea să nu creeze dubluri.
+    id = (x, i, base) => Math.floor(+x > 0 && +x < 9e15 ? +x : base + i),
+    items = Array.isArray(d.items) ? d.items : null,
+    log = Array.isArray(d.log) ? d.log : [],
+    iOff = items ? Math.max(0, items.length - 2000) : 0,
+    lOff = Math.max(0, log.length - 30000),
     g = (d && d.goal) || {};
   for (const k in NUT_GOAL) {
     const v = nutNum(g[k], 20000);
     if (v != null) o.goal[k] = v;
   }
-  if (!Array.isArray(d.items)) o.items = undefined;
+  // Păstrăm cele mai noi 2000 de alimente (cele de la sfârșitul listei).
+  if (!items) o.items = undefined;
   else
-    d.items.slice(0, 2000).forEach((x, i) => {
+    items.slice(-2000).forEach((x, i) => {
       if (!x || typeof x != "object") return;
       const it = {
-        id: id(x.id, i),
+        id: id(x.id, iOff + i, 1e15),
         name: String(x.name || "Aliment").slice(0, 60),
         per: x.per == "buc" ? "buc" : "100g",
       };
@@ -100,9 +141,9 @@ function cleanFood(d) {
       if (x.del) it.del = 1;
       o.items.push(it);
     });
-  (Array.isArray(d.log) ? d.log : []).slice(-30000).forEach((e, i) => {
+  log.slice(-30000).forEach((e, i) => {
     if (!e || !dk.test(e.d)) return;
-    const b = { id: id(e.id, i), d: e.d, meal: meals.includes(e.meal) ? e.meal : "s" },
+    const b = { id: id(e.id, lOff + i, 2e15), d: e.d, meal: meals.includes(e.meal) ? e.meal : "s" },
       q = nutNum(e.q, 10000),
       txt = typeof e.txt == "string" ? e.txt.trim().slice(0, 300) : "";
     if (txt) {

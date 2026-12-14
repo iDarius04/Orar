@@ -171,7 +171,8 @@ function mrender() {
               '" data-i="' +
               x.id +
               '" aria-label="Șterge">✕</button>') +
-          "</div></div>"
+          "</div></div>" +
+          (x.rec ? minlHtml("er", x.id, x.a, x.day, "Se aplică începând cu " + mlabel(k) + "; istoricul rămâne.") : "")
         );
       })
       .join("") || '<p class="st">Nimic de afișat.</p>';
@@ -180,17 +181,17 @@ function mrender() {
         .map((c) => {
           const d = 'data-cid="' + c.id + '" data-f=';
           return (
-            '<div class="cfg"><input type="color" ' +
+            '<div class="cfg"><input type="color" aria-label="Culoare" ' +
             d +
             '"color" value="' +
             c.color +
             '"><input ' +
             d +
-            '"name" value="' +
+            '"name" aria-label="Nume categorie" value="' +
             esc(c.name) +
             '"><input ' +
             d +
-            '"lim" inputmode="decimal" placeholder="Plafon" value="' +
+            '"lim" inputmode="decimal" aria-label="Plafon lunar" placeholder="Plafon" value="' +
             (c.lim || "") +
             '"><label><input type="checkbox" ' +
             d +
@@ -198,7 +199,7 @@ function mrender() {
             (c.sav ? " checked" : "") +
             '> deoparte</label><button data-a="dc" data-c="' +
             c.id +
-            '">✕</button></div>'
+            '" aria-label="Șterge categoria">✕</button></div>'
           );
         })
         .join("") + '<button data-a="nc">+ Categorie nouă</button>'
@@ -211,15 +212,15 @@ function mrender() {
         mlabel(mshift(k, -1)) +
         "; ea devine bugetul lunii " +
         mlabel(k) +
-        '.</div><div class="mf"><input id="mbi" inputmode="decimal" placeholder="Sumă (lei)" value="' +
+        '.</div><div class="mf"><input id="mbi" inputmode="decimal" aria-label="Sumă (lei)" placeholder="Sumă (lei)" value="' +
         (m.b[k] || "") +
         '"><button data-a="bud" class="act">Setează bugetul</button></div></div>'
       : "";
   const extra = mextra(m, k, bud, left);
   $("mn").innerHTML =
-    '<h1>Buget și cheltuieli</h1><div class="bar"><button data-a="p">←</button><b>' +
+    '<h1>Buget și cheltuieli</h1><div class="bar"><button data-a="p" aria-label="Luna anterioară">←</button><b>' +
     mlabel(k) +
-    '</b><button data-a="n">→</button><button data-a="hid" style="margin-left:auto" aria-label="Ascunde sumele">👁</button><button data-a="exp">CSV</button><button data-a="bk">Backup</button><button data-a="rs">Restaurează</button><input type="file" id="mrf" accept=".json,application/json" style="display:none"></div>' +
+    '</b><button data-a="n" aria-label="Luna următoare">→</button><button data-a="hid" style="margin-left:auto" aria-label="Ascunde sumele">👁</button><button data-a="exp">CSV</button><button data-a="bk">Backup</button><button data-a="rs">Restaurează</button><input type="file" id="mrf" accept=".json,application/json" style="display:none"></div>' +
     bx +
     '<div class="dw">' +
     donut +
@@ -273,11 +274,11 @@ function mrender() {
     cfg +
     '<div class="fc"><div class="fh">' +
     (E ? "✏️ Modifică tranzacția" : "➕ Adaugă cheltuială") +
-    '</div><div class="mf"><input id="mam" class="full amt" inputmode="decimal" placeholder="0,00 lei" value="' +
+    '</div><div class="mf"><input id="mam" class="full amt" inputmode="decimal" aria-label="Sumă (lei)" placeholder="0,00 lei" value="' +
     (E ? E.amt : "") +
     '">' +
     chips(m, "mcat", E ? E.cat : "groc") +
-    '<input id="mnt" class="full" placeholder="Nume (ex. Kaufland, cinema)" value="' +
+    '<input id="mnt" class="full" aria-label="Nume" placeholder="Nume (ex. Kaufland, cinema)" value="' +
     (E ? esc(E.note) : "") +
     '"><input type="date" id="mdd" value="' +
     (E ? E.d : ymk(now) == k ? now : k + "-01") +
@@ -288,7 +289,7 @@ function mrender() {
     "</div></div>" +
     '<div class="fc"><div class="fh">🔁 Plată recurentă <small>lunar, din ' +
     mlabel(k) +
-    '</small></div><div class="mf"><input id="mrn" class="full" placeholder="Nume (chirie, abonament…)"><input id="mrm" inputmode="decimal" placeholder="Sumă"><input id="mrd" inputmode="numeric" placeholder="Ziua (1-31)">' +
+    '</small></div><div class="mf"><input id="mrn" class="full" aria-label="Nume plată recurentă" placeholder="Nume (chirie, abonament…)"><input id="mrm" inputmode="decimal" aria-label="Sumă" placeholder="Sumă"><input id="mrd" inputmode="numeric" aria-label="Ziua scadentă (1-31)" placeholder="Ziua (1-31)">' +
     chips(m, "mrc", "bills") +
     '<button data-a="rec" class="full act">Adaugă recurentă</button></div></div>' +
     mvHtml(m, k) +

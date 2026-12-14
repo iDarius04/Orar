@@ -30,7 +30,23 @@ G.addEventListener("dragend", () => {
   sel = null;
   render();
 });
+// Tastatură: Enter/Spațiu pe un bloc face același lucru ca un click.
+G.addEventListener("keydown", (e) => {
+  if (e.key != "Enter" && e.key != " ") return;
+  const b = e.target.closest('.b[role="button"]');
+  if (!b || b !== e.target) return;
+  e.preventDefault();
+  b.click();
+});
 G.addEventListener("click", (e) => {
+  const qa = e.target.closest(".qa");
+  if (qa) {
+    const now = new Date(),
+      d = +qa.dataset.qa,
+      h = wk * 7 + d == tIdx() ? Math.min(22, now.getHours() + 1) : 10;
+    startQuickAdd(d, h);
+    return;
+  }
   const b = e.target.closest(".b");
   if (b) {
     if (b.classList.contains("ghost")) {

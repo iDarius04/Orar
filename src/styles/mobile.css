@@ -4,17 +4,7 @@
 .mo {
   display: none;
 }
-:root {
-  --onacc: #fff;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --onacc: #10131f;
-  }
-}
-:root[data-theme="dark"] {
-  --onacc: #10131f;
-}
+/* --onacc / --onbad sunt definite în base.css, lângă celelalte variabile ale temei. */
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
@@ -22,6 +12,9 @@ input:focus-visible {
   outline-offset: 2px;
 }
 @media (max-width: 720px) {
+  :root {
+    --tabs-h: 56px;
+  }
   html {
     -webkit-text-size-adjust: 100%;
   }
@@ -64,7 +57,8 @@ input:focus-visible {
   }
   #top {
     position: sticky;
-    top: env(safe-area-inset-top, 0px);
+    /* sub bara de taburi (sticky și ea, înălțime --tabs-h) */
+    top: calc(env(safe-area-inset-top, 0px) + var(--tabs-h));
     z-index: 30;
     padding: 0 12px 8px;
     background: var(--bg);
@@ -252,6 +246,11 @@ input:focus-visible {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--mut);
+  }
+  /* Pe blocurile colorate, --mut are contrast prea mic în modul întunecat (≈3.2:1); folosim textul blocului. */
+  .b .tm {
+    color: inherit;
+    opacity: 0.8;
     margin-bottom: 2px;
   }
   .w h2 {
@@ -537,4 +536,12 @@ input:focus-visible {
 }
 .dc.p-rest {
   background-color: hsl(280 50% 55%/0.1);
+}
+@media (max-width: 720px) {
+  /* iOS mărește pagina când focusezi un câmp sub 16px; toate câmpurile au cel puțin 16px pe mobil. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

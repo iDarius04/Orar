@@ -29,13 +29,25 @@ async function nutAI(id) {
     }
   } catch (err) {
     nutAIfail.add(id);
-    nutAIerr = "Calculul cu AI nu a mers acum. Apasă pe masă și încearcă din nou, sau scrie valorile de mână.";
+    nutAIerr = await nutAIerrMsg(err);
   }
   nutAsking.delete(id);
   if (mtab == "n") {
     nutRender();
     nutSheet();
   }
+}
+// Mesajul pentru o eroare a funcției AI. La 429 (limita zilnică sau prea multe cereri) arătăm mesajul
+// serverului: supabase-js pune răspunsul în error.context, cu JSON-ul { error: "..." }.
+async function nutAIerrMsg(err) {
+  const generic = "Calculul cu AI nu a mers acum. Apasă pe masă și încearcă din nou, sau scrie valorile de mână.",
+    res = err && err.context;
+  if (!res || res.status != 429) return generic;
+  try {
+    const j = await (typeof res.clone == "function" ? res.clone() : res).json();
+    if (j && typeof j.error == "string" && j.error.trim()) return j.error.trim().slice(0, 200);
+  } catch (x) {}
+  return generic;
 }
 // Mesele rămase „de calculat” (de ex. scrise offline) se calculează când deschizi tabul.
 function nutAIpending() {

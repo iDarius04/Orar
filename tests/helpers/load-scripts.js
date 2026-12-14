@@ -1,6 +1,14 @@
 // Încarcă fișiere din src/js într-un context izolat (node:vm), exact ca browserul:
 // scripturi clasice, în ordine, care împart același scope global.
 // Întoarce o funcție `get(expr)` care evaluează o expresie în acel scope (ex. get("m3")).
+//
+// Opțiuni:
+//   localStorage  stocare în memorie (implicit goală), vezi memoryStorage()
+//   globals       variabile globale în plus, ex. { matchMedia, SB, MIN_DAY: "2026-09-28" }
+//   now           ora fixă (număr, string ISO sau Date): Date.now() și new Date() întorc mereu acest moment
+//
+// document.getElementById(id) întoarce același obiect pentru același id (vezi `elements` / `el`), deci
+// handlerele puse la încărcare (ex. $("ex").onclick = ...) pot fi apelate din teste.
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -21,15 +29,104 @@ function memoryStorage(initial = {}) {
   };
 }
 
-function loadScripts(files, { localStorage = memoryStorage() } = {}) {
-  // Un document minimal: getElementById întoarce un obiect gol, suficient pentru codul care rulează la încărcare.
-  const document = { getElementById: () => ({ classList: { add() {}, remove() {}, toggle() {} } }) };
-  const context = vm.createContext({ console, localStorage, document, window: {} });
+// Un element DOM minimal: suficient pentru codul care rulează la încărcare și pentru handlere simple.
+function stubElement(id = "") {
+  const classes = new Set();
+  const attrs = {};
+  return {
+    id,
+    value: "",
+    checked: false,
+    hidden: false,
+    disabled: false,
+    textContent: "",
+    innerHTML: "",
+    style: {},
+    dataset: {},
+    files: [],
+    children: [],
+    classList: {
+      add: (...c) => c.forEach((x) => classes.add(x)),
+      remove: (...c) => c.forEach((x) => classes.delete(x)),
+      toggle(c, force) {
+        const on = force === undefined ? !classes.has(c) : !!force;
+        if (on) classes.add(c);
+        else classes.delete(c);
+        return on;
+      },
+      contains: (c) => classes.has(c),
+    },
+    setAttribute: (k, v) => {
+      attrs[k] = String(v);
+    },
+    getAttribute: (k) => (k in attrs ? attrs[k] : null),
+    removeAttribute: (k) => {
+      delete attrs[k];
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    appendChild(c) {
+      this.children.push(c);
+      return c;
+    },
+    remove() {},
+    focus() {},
+    blur() {},
+    click() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    closest: () => null,
+  };
+}
+
+// Înlocuiește Date în context cu o variantă cu ora fixă (fără argumente = momentul ales).
+function freezeDate(context, now) {
+  const ms = now instanceof Date ? now.getTime() : typeof now == "number" ? now : Date.parse(now);
+  if (!Number.isFinite(ms)) throw new Error("loadScripts: `now` invalid: " + now);
+  vm.runInContext(
+    `(() => {
+      const Real = Date, NOW = ${ms};
+      class FixedDate extends Real {
+        constructor(...a) { a.length ? super(...a) : super(NOW); }
+        static now() { return NOW; }
+      }
+      globalThis.Date = FixedDate;
+    })()`,
+    context,
+  );
+}
+
+function loadScripts(files, { localStorage = memoryStorage(), globals = {}, now } = {}) {
+  const elements = new Map();
+  const getElementById = (id) => {
+    if (!elements.has(id)) elements.set(id, stubElement(id));
+    return elements.get(id);
+  };
+  const document = {
+    getElementById,
+    createElement: (tag) => Object.assign(stubElement(), { tagName: String(tag).toUpperCase() }),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    body: stubElement("body"),
+    documentElement: stubElement("html"),
+  };
+  const context = vm.createContext({ console, localStorage, document, window: {}, ...globals });
+  if (now !== undefined) freezeDate(context, now);
   for (const f of files) {
     const file = path.join(ROOT, f);
     vm.runInContext(fs.readFileSync(file, "utf8"), context, { filename: file });
   }
-  return { get: (expr) => vm.runInContext(expr, context), localStorage };
+  return {
+    get: (expr) => vm.runInContext(expr, context),
+    localStorage,
+    elements,
+    el: getElementById,
+    context,
+  };
 }
 
-module.exports = { loadScripts, memoryStorage };
+// matchMedia fals, pentru scripturi care îl apelează la încărcare (ex. view-state.js).
+const matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} });
+
+module.exports = { loadScripts, memoryStorage, stubElement, matchMedia };

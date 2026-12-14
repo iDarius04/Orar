@@ -60,6 +60,8 @@ function startQuickAdd(day, rawHour) {
   }
   render();
   if ($("activityForm").scrollIntoView) $("activityForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  // Focusul merge pe nume, ca să poți scrie direct (și ca utilizatorii de tastatură să nu se piardă).
+  $("cn").focus({ preventScroll: true });
 }
 $("ca").onclick = () => {
   const days = [...$("cd").querySelectorAll("input:checked")].map((i) => +i.value),

@@ -60,12 +60,29 @@ for (const c in L) if (S.base[c] == null) S.base[c] = DEF[c] || 0;
 let UID = null,
   SB = null,
   wt = null,
-  wbusy = false,
   pt = null;
 const SY = (x) => {
     $("sy").textContent = " · " + x;
   },
-  SK = ["v", "dx", "exam", "par0", "struct", "showC", "col", "base", "wp", "ser", "one", "ts", "money", "dl", "food"];
+  SK = [
+    "v",
+    "dx",
+    "exam",
+    "par0",
+    "struct",
+    "showC",
+    "col",
+    "base",
+    "wp",
+    "ser",
+    "one",
+    "ts",
+    "money",
+    "dl",
+    "food",
+    "gym",
+    "cfg",
+  ];
 const pack = () => {
   const o = {};
   SK.forEach((k) => (o[k] = S[k]));

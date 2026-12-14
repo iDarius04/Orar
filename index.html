@@ -2,6 +2,11 @@
 <html lang="ro">
   <head>
     <meta charset="utf-8" />
+    <!-- Ce are voie pagina să încarce. style-src are nevoie de 'unsafe-inline' pentru atributele style= din cod. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2f5fd0" />
@@ -16,27 +21,43 @@
     <link rel="stylesheet" href="src/styles/colors.css" />
     <link rel="stylesheet" href="src/styles/budget.css" />
     <link rel="stylesheet" href="src/styles/nutrition.css" />
+    <link rel="stylesheet" href="src/styles/balance.css" />
+    <link rel="stylesheet" href="src/styles/today.css" />
+    <link rel="stylesheet" href="src/styles/gym.css" />
   </head>
   <body>
     <div id="lg">
       <form id="lf">
         <h2>Orarul meu</h2>
-        <input id="lu" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" /><input
+        <input
+          id="lu"
+          type="email"
+          placeholder="Email"
+          aria-label="Email"
+          autocomplete="username"
+          autocapitalize="none"
+        /><input
           id="lp"
           type="password"
           placeholder="Parolă (min. 6 caractere)"
+          aria-label="Parolă"
           autocomplete="current-password"
         />
-        <div class="cf" id="le"></div>
+        <div class="cf" id="le" aria-live="polite"></div>
         <button type="submit" id="lb" class="act">Autentificare</button
         ><button type="button" id="rb">Creează cont</button
         ><button type="button" id="sk">Continuă fără cont (doar pe acest dispozitiv)</button>
       </form>
     </div>
     <div class="w">
-      <div id="tabs">
-        <button id="tT" class="on">Orar</button><button id="tM">Bani</button><button id="tN">Mâncare</button>
+      <div id="tabs" role="tablist" aria-label="Secțiuni">
+        <button id="tA" role="tab" aria-selected="false" aria-controls="az">Azi</button
+        ><button id="tT" class="on" role="tab" aria-selected="true" aria-controls="tt">Orar</button
+        ><button id="tG" role="tab" aria-selected="false" aria-controls="gy">Sală</button
+        ><button id="tN" role="tab" aria-selected="false" aria-controls="nt">Mâncare</button
+        ><button id="tM" role="tab" aria-selected="false" aria-controls="mn">Bani</button>
       </div>
+      <div id="az" role="tabpanel" aria-labelledby="tA" style="display: none"></div>
       <div id="tt">
         <h1>Planificator orar pe săptămâni</h1>
         <p class="sub">
@@ -45,9 +66,9 @@
         </p>
         <div id="top">
           <div class="bar nav">
-            <button id="pv">←</button
-            ><select id="ws"></select
-            ><button id="nx">→</button><button id="td">Azi</button
+            <button id="pv" aria-label="Săptămâna anterioară">←</button
+            ><select id="ws" aria-label="Săptămâna"></select
+            ><button id="nx" aria-label="Săptămâna următoare">→</button><button id="td">Azi</button
             ><button id="mcToggle" aria-expanded="false">Lună</button
             ><button
               id="fsToggle"
@@ -72,8 +93,8 @@
           </div>
         </section>
         <div class="bar meta">
-          <span class="st" id="pr"></span><span class="st" id="sy"></span><span class="st" id="us"></span
-          ><button id="lo">Deconectare</button>
+          <span class="st" id="pr"></span><span class="st" id="sy" aria-live="polite"></span
+          ><span class="st" id="us"></span><button id="lo">Deconectare</button>
         </div>
         <div class="bar scope">
           <b><span class="dk">Modificările se aplică:</span><span class="mo">Se aplică:</span></b
@@ -96,9 +117,19 @@
         </p>
         <h2>Suprapuneri în săptămâna aceasta</h2>
         <div id="cf"></div>
+        <section id="bal" class="bl" aria-label="Echilibrul săptămânii"></section>
         <h2>Laboratoarele și engleza ta (apasă ca să alegi)</h2>
         <div id="P"></div>
         <div class="bar"><button id="rs">Resetează laboratoarele</button></div>
+        <h2 id="ttH">Cursurile din orar</h2>
+        <p class="note">
+          Apasă pe un curs din orar ca să-l modifici sau să-l scoți. Schimbările se aplică în fiecare săptămână.
+        </p>
+        <div class="bar ttb" role="group" aria-labelledby="ttH">
+          <button type="button" id="ttAdd">＋ Adaugă curs</button
+          ><button type="button" id="ttRst">Restabilește orarul inițial</button>
+        </div>
+        <div id="ttL"></div>
         <details class="cd2">
           <summary>Culorile materiilor (opțional)</summary>
           <div id="CL"></div>
@@ -112,21 +143,24 @@
         <details id="qqa">
           <summary>＋ Adăugare rapidă · termene · calendar</summary>
           <div class="mf">
-            <input id="qqn" placeholder="Nume (ex. Dentist)" /><select id="qqk">
+            <input id="qqn" placeholder="Nume (ex. Dentist)" aria-label="Nume" /><select id="qqk" aria-label="Tip">
               <option value="personal">Activitate</option>
               <option value="work">Tură de muncă</option>
               <option value="exam">Examen</option></select
-            ><input type="date" id="qqd" /><span style="display: flex; gap: 6px"
-              ><input type="time" id="qqs" value="10:00" /><input type="time" id="qqe" value="11:00" /></span
-            ><button id="qqb" class="full">Adaugă</button><span id="qqm" class="st full"></span>
+            ><input type="date" id="qqd" aria-label="Data" /><span style="display: flex; gap: 6px"
+              ><input type="time" id="qqs" value="10:00" aria-label="De la" /><input
+                type="time"
+                id="qqe"
+                value="11:00"
+                aria-label="Până la" /></span
+            ><button id="qqb" class="full">Adaugă</button><span id="qqm" class="st full" aria-live="polite"></span>
           </div>
           <div class="mf">
-            <input id="tdn" placeholder="Termen (ex. Proiect SO)" /><input type="date" id="tdd" /><button
-              id="tdb"
-              class="full"
-            >
-              Adaugă termen
-            </button>
+            <input id="tdn" placeholder="Termen (ex. Proiect SO)" aria-label="Termen" /><input
+              type="date"
+              id="tdd"
+              aria-label="Data termenului"
+            /><button id="tdb" class="full">Adaugă termen</button>
           </div>
           <div id="tdl"></div>
           <button id="icsb">Exportă în calendar (.ics)</button>
@@ -142,12 +176,16 @@
           ><span id="cc" class="swr"></span><span id="cd" style="display: flex; gap: 4px; flex-wrap: wrap"></span
           ><label>De la <input type="time" id="cs" value="10:00" /></label
           ><label>Până la <input type="time" id="ce" value="18:00" /></label
-          ><select id="cw" title="Doar pentru programul recurent">
+          ><select
+            id="cw"
+            title="Doar pentru programul recurent"
+            aria-label="Săptămânile (doar pentru programul recurent)"
+          >
             <option value="0">Toate săptămânile (S1+S2)</option>
             <option value="1">Doar S1</option>
             <option value="2">Doar S2</option></select
           ><button id="ca">Adaugă</button><button id="cdl" hidden>Șterge</button><button id="cx" hidden>Anulează</button
-          ><span class="cf" id="cm"></span>
+          ><span class="cf" id="cm" aria-live="polite"></span>
         </div>
         <div class="st" id="sc" style="margin-top: 6px"></div>
         <div id="PL" style="margin-top: 8px"></div>
@@ -156,7 +194,7 @@
           <button id="ex">Exportă datele (.json)</button
           ><label class="btn"
             >Importă din fișier<input type="file" id="im" accept=".json,application/json" hidden /></label
-          ><span class="st" id="xm"></span>
+          ><span class="st" id="xm" aria-live="polite"></span>
         </div>
         <div id="ic" class="chg" hidden></div>
         <h2>Structura anului</h2>
@@ -173,27 +211,34 @@
         <p class="note">
           Paritatea se calculează după săptămânile didactice (28.09 = S1, 05.10 = S2, …), conform structurii anului FMI;
           vacanțele nu o inversează. Verifică la facultate calendarul exact. Doar o simulare: pentru un schimb real,
-          cineva din 1022/1 trebuie să preia locul tău. Orele sunt considerate de 2 h; cursurile nu contează la
+          cineva din 1022/1 trebuie să preia locul tău. Orele din orarul inițial sunt de 2 h; cursurile nu contează la
           suprapuneri. Limba engleză: 1022/1 joi 14–16, 1022/2 miercuri 14–16 (profesor și sală presupuse la fel).
           Modificările se salvează local și se sincronizează între dispozitive prin contul tău.
         </p>
       </div>
+      <div id="gy" role="tabpanel" aria-labelledby="tG" style="display: none"></div>
       <div id="mn"></div>
       <div id="nt"></div>
     </div>
     <div id="sh" hidden>
-      <div class="sc">
+      <div class="sc" role="dialog" aria-modal="true" aria-labelledby="sht" aria-describedby="shi">
         <h3 id="sht"></h3>
         <div class="st" id="shi"></div>
         <div id="shb"></div>
       </div>
     </div>
     <div id="nsh" hidden>
-      <div class="sc" id="nsc"></div>
+      <div class="sc" id="nsc" role="dialog" aria-modal="true" aria-labelledby="nsht"></div>
     </div>
     <!-- Ordinea contează: fișierele sunt scripturi clasice care împart același scope global (vezi docs/ARCHITECTURE.md). -->
     <script src="config.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <!-- integrity = hash-ul exact al fișierului. Dacă schimbi versiunea, recalculează-l:
+         curl -sL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
+      integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
+      crossorigin="anonymous"
+    ></script>
     <script src="src/js/timetable/data.js"></script>
     <script src="src/js/core/state.js"></script>
     <script src="src/js/sync/sync.js"></script>
@@ -212,11 +257,20 @@
     <script src="src/js/budget/widgets.js"></script>
     <script src="src/js/timetable/deadlines.js"></script>
     <script src="src/js/timetable/ics-export.js"></script>
+    <script src="src/js/timetable/custom.js"></script>
     <script src="src/js/nutrition/data.js"></script>
     <script src="src/js/nutrition/model.js"></script>
     <script src="src/js/nutrition/render.js"></script>
     <script src="src/js/nutrition/events.js"></script>
     <script src="src/js/nutrition/ai.js"></script>
+    <script src="src/js/nutrition/targets.js"></script>
+    <script src="src/js/timetable/balance.js"></script>
+    <script src="src/js/gym/data.js"></script>
+    <script src="src/js/gym/model.js"></script>
+    <script src="src/js/gym/render.js"></script>
+    <script src="src/js/gym/events.js"></script>
+    <script src="src/js/core/cfg.js"></script>
+    <script src="src/js/today/render.js"></script>
     <script src="src/js/core/tabs.js"></script>
     <script src="src/js/main.js"></script>
   </body>

@@ -53,7 +53,8 @@ function cleanMoney(d) {
     mk = /^\d{4}-\d\d$/,
     dk = /^\d{4}-\d\d-\d\d$/,
     hx = /^#[0-9a-f]{6}$/i,
-    id = (x, i) => Math.floor(+x > 0 ? +x : Date.now() + i),
+    // id-uri de rezervă stabile (aceleași la fiecare curățare), ca m3() să nu vadă elemente „noi” la fiecare sincronizare.
+    id = (x, i) => Math.floor(+x > 0 && +x < 9e15 ? +x : 1e15 + i),
     ct = (c) => String(c || "oth").slice(0, 20);
   for (const k in d.b || {}) {
     const v = mnum(d.b[k]);
@@ -81,12 +82,13 @@ function cleanMoney(d) {
       sav: c && c.sav ? 1 : 0,
       lim: mnum(c && c.lim),
     }));
-  (Array.isArray(d.tx) ? d.tx : []).slice(0, 5000).forEach((t, i) => {
+  // La prea multe elemente le păstrăm pe cele mai noi (de la final).
+  (Array.isArray(d.tx) ? d.tx : []).slice(-5000).forEach((t, i) => {
     const v = mnum(t && t.amt);
     if (v != null && dk.test(t.d))
       o.tx.push({ id: id(t.id, i), d: t.d, amt: v, cat: ct(t.cat), note: String(t.note || "").slice(0, 60) });
   });
-  (Array.isArray(d.rec) ? d.rec : []).slice(0, 200).forEach((r, i) => {
+  (Array.isArray(d.rec) ? d.rec : []).slice(-200).forEach((r, i) => {
     const v = mnum(r && r.amt);
     if (v != null && mk.test(r.from))
       o.rec.push({
@@ -109,24 +111,24 @@ function cleanMoney(d) {
       if (mk.test(k) && x != null) mv.cr[k] = x;
     }
     for (const k in v.tr || {}) if (mk.test(k) && v.tr[k]) mv.tr[k] = 1;
-    (Array.isArray(v.tx) ? v.tx : []).slice(0, 3000).forEach((t, i) => {
+    (Array.isArray(v.tx) ? v.tx : []).slice(-3000).forEach((t, i) => {
       const x = mnum(t && t.amt);
       if (x != null && dk.test(t.d))
         mv.tx.push({ id: id(t.id, i + 2e4), d: t.d, amt: x, note: String(t.note || "").slice(0, 60) });
     });
-    o.cn = (Array.isArray(d.cn) ? d.cn : []).slice(0, 60).map((c, i) => ({
+    o.cn = (Array.isArray(d.cn) ? d.cn : []).slice(-60).map((c, i) => ({
       id: id(c && c.id, i + 3e4),
       name: String((c && c.name) || "Contor").slice(0, 40),
       price: mnum(c && c.price) || 0,
       cat: ct(c && c.cat),
     }));
     o.cl = (Array.isArray(d.cl) ? d.cl : [])
-      .slice(0, 2e4)
       .filter((l) => l && dk.test(l.d))
+      .slice(-2e4)
       .map((l, i) => ({ id: id(l.id, i + 4e4), c: Math.floor(+l.c), d: l.d, p: mnum(l.p) || 0 }));
     o.pl = (Array.isArray(d.pl) ? d.pl : [])
-      .slice(0, 200)
       .filter((p) => p && mk.test(p.mo))
+      .slice(-200)
       .map((p, i) => ({
         id: id(p.id, i + 5e4),
         name: String(p.name || "Plan").slice(0, 60),

@@ -70,6 +70,33 @@
     grid-column: 1/-1;
   }
 }
+/* Formularul de curs (editorul orarului, timetable/custom.js). */
+#sh .ttf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+#sh .ttf .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+#sh .ttf .fld label {
+  font-size: 12px;
+  color: var(--mut);
+}
+#sh .ttf .full {
+  grid-column: 1/-1;
+}
+#sh .ttf .acts {
+  margin-top: 4px;
+}
+.ttb button,
+#ttL button {
+  min-height: 44px;
+}
 #sh select,
 #sh input {
   width: 100%;
@@ -86,4 +113,41 @@
 }
 #sh .dng {
   color: var(--bad);
+}
+/* Dialogurile de jos: pagina din spate nu se derulează cât e deschis unul. */
+html.dlg-open,
+html.dlg-open body {
+  overflow: hidden;
+}
+[role="dialog"]:focus {
+  outline: none;
+}
+/* Mesajul „Șters · Anulează” (undoToast). */
+#undo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+#undo[hidden] {
+  display: none;
+}
+#undo button {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
