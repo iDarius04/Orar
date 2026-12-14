@@ -47,6 +47,18 @@ function pull() {
 async function pullNow() {
   if (!UID) return;
   try {
+    // Verificarea periodică: dacă serverul are tot versiunea știută (ts == RT) și nici local nu s-a schimbat nimic
+    // față de ultima sincronizare, nu mai descărcăm toată starea (poate avea sute de KB cu Bani și Mâncare).
+    if (RT && S.ts) {
+      const bs = getBase();
+      if (bs && eq(strip(pack()), bs)) {
+        const h = await SB.from(TBL).select("ts").eq("user_id", UID).maybeSingle();
+        if (!h.error && h.data && +h.data.ts === RT) {
+          SY("sincronizat ✓");
+          return;
+        }
+      }
+    }
     const r = await SB.from(TBL).select("state,ts").eq("user_id", UID).maybeSingle();
     if (r.error) {
       if (/does not exist|schema cache|relation/i.test(r.error.message || "")) {
@@ -110,7 +122,7 @@ async function pullNow() {
     // Telefonul nu are încă nimic salvat (ex. imediat după reconectare): luăm datele din cloud și NU trimitem nimic înapoi.
     // Altfel o stare goală ar putea fi trimisă peste datele bune de pe server.
     if (!lt) {
-      apply(d);
+      adopt(d);
       setBase();
       SY("sincronizat ✓");
       return;
@@ -210,7 +222,8 @@ async function onUser(email) {
   }, 20000);
 }
 const cfg = window.ORAR_CONFIG || {},
-  cfgOK = !!(cfg.url && cfg.key && !/XXXXXXXX|PUNE-AICI/.test(cfg.url + cfg.key) && window.supabase);
+  // Biblioteca Supabase se încarcă async (index.html): aici verificăm doar configurarea; main.js așteaptă biblioteca.
+  cfgOK = !!(cfg.url && cfg.key && !/XXXXXXXX|PUNE-AICI/.test(cfg.url + cfg.key));
 async function auth(k) {
   const em = $("lu").value.trim(),
     pw = $("lp").value;

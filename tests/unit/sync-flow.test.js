@@ -16,7 +16,9 @@ function fakeSB(server) {
     const f = {},
       b = {
         _op: "select",
-        select() {
+        select(cols) {
+          // Ținem minte ce coloane cer citirile, ca testele să vadă când se descarcă toată starea.
+          if (b._op == "select" && table == "orar_data") (server.selects = server.selects || []).push(cols);
           return b;
         },
         update(v) {
@@ -172,6 +174,37 @@ test("fără acord, datele fără cont nu ajung în cont, dar rămâne o copie l
   await a.flush();
   assert.deepEqual(JSON.parse(a.run("JSON.stringify(S.ser.map((x) => x.id))")), [9]);
   assert.ok(JSON.parse(a.storage.getItem("orar-backup-guest")).ser.length == 1);
+});
+
+test("verificarea periodică nu descarcă toată starea când nimic nu s-a schimbat", async () => {
+  const server = { row: { state: remoteState([{ id: 9, name: "A" }]), ts: 500 } };
+  const a = load();
+  a.run("x => SB = x")(fakeSB(server));
+  a.run("UID = 'u1'; localStorage.setItem('orar-user', 'u1')");
+  await a.run("onUser('a@b.ro')");
+  await a.flush();
+  server.selects = [];
+  await a.run("pull()");
+  assert.deepEqual(server.selects, ["ts"], "doar ts, fără state");
+  // altcineva scrie pe server (ts nou): se descarcă starea și se aplică
+  server.row = {
+    state: remoteState([
+      { id: 9, name: "A" },
+      { id: 10, name: "B" },
+    ]),
+    ts: 600,
+  };
+  server.selects = [];
+  await a.run("pull()");
+  assert.deepEqual(server.selects, ["ts", "state,ts"]);
+  assert.equal(a.run("S.ser.length"), 2);
+  // o modificare locală nesincronizată: pull-ul complet rulează (și trimite modificarea)
+  a.run("S.ser.push({ id: 11, name: 'C' }); S.ts = Date.now()");
+  server.selects = [];
+  await a.run("pull()");
+  await a.flush();
+  assert.equal(server.selects[0], "state,ts");
+  assert.deepEqual(server.row.state.ser.map((x) => x.id).sort(), [10, 11, 9]);
 });
 
 test("un pull din fundal nu închide editarea în curs", async () => {
