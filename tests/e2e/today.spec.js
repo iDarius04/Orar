@@ -60,7 +60,7 @@ test("atingerea unei ore deschide Orarul, iar „Bani” deschide bugetul", asyn
   await expect(page.locator("#tt")).toBeVisible();
   await expect(page.locator("#az")).toBeHidden();
   await page.click("#tA");
-  await page.locator("button.az-money").click();
+  await page.locator(".az-c-money h2 button").click();
   await expect(page.locator("#mn")).toBeVisible();
 });
 

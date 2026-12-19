@@ -1,14 +1,25 @@
-// Azi: tabloul zilei (#az) — următoarea oră, programul zilei, termene, mâncare, bani, echilibru. Doar citește starea.
+// Azi: tabloul zilei (#az), o grilă de carduri; fiecare se deschide în tabul lui. Fișierul acesta doar citește starea.
 // azSummary(now) face tot calculul (un obiect simplu, ușor de testat); azRender() doar desenează.
-const AZ_CARDS = ["next", "tl", "dl", "food", "money", "bal"],
-  AZ_LABELS = {
-    next: "Următoarea oră",
-    tl: "Programul zilei",
-    dl: "Termene",
-    food: "Mâncare",
-    money: "Bani",
-    bal: "Echilibru",
-  };
+// Fiecare card: [titlu, tabul pe care îl deschide]. Cheile „p-…” sunt taburi proprii (today/zi.js). Ordinea = ordinea în grilă.
+const AZ_DEF = {
+    next: ["Următoarea oră", "t"],
+    inbox: ["Golește-ți mintea", "p-inbox"],
+    top: ["Top 3", "p-top"],
+    tl: ["Programul zilei", "t"],
+    sleep: ["Somn", "p-sleep"],
+    water: ["Apă", "p-water"],
+    hab: ["Obiceiuri", "p-hab"],
+    read: ["Citit", "p-read"],
+    gym: ["Sală", "g"],
+    mood: ["Stare", "p-mood"],
+    food: ["Mâncare", "n"],
+    money: ["Bani", "m"],
+    dl: ["Termene", "p-dl"],
+    bal: ["Echilibru", "p-bal"],
+    line: ["Un rând pe zi", "p-line"],
+    goal: ["Obiective", "p-goal"],
+  },
+  AZ_CARDS = Object.keys(AZ_DEF);
 // Escapare care nu dublează entitățile deja escapate (numele din S.one/S.dl sunt salvate escapate).
 const azE = (s) =>
     String(s == null ? "" : s)
@@ -90,8 +101,8 @@ function azDay(k) {
   return out.sort((a, b) => a.s - b.s || a.e - b.e);
 }
 // Termene (S.dl) și examene în următoarele 7 zile, cel mai apropiat primul.
-function azDeadlines(k) {
-  const end = azAdd(k, 7),
+function azDeadlines(k, days = 7, max = 6) {
+  const end = azAdd(k, days),
     a = [];
   (S.dl || []).forEach((q) => {
     if (q && isK(q.d) && q.d >= k && q.d <= end) a.push({ name: q.name || "Termen", d: q.d, exam: false });
@@ -112,7 +123,7 @@ function azDeadlines(k) {
   return a
     .map((x) => Object.assign(x, { n: azDiff(k, x.d) }))
     .sort((a, b) => a.d.localeCompare(b.d) || a.name.localeCompare(b.name))
-    .slice(0, 6);
+    .slice(0, max);
 }
 // Cât mai poți cheltui azi și luna aceasta. null = Bani nefolosit; { bud: null } = fără buget pe lună.
 function azMoney(k) {
@@ -221,52 +232,67 @@ function azSummary(now) {
   return z;
 }
 // ===== Desenarea =====
+// Fiecare az…Html() întoarce conținutul unui card; azCard() îl pune în ramă, cu titlul care deschide tabul.
 const azHue = (x) => (x.hue != null ? ' style="--h:' + x.hue + '"' : ""),
-  azGo = (t, label) => '<button type="button" class="az-go" data-go="' + t + '">' + label + " →</button>",
-  azH2 = (t, go) => '<div class="az-h"><h2>' + t + "</h2>" + (go || "") + "</div>",
-  azWhen = (n) => (n == 0 ? "azi" : n == 1 ? "mâine" : "în " + n + " zile");
+  azWhen = (n) => (n == 0 ? "azi" : n == 1 ? "mâine" : "în " + n + " zile"),
+  azMsg = (s) => '<div class="st">' + s + "</div>";
+function azCard(c, body, cls = "", attr = "") {
+  const [title, go] = AZ_DEF[c];
+  return (
+    '<section class="az-card az-c az-c-' +
+    c +
+    (cls ? " " + cls : "") +
+    '" data-go="' +
+    go +
+    '"' +
+    attr +
+    '><h2><button type="button" class="az-ttl" data-go="' +
+    go +
+    '">' +
+    title +
+    '<span aria-hidden="true">↗</span></button></h2>' +
+    body +
+    "</section>"
+  );
+}
 function azNextHtml(z) {
   const x = z.next;
   if (!x) {
     const t = z.tomorrow;
-    return (
-      '<div class="az-card az-next az-done"><b>Gata pe azi</b><div class="st">' +
-      (t ? "Mâine: " + t.name + " la " + hm(t.s) : z.tl.length ? "Nimic altceva programat." : "Nicio oră azi.") +
-      "</div></div>"
+    return azCard(
+      "next",
+      '<b class="az-sub">Gata pe azi</b>' +
+        azMsg(t ? "Mâine: " + t.name + " la " + hm(t.s) : z.tl.length ? "Nimic altceva programat." : "Nicio oră azi."),
+      "az-next az-done",
     );
   }
-  const meta = [x.type, x.room, x.prof].filter(Boolean).join(" · ");
-  return (
-    '<button type="button" class="az-card az-next ' +
-    x.cls +
-    (x.exam ? " az-exam" : "") +
-    '" data-go="' +
-    x.tab +
-    '"' +
-    azHue(x) +
-    '><span class="tm">' +
-    meta +
-    " · " +
-    hm(x.s) +
-    "–" +
-    hm(x.e) +
-    '</span><span class="az-sub">' +
-    x.name +
-    '</span><span class="az-cd">' +
-    (x.left != null ? "acum · mai sunt " + azDur(x.left) : "în " + azDur(x.inMin)) +
-    "</span>" +
-    (x.prog != null
-      ? '<span class="az-prog" role="progressbar" aria-label="Cât a trecut din oră" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-        Math.round(x.prog * 100) +
-        '"><i style="width:' +
-        Math.round(x.prog * 100) +
-        '%"></i></span>'
-      : "") +
-    "</button>"
+  const pct = x.prog != null ? Math.round(x.prog * 100) : null;
+  return azCard(
+    "next",
+    '<span class="az-sub">' +
+      x.name +
+      '</span><span class="tm">' +
+      [x.type, x.room, x.prof].filter(Boolean).join(" · ") +
+      " · " +
+      hm(x.s) +
+      "–" +
+      hm(x.e) +
+      '</span><span class="az-cd">' +
+      (x.left != null ? "acum · mai sunt " + azDur(x.left) : "în " + azDur(x.inMin)) +
+      "</span>" +
+      (pct != null
+        ? '<span class="az-prog" role="progressbar" aria-label="Cât a trecut din oră" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+          pct +
+          '"><i style="width:' +
+          pct +
+          '%"></i></span>'
+        : ""),
+    "az-next az-live " + x.cls + (x.exam ? " az-exam" : ""),
+    azHue(x),
   );
 }
 function azTlHtml(z) {
-  if (!z.tl.length) return azH2("Programul zilei") + '<div class="az-card az-empty st">Nimic programat azi.</div>';
+  if (!z.tl.length) return azCard("tl", azMsg("Nimic programat azi."));
   let h = "",
     line = false;
   z.tl.forEach((x) => {
@@ -294,32 +320,26 @@ function azTlHtml(z) {
       [x.type, x.room].filter(Boolean).join(" · ") +
       "</span></span></button>";
   });
-  return azH2("Programul zilei", azGo("t", "Orar")) + '<div class="az-card az-tl">' + h + "</div>";
+  return azCard("tl", h, "az-tl" + (z.tl.length > 2 ? " az-long" : ""));
 }
+const azDlRow = (q, extra = "") =>
+  '<div class="az-dr"><span>' +
+  (q.exam ? '<span class="az-ex">examen</span> ' : "") +
+  q.name +
+  '<span class="st"> · ' +
+  q.d.slice(8) +
+  "." +
+  q.d.slice(5, 7) +
+  '</span></span><span class="az-due' +
+  (q.n <= 2 ? " az-soon" : "") +
+  '">' +
+  azWhen(q.n) +
+  "</span>" +
+  extra +
+  "</div>";
 function azDlHtml(z) {
-  if (!z.dl.length) return "";
-  return (
-    azH2("Termene", azGo("t", "Orar")) +
-    '<div class="az-card az-dl">' +
-    z.dl
-      .map(
-        (q) =>
-          '<div class="az-dr"><span>' +
-          (q.exam ? '<span class="az-ex">examen</span> ' : "") +
-          q.name +
-          '<span class="st"> · ' +
-          q.d.slice(8) +
-          "." +
-          q.d.slice(5, 7) +
-          '</span></span><span class="az-due' +
-          (q.n <= 2 ? " az-soon" : "") +
-          '">' +
-          azWhen(q.n) +
-          "</span></div>",
-      )
-      .join("") +
-    "</div>"
-  );
+  if (!z.dl.length) return azCard("dl", azMsg("Niciun termen în următoarele 7 zile."));
+  return azCard("dl", z.dl.map((q) => azDlRow(q)).join(""), "az-dl");
 }
 function azBar(v, t, unit, label) {
   const pct = t ? Math.min(100, Math.round((v / t) * 100)) : 0;
@@ -344,56 +364,69 @@ function azBar(v, t, unit, label) {
 }
 function azFoodHtml(z) {
   const f = z.food;
-  if (!f) return "";
-  return (
-    azH2("Mâncare", azGo("n", "Mâncare")) +
-    '<div class="az-card az-food">' +
-    (f.hk ? "" : azBar(f.kcal, f.tk, "kcal", "Calorii")) +
-    azBar(f.p, f.tp, "g", "Proteină") +
-    "</div>"
+  if (!f) return azCard("food", azMsg("Fără obiective încă. Deschide ca să le setezi."));
+  return azCard(
+    "food",
+    (f.hk ? "" : azBar(f.kcal, f.tk, "kcal", "Calorii")) + azBar(f.p, f.tp, "g", "Proteină"),
+    "az-food",
   );
 }
 function azMoneyHtml(z) {
   const m = z.money;
-  if (!m) return "";
-  if (m.bud == null)
-    return (
-      azH2("Bani", azGo("m", "Bani")) + '<div class="az-card az-money az-empty st">Nu ai setat bugetul lunii.</div>'
-    );
-  return (
-    azH2("Bani", azGo("m", "Bani")) +
-    '<button type="button" class="az-card az-money" data-go="m"><span>Azi poți cheltui: <b class="' +
-    (m.today < 0 ? "az-neg" : "az-pos") +
-    '">' +
-    lei(m.today, 0) +
-    '</b></span><span class="st">Rămas luna aceasta: ' +
-    lei(m.left, 0) +
-    " · " +
-    m.days +
-    (m.days == 1 ? " zi" : " zile") +
-    (m.spentToday ? " · cheltuit azi " + lei(m.spentToday, 0) : "") +
-    "</span></button>"
+  if (!m || m.bud == null) return azCard("money", azMsg("Nu ai setat bugetul lunii."), "az-money");
+  return azCard(
+    "money",
+    '<span class="st">Azi poți cheltui</span><b class="az-big ' +
+      (m.today < 0 ? "az-neg" : "az-pos") +
+      '">' +
+      lei(m.today, 0) +
+      '</b><span class="st">Rămas luna aceasta: ' +
+      lei(m.left, 0) +
+      " · " +
+      m.days +
+      (m.days == 1 ? " zi" : " zile") +
+      (m.spentToday ? " · cheltuit azi " + lei(m.spentToday, 0) : "") +
+      "</span>",
+    "az-money",
   );
 }
-function azBalHtml(z) {
-  const o = z.bal.obs;
-  if (!o) return "";
+function azObsHtml(o) {
   const ic = { bine: "✓", info: "i", atentie: "!" },
     tone = { bine: " bl-good", info: "", atentie: " bl-warn" };
   return (
-    azH2("Echilibru") +
-    '<div class="az-card bl-card"><div class="bl-obs' +
+    '<div class="bl-obs' +
     tone[o.sev] +
     '"><span class="az-ic" aria-hidden="true">' +
     ic[o.sev] +
     "</span><span>" +
     o.msg +
     (o.tip ? '<span class="st az-tip">' + o.tip + "</span>" : "") +
-    "</span></div>" +
-    (z.bal.more ? azGo("t", "Vezi toate (" + (z.bal.more + 1) + ")") : "") +
-    "</div>"
+    "</span></div>"
   );
 }
+function azBalHtml(z) {
+  const o = z.bal.obs;
+  if (!o) return azCard("bal", azMsg("Nicio observație azi."));
+  return azCard("bal", azObsHtml(o) + (z.bal.more ? azMsg("Vezi toate (" + (z.bal.more + 1) + ")") : ""));
+}
+function azGymHtml(z) {
+  const g = z.tl.find((x) => x.tab == "g");
+  return azCard(
+    "gym",
+    g
+      ? '<b class="az-big">' + hm(g.s) + "</b>" + azMsg(g.name.replace(/^Sală · /, ""))
+      : '<b class="az-big">—</b>' + azMsg("Nimic planificat"),
+  );
+}
+const AZ_HTML = {
+  next: azNextHtml,
+  tl: azTlHtml,
+  dl: azDlHtml,
+  food: azFoodHtml,
+  money: azMoneyHtml,
+  bal: azBalHtml,
+  gym: azGymHtml,
+};
 function azCfgHtml(z) {
   return (
     '<details class="az-cfg"><summary>Personalizează tabloul</summary><div class="az-cfgl">' +
@@ -404,28 +437,32 @@ function azCfgHtml(z) {
         '"' +
         (z.hide.includes(c) ? "" : " checked") +
         "> " +
-        AZ_LABELS[c] +
+        AZ_DEF[c][0] +
         "</label>",
     ).join("") +
     "</div></details>"
   );
 }
 function azHtml(z) {
-  const show = (c, f) => (z.hide.includes(c) ? "" : f(z));
+  // Cardurile cu date proprii (top 3, somn, obiceiuri…) le desenează ziCard() din today/zi.js.
+  const card = (c) => (AZ_HTML[c] ? AZ_HTML[c](z) : typeof ziCard == "function" ? azCard(c, ziCard(c, z.k, "a")) : "");
   return (
-    '<div class="w az"><h1>' +
+    '<div class="az"><div class="az-grid"><header class="az-card az-hero"><div class="az-day" aria-hidden="true"><b>' +
+    +z.k.slice(8) +
+    "</b> " +
+    MONTHS[+z.k.slice(5, 7) - 1].slice(0, 3) +
+    "</div><h1>" +
     z.greet +
     '</h1><p class="st az-date">' +
     z.date +
     (z.wl ? " · " + z.wl : "") +
     "</p>" +
     (z.line ? '<p class="az-line">' + z.line + "</p>" : "") +
-    show("next", azNextHtml) +
-    show("tl", azTlHtml) +
-    show("dl", azDlHtml) +
-    show("food", azFoodHtml) +
-    show("money", azMoneyHtml) +
-    show("bal", azBalHtml) +
+    "</header>" +
+    AZ_CARDS.filter((c) => !z.hide.includes(c))
+      .map(card)
+      .join("") +
+    "</div>" +
     azCfgHtml(z) +
     "</div>"
   );
@@ -443,19 +480,23 @@ function azTick() {
 function azRender() {
   const el = $("az");
   if (!el) return;
-  keepUI(() => (el.innerHTML = azHtml(azSummary(new Date()))), [], ["az"]);
+  keepUI(() => (el.innerHTML = azHtml(azSummary(new Date()))), ziStale(el), ["az"]);
   if (!azTimer) azTimer = setInterval(azTick, 60000);
 }
-$("az").onclick = (e) => {
-  const b = e.target.closest("[data-go]");
-  if (!b) return;
-  const t = b.dataset.go;
+function azOpen(t) {
   if (t == "t") {
     toToday();
     setTab("t");
     render();
-  } else setTab(t);
+  } else if (ziIsPage(t)) ziOpen(t.slice(2));
+  else setTab(t);
   window.scrollTo(0, 0);
+}
+$("az").onclick = (e) => {
+  if (ziClick(e)) return;
+  const b = e.target.closest("[data-go]");
+  // Tot cardul deschide tabul, dar nu și când scrii sau apeși ceva din el.
+  if (b && !e.target.closest("input,textarea,form,label")) azOpen(b.dataset.go);
 };
 $("az").onchange = (e) => {
   const c = e.target.dataset && e.target.dataset.az;

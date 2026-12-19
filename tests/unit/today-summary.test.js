@@ -161,7 +161,7 @@ test("echilibru: o singură observație, cea mai importantă de azi sau a săpt�
   const h = app.get("azBalHtml(azSummary(new Date(2026, 11, 7, 9, 0)))");
   assert.equal((h.match(/bl-obs/g) || []).length, 1);
   assert.match(h, /Vezi toate \(4\)/);
-  assert.match(h, /data-go="t"/);
+  assert.match(h, /data-go="p-bal"/);
   // Severitatea bate ziua: o atenție pentru toată săptămâna trece înaintea unei informații de azi.
   app.get(`globalThis.balObs = () => [
     { id: "x", sev: "atentie", d: 2, msg: "Miercuri" },
