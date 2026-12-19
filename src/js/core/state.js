@@ -82,6 +82,7 @@ const SY = (x) => {
     "food",
     "gym",
     "cfg",
+    "zi",
   ];
 const pack = () => {
   const o = {};

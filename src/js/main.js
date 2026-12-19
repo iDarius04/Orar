@@ -4,6 +4,7 @@ render = function () {
   _render();
   dlRender();
   if (mtab == "a") azRender();
+  if (ziIsPage(mtab)) ziPageRender(mtab.slice(2));
   if (mtab == "g") gyRender();
   if (mtab == "m") mrender();
   if (mtab == "n") {
@@ -11,6 +12,7 @@ render = function () {
     nutAIpending();
   }
 };
+ziRestore();
 setTab(mtab);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 const noSync = (msg) => {

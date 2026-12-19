@@ -21,6 +21,7 @@ src/
     colors.css          paleta de culori pe discipline
     budget.css          taburile Orar/Bani și tot ce ține de buget
     nutrition.css       tabul Mâncare (jurnalul de mese) și panoul lui de jos
+    dashboard.css       grila de carduri din Azi și taburile deschise din ele
     material.css        texturi de hârtie, umbre și animații (se încarcă ultimul)
   js/
     timetable/data.js        discipline, orarul fix, laboratoare, perioadele semestrului, zile libere
@@ -46,6 +47,9 @@ src/
     nutrition/render.js      Mâncare: nutRender() și panoul de jos (nutSheet)
     nutrition/events.js      Mâncare: acțiunile utilizatorului
     nutrition/ai.js          Mâncare: calculul cu AI al meselor scrise în cuvinte (cheamă funcția Supabase)
+    today/render.js          Azi: azSummary() (calculul zilei) și grila de carduri
+    today/zi.js              Azi: datele zilei (S.zi: top 3, obiceiuri, somn, citit, stare, jurnal, obiective, notițe)
+                             și taburile deschise din carduri
     core/tabs.js             comutarea între taburi (Orar, Bani, Mâncare)
     core/motion.js           pornește animațiile doar la navigare (înfășoară render, setTab, gyRender)
     main.js                  pornirea aplicației (ultimul fișier)

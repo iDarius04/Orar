@@ -1,4 +1,5 @@
 // Comutarea între taburi (Azi, Orar, Sală, Mâncare, Bani). Tabul ales e ținut minte în localStorage["orar-tab"].
+// Cardurile din Azi deschid taburi proprii, adăugate în TABS de ziOpen() (today/zi.js), cu chei „p-…”.
 // Pentru un tab nou: un buton în #tabs, un <div> pentru conținut și o linie aici [buton, conținut].
 const TABS = { a: ["tA", "az"], t: ["tT", "tt"], g: ["tG", "gy"], n: ["tN", "nt"], m: ["tM", "mn"] };
 function setTab(t) {
@@ -16,6 +17,8 @@ function setTab(t) {
   // Orarul nu se redesenează cât timp e ascuns (vezi render()); îl aducem la zi când revii pe el.
   if (t == "t" && ttDirty) render();
   if (t == "a") azRender();
+  if (ziIsPage(t)) ziPageRender(t.slice(2));
+  ziShowTab();
   if (t == "g") gyRender();
   if (t == "m") mrender();
   if (t == "n") {
@@ -43,8 +46,9 @@ const uiKey = (e) => {
     return null;
   }
   if (e.id) return "i:" + e.id;
-  const d = e.dataset || {},
-    a = d.a || d.act || d.ed || d.d || d.sh;
+  const d = e.dataset || {};
+  if (d.zi) return "z:" + [d.zi, d.f, d.v, d.d].join("|");
+  const a = d.a || d.act || d.ed || d.d || d.sh;
   if (a == null && d.x == null) return null;
   return "b:" + [a, d.i, d.c, d.t, d.x, d.meal, d.id, d.n].join("|");
 };

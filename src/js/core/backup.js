@@ -106,6 +106,7 @@ function clean(d) {
   if (d.food && typeof d.food == "object") o.food = cleanFood(d.food);
   if (d.gym && typeof d.gym == "object") o.gym = cleanGym(d.gym);
   if (d.cfg && typeof d.cfg == "object") o.cfg = cleanCfg(d.cfg);
+  if (d.zi && typeof d.zi == "object") o.zi = cleanZi(d.zi);
   if (Array.isArray(d.dl))
     o.dl = d.dl
       .filter((q) => q && /^\d{4}-\d\d-\d\d$/.test(q.d))
