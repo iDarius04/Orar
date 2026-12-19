@@ -21,6 +21,7 @@ src/
     colors.css          paleta de culori pe discipline
     budget.css          taburile Orar/Bani și tot ce ține de buget
     nutrition.css       tabul Mâncare (jurnalul de mese) și panoul lui de jos
+    material.css        texturi de hârtie, umbre și animații (se încarcă ultimul)
   js/
     timetable/data.js        discipline, orarul fix, laboratoare, perioadele semestrului, zile libere
     core/state.js            starea aplicației (S), migrate(), salvarea în localStorage
@@ -46,6 +47,7 @@ src/
     nutrition/events.js      Mâncare: acțiunile utilizatorului
     nutrition/ai.js          Mâncare: calculul cu AI al meselor scrise în cuvinte (cheamă funcția Supabase)
     core/tabs.js             comutarea între taburi (Orar, Bani, Mâncare)
+    core/motion.js           pornește animațiile doar la navigare (înfășoară render, setTab, gyRender)
     main.js                  pornirea aplicației (ultimul fișier)
 supabase/schema.sql     tabelele și regulile RLS
 supabase/functions/     funcții Supabase (Deno); estimate-macros = estimarea caloriilor cu AI (docs/AI-MANCARE.md)
