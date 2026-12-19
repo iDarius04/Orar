@@ -1,6 +1,6 @@
 // Service worker minimal: aplicația se deschide și offline (datele se sincronizează la reconectare).
 // Schimbă versiunea la fiecare lansare: cache-ul vechi e șters la activare, ca pagina să nu amestece fișiere vechi și noi.
-const VERSION = "2026-12-14";
+const VERSION = "2026-12-19";
 const C = "orar-" + VERSION;
 const TIMEOUT = 4000; // după atât, dacă rețeaua nu răspunde, folosim copia din cache
 // Fișierele aplicației, ca să meargă offline din prima. Când adaugi/redenumești un fișier în index.html, adaugă-l și aici (testul tests/unit/precache.test.js verifică asta).
@@ -52,7 +52,9 @@ const PRECACHE = [
   "src/styles/balance.css",
   "src/styles/today.css",
   "src/styles/gym.css",
+  "src/styles/material.css",
   "src/js/core/tabs.js",
+  "src/js/core/motion.js",
   "src/js/main.js",
 ];
 self.addEventListener("install", (e) => {
