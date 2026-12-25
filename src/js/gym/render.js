@@ -1,649 +1,609 @@
-// Sală: desenarea tabului (#gy) și a panoului de jos (#gysh, desenat tot aici).
-// Starea de interfață (nu se salvează): panoul deschis, valorile încă nelogate din rânduri, cronometrul de pauză.
-const gyUI = { sh: null, draft: {}, extra: {}, rest: null, range: 8 };
-const GY_DOW = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
-const gyDate = (d, o = { weekday: "short", day: "numeric", month: "short" }) =>
-    new Date(d + "T12:00:00").toLocaleDateString("ro-RO", o),
-  gyWhen = (d) => {
-    const t = mtoday();
-    if (d == t) return "azi";
-    if (d == nshift(t, -1)) return "ieri";
-    return d > nshift(t, -7) ? gyDate(d, { weekday: "long" }) : gyDate(d, { day: "numeric", month: "short" });
+// Sală: pagina (cifrele săptămânii, ce urmează, progresul, istoricul, planul, programele) și antrenamentul în curs.
+// Panourile sunt în gym/sheets.js.
+// Starea de interfață. Ce ține de antrenamentul în curs (id … rest) se scrie și în marcajul lui de pe dispozitiv, ca după
+// o reîncărcare să continui de unde ai rămas: draft = valorile încă nebifate, extra = seriile în plus, cur = exercițiul
+// deschis, warm = setul următor e de încălzire, rest = pauza: { end: când se termină, len: cât ține, în secunde, over }.
+const GY_UI = () => ({ id: 0, draft: {}, extra: {}, cur: 0, warm: 0, rest: null }),
+  gyUI = Object.assign(GY_UI(), { range: 8, log: 6, more: false, at: {} });
+const gyWhen = (d) => {
+    const n = azDiff(mtoday(), d);
+    return n > -2 ? azWhen(n) : n > -7 ? D[kDow(d)].toLowerCase() : kShort(d);
   },
-  gyMin = (h) => Math.round(h * 60),
-  gyDur = (m) => (m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min" : m + " min"),
-  gyClk = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"),
-  // Un set: „8 × 60 kg”; la greutatea corpului „8 × corp (+5 kg)”; la planșă „45 s”.
-  gySet = (t, x) =>
-    x && x.sec
-      ? t[0] + " s" + (t[1] ? " +" + gyKg(t[1]) + " kg" : "")
-      : t[0] + " × " + (x && x.bw ? (t[1] ? "corp +" + gyKg(t[1]) + " kg" : "corp") : gyKg(t[1]) + " kg"),
-  gyBtn = (act, label, extra = "", cls = "") =>
-    '<button type="button" data-act="' +
-    act +
-    '"' +
-    (cls ? ' class="' + cls + '"' : "") +
-    extra +
-    ">" +
-    label +
-    "</button>",
+  gyDur = (h) => azDur(h * 60),
+  gyClk = (s) => Math.floor(s / 60) + ":" + azP2(Math.floor(s % 60)),
+  // Un set: „8 × 60 kg”; la greutatea corpului „8 × corp + 5 kg”; la planșă „45 s”.
+  gyLoad = (kg, x) => (x && (x.bw || x.sec) ? (kg ? "corp + " + gyKg(kg) + " kg" : "corp") : gyKg(kg) + " kg"),
+  // Același text, în două bucăți: cifra mare și restul.
+  gyTwo = (t, x) =>
+    x && x.sec ? [t[0] + " s", t[1] ? " cu " + gyKg(t[1]) + " kg" : ""] : [t[0], " × " + gyLoad(t[1], x)],
+  gySet = (t, x) => gyTwo(t, x).join(""),
+  // Mai multe seturi cu aceeași greutate se scriu scurt: „60 kg: 8, 8, 7”.
+  gySets = (st, x) =>
+    !x.sec && st.every((t) => t[1] == st[0][1])
+      ? gyLoad(st[0][1], x) + ": " + st.map((t) => t[0]).join(", ")
+      : st.map((t) => gySet(t, x)).join(", "),
+  gyReps = (r, x) => (r[0] == r[1] ? r[0] : r[0] + "–" + r[1]) + (x && x.sec ? " s" : ""),
   gyLastUsed = (pl) => {
     const s = gySesSorted().filter((x) => x.pl == pl);
     return s.length ? s[s.length - 1].d : null;
-  };
+  },
+  gyCount = (s) => s.ex.reduce((n, r) => n + gyWork(r.st).length, 0),
+  gyName = (s) => (s.pl && gyDay(s.pl) ? gyDay(s.pl).n : "Antrenament liber"),
+  // Toate zilele de antrenament: programele tale, apoi cele de pornire.
+  gyDays = () => [...GD().pl.map((p) => ({ id: p.id, n: p.name, it: p.it })), ...GY_TPL.flatMap((p) => p.days)],
+  // Zilele săptămânii (luni–duminică) în care e ziua d.
+  gyWeek = (d) => [...Array(7)].map((_, i) => nshift(d, i - kDow(d))),
+  // Sala dintr-o zi așa cum e în orar, cu mutările și anulările de acolo: [{ s, e, pl: ziua de program sau 0 }].
+  gyOn = (k) =>
+    azDay(k)
+      .filter((x) => x.kind == "gym")
+      .map((x) => {
+        const q = GD().sch.find((y) => (x.x ? y.id == x.x.gy : y.dow == kDow(k) && Math.abs(y.s - x.s) < 0.01));
+        return { s: x.s, e: x.e, pl: q && q.pl && gyDay(q.pl) ? q.pl : 0 };
+      });
 function gyRender() {
-  const root = $("gy");
-  if (!root) return;
   const live = gyLive();
-  root.innerHTML =
-    '<div class="gy-wrap">' + (live ? gyLiveHTML(live) : gyHomeHTML()) + "</div>" + gyRestHTML() + gySheetHTML();
+  if (live) gyKeep(live.id);
+  paint($("gy"), live ? gyLivePage(live) : gyHome());
   gyTick();
 }
-// ---- pagina principală ----
-function gyHomeHTML() {
+// ===== Pagina obișnuită =====
+function gyHome() {
   const g = GD(),
     today = mtoday(),
-    plan = gyPlanned(today),
-    p0 = plan[0] && g.sch.find((x) => x.id == plan[0].id),
-    recent = gySesSorted().slice(-5).reverse();
-  let h =
-    '<div class="gy-card gy-today"><div class="st">' +
-    gyDate(today, { weekday: "long", day: "numeric", month: "long" }) +
-    "</div><b>" +
-    (plan.length
-      ? "Azi: " + esc(plan[0].name.replace(/^Sală · /, "")) + " · " + hm(plan[0].s)
-      : "Nimic planificat azi") +
-    "</b>" +
-    '<div class="gy-acts">' +
-    gyBtn("start", "Începe antrenamentul", p0 && p0.pl ? ' data-id="' + p0.pl + '"' : "", "gy-pri") +
-    gyBtn("free", "Antrenament liber") +
-    "</div></div>";
-  // Recente
-  h += '<h2 class="gy-sec">Recente</h2>';
-  h += recent.length
-    ? '<div class="gy-card">' + recent.map(gyHistRow).join("") + "</div>"
-    : '<div class="gy-card gy-empty"><p class="st">Niciun antrenament încă. Alege un program mai jos sau începe unul liber.</p></div>';
-  // Programe
-  h += '<h2 class="gy-sec">Programe</h2>';
-  const own = g.pl;
-  if (own.length)
-    h +=
-      '<div class="gy-card"><b>Programele mele</b>' +
-      own.map((p) => gyDayRow({ id: p.id, n: p.name, it: p.it }, 1)).join("") +
-      "</div>";
-  h += GY_TPL.map(
-    (p) =>
-      '<details class="gy-card gy-tpl"><summary><b>' +
-      p.n +
-      '</b> <span class="st">' +
-      p.lvl +
-      "</span></summary>" +
-      p.days.map((d) => gyDayRow(d, 0)).join("") +
-      "</details>",
-  ).join("");
-  h += '<button type="button" class="gy-dash" data-act="newtpl">+ Program nou</button>';
-  // Planificare în orar
-  h += '<h2 class="gy-sec">În orar</h2><div class="gy-card">';
-  h += g.sch.length
-    ? g.sch
-        .slice()
-        .sort((a, b) => a.dow - b.dow || a.s - b.s)
-        .map((x) => {
-          const d = x.pl ? gyDay(x.pl) : null;
-          return (
-            '<div class="gy-row"><span><b>' +
-            GY_DOW[x.dow] +
-            " " +
-            hm(x.s) +
-            "</b> · " +
-            x.dur +
-            " min" +
-            (d ? " · " + esc(d.n) : "") +
-            "</span>" +
-            gyBtn("unsch", "✕", ' data-id="' + x.id + '" aria-label="Scoate din orar"', "gy-x") +
-            "</div>"
-          );
-        })
-        .join("")
-    : '<p class="st">Planifică sala pe zile și ore; apare în orar ca „Sală · …”.</p>';
-  const days = [...GY_TPL.flatMap((p) => p.days), ...g.pl.map((p) => ({ id: p.id, n: p.name }))];
-  h +=
-    '<div class="gy-form"><label>Ziua<select id="gyw">' +
-    GY_DOW.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("") +
-    '</select></label><label>Ora<input id="gyt" type="time" value="18:00" /></label><label>Durata (min)<input id="gydur" type="number" inputmode="numeric" min="15" max="240" step="5" value="75" /></label><label>Antrenament<select id="gyp"><option value="0">liber</option>' +
-    days.map((d) => '<option value="' + d.id + '">' + esc(d.n) + "</option>").join("") +
-    "</select></label>" +
-    gyBtn("sch", "Adaugă în orar", "", "gy-pri") +
-    '<p class="st" id="gyschm" role="status"></p></div></div>';
-  // Progres
-  h += '<h2 class="gy-sec">Progres</h2>' + gyVolHTML(today) + gyProgList();
-  // Siguranță și setări
-  h +=
-    '<details class="gy-card"><summary><b>Siguranță</b></summary><ul class="gy-safe">' +
-    GY_SAFE.map((s) => "<li>" + s + "</li>").join("") +
-    "</ul></details>" +
-    '<div class="gy-card"><label class="gy-tgl"><input type="checkbox" id="gytm"' +
-    (g.set.tm ? " checked" : "") +
-    " /> Cronometru de pauză după fiecare set</label></div>";
-  return h;
+    plan = gyOn(today)[0];
+  return `<header class="ph"><div class="tt"><h1>Sală</h1><p class="sub">${plan ? `Azi la ${hm(plan.s)}: ${plan.pl ? esc(gyDay(plan.pl).n) : "antrenament"}` : "Nimic planificat azi"}</p></div></header>${gyKpis(g, today)}<div class="cols"><div class="lane">${gyNextHtml(today)}${gyProgHtml()}${gyLogHtml()}</div><aside class="notes">${gyPlanHtml(g, today)}${gyVolHtml(today)}${gyPlsHtml(g)}<section><label class="ck"><input type="checkbox" data-ch="gyTm"${g.set.tm ? " checked" : ""}>Cronometru de pauză după fiecare set</label><details data-k="gysafe"><summary>Siguranță</summary><ul class="gysf">${GY_SAFE.map((t) => `<li>${t}</li>`).join("")}</ul></details></section></aside></div>`;
 }
-function gyDayRow(d, own) {
-  const last = gyLastUsed(d.id);
-  return (
-    '<div class="gy-row gy-day"><button type="button" class="gy-open" data-act="day" data-id="' +
-    d.id +
-    '"><b>' +
-    esc(d.n) +
-    '</b><span class="st">' +
-    d.it.length +
-    " exerciții" +
-    (last ? " · ultima dată: " + gyWhen(last) : "") +
-    "</span></button>" +
-    gyBtn("start", "Începe", ' data-id="' + d.id + '"', "gy-pri gy-sm") +
-    "</div>"
-  );
+// Cifrele săptămânii. Fără niciun antrenament și fără plan nu e nimic de numărat.
+function gyKpis(g, today) {
+  const ses = gySesSorted(),
+    last = ses[ses.length - 1];
+  if (!last && !g.sch.length) return "";
+  const of = (w) => ses.filter((s) => s.d >= w[0] && s.d <= w[6]),
+    wk = gyWeek(today),
+    plan = wk.map((d) => gyOn(d).length),
+    all = plan.reduce((n, x) => n + x, 0),
+    sets = [...Array(8)].map((_, i) => {
+      const w = gyWeek(nshift(today, 7 * (i - 7))),
+        v = of(w).reduce((n, s) => n + gyCount(s), 0);
+      return { v, on: i == 7, tip: `${kShort(w[0])} – ${kShort(w[6])}: ${plural(v, "set", "seturi")}` };
+    }),
+    rec = gyRecord(ses, today);
+  return vzKpis([
+    {
+      l: "Antrenamente",
+      v: vzNum(of(wk).length, all ? " din " + all : ""),
+      s: "săptămâna asta",
+      viz: gyWeekHtml(wk, of(wk), today, plan),
+    },
+    {
+      l: "Seturi",
+      v: vzNum(sets[7].v),
+      s: `săptămâna asta, ${sets[6].v} în cea trecută`,
+      viz: ses.length ? vzBars(sets, { h: 30, a: "Seturi pe săptămână" }) : "",
+    },
+    last && {
+      l: "Ultimul antrenament",
+      v: vzNum(cap(gyWhen(last.d))),
+      s: `${esc(gyName(last))}, ${plural(gyCount(last), "set", "seturi")}${gyLong(last)}`,
+      at: `data-do="gySes" data-v="${last.id}"`,
+    },
+    rec && {
+      l: "Record recent",
+      v: vzNum(...rec.v),
+      s: `${esc(gyExName(rec.e))}, ${gyWhen(rec.d)}`,
+      at: `data-do="gyProg" data-v="${rec.e}"`,
+    },
+  ]);
 }
-function gyHistRow(s) {
-  const day = s.pl ? gyDay(s.pl) : null,
-    n = s.ex.reduce((a, r) => a + gyWork(r.st).length, 0),
-    pr = gyPRs(s).length;
-  return (
-    '<button type="button" class="gy-row gy-open" data-act="ses" data-id="' +
-    s.id +
-    '"><span><b>' +
-    (day ? esc(day.n) : "Antrenament liber") +
-    '</b><span class="st">' +
-    gyWhen(s.d) +
-    " · " +
-    n +
-    " seturi" +
-    (s.e != null && s.s != null ? " · " + gyDur(gyMin(s.e - s.s)) : "") +
-    "</span></span>" +
-    (pr ? '<i class="gy-pr">PR</i>' : "") +
-    "</button>"
-  );
+const gyLong = (s) => (s.e != null && s.s != null ? ", " + gyDur(s.e - s.s) : "");
+// Săptămâna, zi cu zi: plin = făcut, contur = pus în orar.
+function gyWeekHtml(wk, ses, today, on) {
+  const did = (d) => ses.some((s) => s.d == d),
+    names = (l) => andList(l.map((d) => D[kDow(d)].toLowerCase())),
+    done = wk.filter(did),
+    plan = wk.filter((d, i) => !did(d) && on[i]);
+  return `<span class="gywk" role="img" aria-label="${[done.length && "Făcute: " + names(done), plan.length && "În orar: " + names(plan)].filter(Boolean).join(". ") || "Nimic în săptămâna asta"}">${wk.map((d, i) => `<i class="${did(d) ? "ok" : plan.includes(d) ? "pl" : ""}${d == today ? " on" : ""}">${DS[i][0]}</i>`).join("")}</span>`;
 }
-// Volumul săptămânii: seturi de lucru pe grupă, cu banda neutră 10–20 (informativ, nu țintă).
-function gyVolHTML(d) {
-  const v = gyWeekVol(d),
-    ks = Object.keys(GY_GR).filter((k) => v[k]);
-  if (!ks.length) return "";
-  const W = 25;
-  return (
-    '<div class="gy-card"><b>Volum săptămâna asta</b><span class="st"> · seturi de lucru pe grupă; banda = 10–20 seturi (informativ)</span>' +
-    ks
-      .map(
-        (k) =>
-          '<div class="gy-vol"><span>' +
-          GY_GR[k][0] +
-          '</span><div class="gy-vbar" style="--b0:' +
-          (10 / W) * 100 +
-          "%;--b1:" +
-          (20 / W) * 100 +
-          '%"><i style="width:' +
-          Math.min(100, (v[k] / W) * 100) +
-          '%"></i></div><b>' +
-          v[k] +
-          "</b></div>",
-      )
-      .join("") +
-    "</div>"
-  );
+// Cel mai nou record din ultimele patru săptămâni: { e, d, v: [cifra, unitatea] }.
+function gyRecord(ses, today) {
+  const from = nshift(today, -28);
+  for (let i = ses.length - 1; i >= 0 && ses[i].d >= from; i--) {
+    const p = gyPRs(ses[i])[0];
+    if (!p) continue;
+    const x = gyEx(p.e) || {},
+      sets = (s) => gyWork(s.ex.filter((r) => r.e == p.e).flatMap((r) => r.st)),
+      old = ses.slice(0, i).flatMap(sets),
+      top = (l) => l.reduce((m, t) => (!m || t[0] > m[0] ? t : m), null),
+      st = sets(ses[i]),
+      // Setul care a făcut recordul: cel mai bun, cel mai greu sau cel cu mai multe repetări decât înainte la greutatea lui.
+      b =
+        p.t == "1RM"
+          ? gyBest(st, x)
+          : top(
+              p.t == "kg"
+                ? st.filter((t) => t[1] == p.v)
+                : st.filter((t) => {
+                    const was = old.filter((q) => q[1] == t[1]);
+                    return was.length && was.every((q) => q[0] < t[0]);
+                  }),
+            ) || gyBest(st, x),
+      [reps, kg] = b.reps == null ? b : [b.reps, b.kg];
+    return { e: p.e, d: ses[i].d, v: x.sec ? [reps, "s"] : x.bw && !kg ? [reps, "rep."] : gyBig(reps, kg, x) };
+  }
+  return null;
 }
-function gyProgList() {
+const gyBig = (reps, kg, x) => [reps + " × " + (x.bw ? "+" : "") + gyKg(kg), "kg"];
+// Ce urmează: antrenamentul din orar (azi, dacă nu i-a trecut ora, sau în cel mult o săptămână), altfel ziua care vine după ultima făcută.
+function gyNext(today) {
+  const ses = gySesSorted(),
+    last = ses[ses.length - 1],
+    turn = last && last.pl ? gyTurn(last.pl) : 0;
+  for (let i = last && last.d == today ? 1 : 0; i < 8; i++) {
+    const q = gyOn(nshift(today, i)).find((x) => i || x.e > gyHour());
+    if (q) return { n: i, d: nshift(today, i), s: q.s, dur: Math.round((q.e - q.s) * 60), id: q.pl || turn };
+  }
+  return { id: turn, last };
+}
+// Ziua de după `pl` în același program (A, B, apoi din nou A); programele tale se urmează unul pe altul.
+function gyTurn(pl) {
+  const l = [...GY_TPL.map((p) => p.days.map((d) => d.id)), GD().pl.map((p) => p.id)].find((q) => q.includes(pl));
+  return l ? l[(l.indexOf(pl) + 1) % l.length] : 0;
+}
+function gyNextHtml(today) {
+  const n = gyNext(today),
+    d = n.id && gyDay(n.id),
+    when = n.d ? `${cap(n.n < 2 ? azWhen(n.n) : D[kDow(n.d)])}, ${hm(n.s)}, ${n.dur} min` : "";
+  return `<section class="card gynx"><div class="gynt"><div class="g"><h2>${when || n.last ? "Următorul antrenament" : "Primul antrenament"}</h2><p class="gyb">${d ? esc(d.n) : when ? "La alegere" : "Alege o zi dintr-un program"}</p><p class="mut">${
+    when ||
+    (d
+      ? `Vine după ${esc(gyName(n.last))}, făcut ${gyWhen(n.last.d)}`
+      : "Aplicația ține minte greutățile și îți spune când să mai urci.")
+  }</p></div><div class="gyna">${btn("gyStart", d ? "Începe " + esc(d.n) : "Alege antrenamentul", `data-v="${d ? d.id : 0}"`, "pri")}${d ? btn("gyStart", "Alt antrenament") : ""}${btn("gyFree", "Antrenament liber")}</div></div>${d && d.it.length ? `<ul class="gyex">${d.it.map(gyAim).join("")}</ul>` : ""}</section>`;
+}
+// Un exercițiu din antrenamentul care urmează, cu greutatea propusă și motivul ei.
+function gyAim(r) {
+  const x = gyEx(r.e) || {},
+    sug = x.sec ? null : gySuggest(r.e, r.r[0], r.r[1], r.n, 0);
+  return `<li class="li"><span class="g">${esc(gyExName(r.e))}<small>${r.n} × ${gyReps(r.r, x)}${sug ? ", " + sug.why : ""}</small></span>${
+    sug
+      ? `<b class="r d">${x.bw && !sug.kg ? plural(Math.max(...sug.reps), "repetare", "repetări") : gyLoad(sug.kg, x)}</b>`
+      : ""
+  }</li>`;
+}
+// Progresul la fiecare exercițiu: cel mai bun set și linia ultimelor antrenamente. Apăsat, deschide graficul mare.
+function gyProgHtml() {
   const seen = new Map();
   gySesSorted().forEach((s) => s.ex.forEach((r) => gyWork(r.st).length && seen.set(r.e, s.d)));
-  if (!seen.size)
-    return '<div class="gy-card gy-empty"><p class="st">Progresul apare după primul antrenament.</p></div>';
-  return (
-    '<div class="gy-card">' +
-    [...seen.entries()]
-      .sort((a, b) => (a[1] < b[1] ? 1 : -1))
-      .map(([e]) => {
-        const x = gyEx(e),
-          h = gyHist(e),
-          b = h.reduce((m, y) => (!m || y.best.v > m.v ? y.best : m), null);
-        return (
-          '<button type="button" class="gy-row gy-open" data-act="prog" data-id="' +
-          e +
-          '"><span>' +
-          esc(gyExName(e)) +
-          '</span><span class="st">' +
-          (b ? (b.e1 ? "1RM est. " + gyKg(Math.round(b.e1 * 2) / 2) + " kg" : gySet([b.reps, b.kg], x)) : "") +
-          "</span></button>"
-        );
-      })
-      .join("") +
-    "</div>"
-  );
+  if (!seen.size) return "";
+  const all = [...seen].sort((a, b) => b[1].localeCompare(a[1])),
+    show = gyUI.more ? all : all.slice(0, 6);
+  return `<section class="card"><h2>Progres</h2><ul class="gypr">${show
+    .map(([e, d]) => {
+      const x = gyEx(e) || {},
+        b = gyTop(e),
+        pts = gyChartData(e).pts.slice(-12);
+      return `<li data-k="gx${e}"><button type="button" data-do="gyProg" data-v="${e}"><span class="n">${esc(gyExName(e))}</span><span class="v"><b class="d">${b ? gySet([b.reps, b.kg], x) : ""}</b><small>${gyWhen(d)}</small></span><span class="sp" aria-hidden="true">${pts.length > 1 ? vzLine(pts, { h: 34, zero: false, area: false }) : ""}</span></button></li>`;
+    })
+    .join(
+      "",
+    )}</ul>${all.length > 6 ? btn("gyProgAll", gyUI.more ? "Arată mai puține" : `Toate exercițiile (${all.length})`, "", "lk") : ""}</section>`;
 }
-// ---- antrenamentul în curs ----
-// Valorile propuse pentru setul `i` (de lucru) al unui exercițiu: ce ai modificat tu, altfel data trecută,
-// altfel ultimul set de azi, altfel minimul intervalului.
+// Cel mai bun set din tot istoricul unui exercițiu.
+const gyTop = (e) => gyHist(e).reduce((m, y) => (!m || y.best.v > m.v ? y.best : m), null);
+function gyLogHtml() {
+  const all = gySesSorted().reverse();
+  return `<section class="card"><h2>Antrenamente</h2>${
+    all.length
+      ? `<ul>${all
+          .slice(0, gyUI.log)
+          .map((s) => {
+            const pr = gyPRs(s).length;
+            return `<li data-k="gs${s.id}"><button type="button" class="li" data-do="gySes" data-v="${s.id}"><span class="g"><b>${esc(gyName(s))}</b><small>${cap(gyWhen(s.d))}, ${plural(gyCount(s), "set", "seturi")}${gyLong(s)}</small></span>${pr ? `<span class="r good">${plural(pr, "record", "recorduri")}</span>` : ""}</button></li>`;
+          })
+          .join("")}</ul>${all.length > gyUI.log ? btn("gyLogMore", `Arată mai multe (${all.length})`, "", "lk") : ""}`
+      : `<p class="empty">Niciun antrenament încă. După primul vezi aici seturile, durata și recordurile.</p>`
+  }</section>`;
+}
+// Zilele de sală puse în orar.
+function gyPlanHtml(g, today) {
+  const wk = gyWeek(today),
+    did = (dow) => gySesSorted().some((s) => s.d == wk[dow]);
+  return `<section><h2>Planul săptămânii</h2>${
+    g.sch.length
+      ? `<ul>${g.sch
+          .slice()
+          .sort((a, b) => a.dow - b.dow || a.s - b.s)
+          .map((x) => {
+            const d = x.pl && gyDay(x.pl);
+            return `<li class="li" data-k="gp${x.id}"><i class="gyd${did(x.dow) ? " ok" : ""}">${did(x.dow) ? ic("ok") + '<span class="sr">Făcut săptămâna asta: </span>' : ""}</i><span class="g"><b>${D[x.dow]}, ${hm(x.s)}</b><small>${d ? esc(d.n) + ", " : ""}${x.dur} min</small></span>${icBtn("gyUnplan", "del", "Scoate din orar", `data-v="${x.id}"`)}</li>`;
+          })
+          .join("")}</ul>`
+      : `<p class="mut">Pune zilele de sală în orar și le vezi lângă cursuri și ture.</p>`
+  }<details data-k="gyplan"><summary>Adaugă o zi</summary><form data-form="gyPlan" class="stack"><div class="fr"><label class="fl">Ziua<select name="w">${D.map((d, i) => opt(i, d, 0)).join("")}</select></label><label class="fl">Ora<input type="time" name="t" value="18:00"></label></div><div class="fr"><label class="fl">Minute<input type="number" name="m" inputmode="numeric" min="15" max="240" step="5" value="75"></label><label class="fl">Antrenamentul<select name="p">${opt(0, "oricare", 0)}${gyDays()
+    .map((d) => opt(d.id, esc(d.n), 0))
+    .join(
+      "",
+    )}</select></label></div>${moErr("gyplanerr")}<button type="submit" class="btn pri">Pune în orar</button></form></details></section>`;
+}
+// Seturile pe grupe musculare; zona din spatele barelor = 10–20, cât se recomandă de obicei. La început de săptămână,
+// când încă n-ai lucrat, arată săptămâna trecută.
+function gyVolHtml(today) {
+  const has = (v) => Object.keys(GY_GR).filter((k) => v[k]),
+    now = gyWeekVol(today),
+    v = has(now).length ? now : gyWeekVol(nshift(today, -7)),
+    ks = has(v),
+    W = Math.max(25, ...ks.map((k) => v[k]));
+  if (!ks.length) return "";
+  return `<section><div class="sh"><h2>Seturi pe grupe</h2><span class="st">săptămâna ${v === now ? "asta" : "trecută"}</span></div><ul class="gyv" style="--a:${(10 / W) * 100}%;--b:${(20 / W) * 100}%">${ks
+    .map(
+      (k) =>
+        `<li><span>${GY_GR[k][0]}</span><span class="tr">${vzMeter(v[k] / W, { a: plural(v[k], "set", "seturi") })}</span><b class="d">${v[k]}</b></li>`,
+    )
+    .join(
+      "",
+    )}</ul><p class="st">Zona din spatele barelor arată 10–20 de seturi, cât se recomandă de obicei pe grupă.</p></section>`;
+}
+function gyPlsHtml(g) {
+  return `<section class="gyps"><h2>Programe</h2>${
+    g.pl.length
+      ? `<h3>Ale tale</h3><ul>${g.pl.map((p) => gyDayRow({ id: p.id, n: p.name, it: p.it })).join("")}</ul>`
+      : ""
+  }${GY_TPL.map(
+    (p) =>
+      `<details data-k="gt${p.id}"><summary><span>${p.n}<small>${cap(p.lvl)}</small></span></summary><ul>${p.days.map(gyDayRow).join("")}</ul></details>`,
+  ).join("")}<p>${btn("gyNewPl", ic("plus") + "Program nou")}</p></section>`;
+}
+function gyDayRow(d) {
+  const last = gyLastUsed(d.id);
+  return `<li class="li" data-k="gd${d.id}"><button type="button" class="g" data-do="gyDay" data-v="${d.id}"><b>${esc(d.n)}</b><small>${plural(d.it.length, "exercițiu", "exerciții")}${last ? ", făcut " + gyWhen(last) : ""}</small></button>${btn("gyStart", "Începe", `data-v="${d.id}" aria-label="Începe ${esc(d.n)}"`)}</li>`;
+}
+
+// ===== Antrenamentul în curs =====
+// Pe ecran e un singur exercițiu mare, cu setul de acum; celelalte stau în listă. Cadranele și butoanele rămân pe loc de la
+// un set la altul, ca să le nimerești fără să te uiți.
+// Starea antrenamentului: o citește din marcaj la prima desenare, apoi o ține la zi acolo.
+function gyKeep(id) {
+  const m = gyLiveGet();
+  if (!m) return;
+  if (gyUI.id != id) Object.assign(gyUI, GY_UI(), m.ui, { id });
+  const ui = {};
+  for (const k in GY_UI()) ui[k] = gyUI[k];
+  if (!eq(ui, m.ui)) gyLiveSet(Object.assign(m, { ui }));
+}
+// Valorile propuse pentru setul de lucru `i`: ce ai scris tu; altfel data trecută; dacă azi lucrezi cu altă greutate
+// decât atunci (sau e prima dată), ultimul set de azi; altfel minimul din program. i = "w": setul de încălzire, care
+// pornește de la jumătate din greutatea de lucru.
 function gyPre(s, row, i) {
-  const k = row.e + ":" + i;
+  const k = row.e + ":" + i,
+    today = gyWork(gyDone(s, row));
   if (gyUI.draft[k]) return gyUI.draft[k];
-  const last = gyLast(row.e, s.id),
-    r = s.ex.find((y) => y.e == row.e),
-    today = r ? gyWork(r.st) : [];
-  if (last && last.st.length) {
-    const t = last.st[Math.min(i, last.st.length - 1)];
-    return [t[0], t[1]];
+  if (i == "w") {
+    const x = gyEx(row.e) || { inc: 2.5 },
+      v = gyPre(s, row, today.length);
+    return [v[0], x.bw || x.sec ? 0 : Math.round(v[1] / 2 / x.inc) * x.inc];
   }
-  if (today.length) return [today[today.length - 1][0], today[today.length - 1][1]];
-  return [row.r[0], row.kg || 0];
+  const last = gyLast(row.e, s.id),
+    was = (n) => last.st[Math.min(n, last.st.length - 1)],
+    t = today[today.length - 1];
+  if (last && (!t || t[1] == was(today.length - 1)[1])) return [was(i)[0], was(i)[1]];
+  return t ? [t[0], t[1]] : [row.r[0], row.kg || 0];
 }
-function gyLiveHTML(s) {
+const gyDone = (s, row) => {
+    const r = s.ex.find((y) => y.e == row.e);
+    return r ? r.st : [];
+  },
+  gyPend = (s, row) => Math.max(0, row.n + (gyUI.extra[row.e] || 0) - gyWork(gyDone(s, row)).length),
+  // Exercițiul deschis: cel ales de tine, altfel primul la care mai ai seturi.
+  gyCur = (s, rows) =>
+    rows.find((r) => r.e == gyUI.cur) || rows.find((r) => gyPend(s, r)) || rows[rows.length - 1] || null,
+  // Următorul exercițiu cu seturi rămase: după cel deschis, apoi de la început.
+  gyThen = (s, rows, cur) => {
+    const i = rows.indexOf(cur);
+    return [...rows.slice(i + 1), ...rows.slice(0, i)].find((r) => gyPend(s, r)) || null;
+  };
+function gyLivePage(s) {
   const m = gyLiveGet() || {},
-    day = s.pl ? gyDay(s.pl) : null,
-    rows = gyLiveRows(s);
-  let h =
-    '<div class="gy-live-h"><div><b>' +
-    (day ? esc(day.n) : "Antrenament liber") +
-    '</b><span class="st" id="gyclk" data-t0="' +
-    (m.t0 || Date.now()) +
-    '">0:00</span></div>' +
-    gyBtn("finish", "Termină", "", "gy-pri") +
-    "</div>";
-  rows.forEach((row) => {
-    const x = gyEx(row.e) || { name: "Exercițiu șters", inc: 2.5 },
-      r = s.ex.find((y) => y.e == row.e),
-      st = r ? r.st : [],
-      work = gyWork(st).length,
-      last = gyLast(row.e, s.id),
-      sug = gySuggest(row.e, row.r[0], row.r[1], row.n, s.id),
-      pend = Math.max(0, row.n + (gyUI.extra[row.e] || 0) - work);
-    h +=
-      '<section class="gy-card gy-ex" aria-label="' +
-      esc(x.name) +
-      '"><div class="gy-exh"><b>' +
-      esc(x.name) +
-      '</b><span class="st">' +
-      row.n +
-      " × " +
-      row.r[0] +
-      "–" +
-      row.r[1] +
-      (x.sec ? " s" : "") +
-      "</span></div>" +
-      '<div class="st">' +
-      (last ? "Data trecută: " + gyLastStr(last.st, x) : "Prima dată: alege o greutate ușoară, cu tehnică bună.") +
-      "</div>" +
-      (sug && !x.sec
-        ? '<button type="button" class="gy-chip" data-act="sug" data-id="' +
-          row.e +
-          '" title="' +
-          sug.why +
-          '">Sugestie: ' +
-          (x.bw && !sug.kg ? sug.reps.join(", ") + " rep." : gyKg(sug.kg) + " kg") +
-          "</button>"
-        : "");
-    let wi = 0;
-    st.forEach((t, j) => {
-      const w = !!t[2];
-      h +=
-        '<div class="gy-set done' +
-        (w ? " warm" : "") +
-        '"><span class="gy-i">' +
-        (w ? "Î" : ++wi) +
-        '</span><button type="button" class="gy-val" data-act="eset" data-id="' +
-        row.e +
-        '" data-i="' +
-        j +
-        '">' +
-        gySet(t, x) +
-        (w ? " <small>încălzire</small>" : "") +
-        '</button><span class="gy-ok" aria-label="Logat">✓</span></div>';
-    });
-    for (let p = 0; p < pend; p++) {
-      const i = work + p,
-        v = gyPre(s, row, i);
-      h +=
-        '<div class="gy-set"><span class="gy-i">' +
-        (i + 1) +
-        "</span>" +
-        gyStep(row.e, i, "r", v[0], x.sec ? "s" : "rep.") +
-        gyStep(row.e, i, "k", v[1], x.bw ? "+kg" : "kg") +
-        '<button type="button" class="gy-do" data-act="log" data-id="' +
-        row.e +
-        '" data-i="' +
-        i +
-        '" aria-label="Loghează setul ' +
-        (i + 1) +
-        ": " +
-        gySet(v, x) +
-        '">✓</button></div>';
-    }
-    h +=
-      '<div class="gy-acts gy-exa">' +
-      (st.length ? gyBtn("again", "Repetă ultimul set", ' data-id="' + row.e + '"') : "") +
-      gyBtn("more", "+ Serie", ' data-id="' + row.e + '"') +
-      "</div></section>";
-  });
-  h += '<button type="button" class="gy-dash" data-act="pick">+ Adaugă exercițiu</button>';
-  return h;
+    rows = gyLiveRows(s),
+    cur = gyCur(s, rows),
+    q = rows.map((row) => ({ d: gyWork(gyDone(s, row)).length, p: gyPend(s, row) })),
+    left = q.reduce((n, x) => n + x.p, 0),
+    done = q.reduce((n, x) => n + x.d, 0);
+  return `<header class="ph gylh"><div class="tt"><h1>${esc(gyName(s))}</h1><p class="sub"><span class="d" id="gyclk" data-t0="${m.t0 || Date.now()}">0:00</span>, ${left ? "mai ai " + plural(left, "set", "seturi") : rows.length ? "toate seturile sunt făcute" : "adaugă primul exercițiu"}</p></div><div class="tools">${btn("gyFinish", "Termină antrenamentul", "", rows.length && !left ? "pri" : "")}</div>${rows.length ? `<div class="gypb" role="img" aria-label="${done} din ${plural(done + left, "set", "seturi")}">${q.map((x, i) => `<i${rows[i] === cur ? ' class="on"' : ""} style="--n:${x.d + x.p};--p:${vzR((x.d / (x.d + x.p || 1)) * 100)}%"></i>`).join("")}</div>` : ""}</header><div class="cols gylive"><div class="lane">${cur ? gyExHtml(s, cur, rows) : `<section class="card"><p class="empty">Alege primul exercițiu. Seturile se salvează pe rând, imediat ce le bifezi.</p>${btn("gyPick", ic("plus") + "Adaugă un exercițiu", "", "pri")}</section>`}</div><aside class="notes">${gyRestHtml(s, rows, cur)}${rows.length ? gyLineup(s, rows, cur) : ""}</aside></div>`;
 }
-const gyLastStr = (st, x) => {
-  const kg = st.map((t) => t[1]);
-  return kg.every((k) => k == kg[0]) && !x.sec
-    ? (x.bw ? (kg[0] ? "corp +" + gyKg(kg[0]) + " kg" : "corp") : gyKg(kg[0]) + " kg") +
-        " × " +
-        st.map((t) => t[0]).join(", ")
-    : st.map((t) => gySet(t, x)).join(", ");
-};
-function gyStep(e, i, f, v, unit) {
-  const lab = f == "r" ? "repetări" : "kilograme";
-  return (
-    '<div class="gy-step" role="group" aria-label="' +
-    lab +
-    '">' +
-    gyBtn(
-      "dec",
-      "−",
-      ' data-id="' + e + '" data-i="' + i + '" data-n="' + f + '" aria-label="Mai puține ' + lab + '"',
-    ) +
-    "<b>" +
-    (f == "k" ? gyKg(v) : v) +
-    "<small>" +
-    unit +
-    "</small></b>" +
-    gyBtn("inc", "+", ' data-id="' + e + '" data-i="' + i + '" data-n="' + f + '" aria-label="Mai multe ' + lab + '"') +
-    "</div>"
+function gyExHtml(s, row, rows) {
+  const x = gyEx(row.e) || { name: "Exercițiu șters", inc: 2.5 },
+    st = gyDone(s, row),
+    work = gyWork(st).length,
+    pend = gyPend(s, row),
+    last = gyLast(row.e, s.id),
+    box = (t, at, cls, pre) => {
+      const [a, b] = gyTwo(t, x);
+      return `<li class="${cls}" ${at}>${pre[0]}<b>${a}</b><small>${b}${t[2] ? " încălzire" : ""}</small>${pre[1]}</li>`;
+    };
+  let wi = 0;
+  const done = st.map((t, j) =>
+      box(t, `data-k="d${j}"`, "ok" + (t[2] ? " wu" : ""), [
+        `<button type="button" data-do="gyEset" data-v="${row.e}" data-i="${j}" aria-label="${t[2] ? "Încălzire" : "Setul " + ++wi}: ${gySet(t, x)}, corectează">`,
+        ic("ok") + "</button>",
+      ]),
+    ),
+    // „w” = setul de încălzire, pus înaintea celor de lucru cât timp e ales.
+    todo = [...(gyUI.warm && pend ? ["w"] : []), ...[...Array(pend)].map((_, p) => work + p)].map((i, j) =>
+      box(gyPre(s, row, i).concat(i == "w" ? 1 : []), `data-k="p${i}"`, j ? "" : "gyc", [
+        `<span class="sr">${j ? "Urmează" : "Acum"}: </span>`,
+        "",
+      ]),
+    );
+  return `<section class="card gyx" data-k="ge${row.e}" style="--tn:var(--pen)"><p class="gyk"><span>Exercițiul ${rows.indexOf(row) + 1} din ${rows.length}</span><b class="d">${row.n} × ${gyReps(row.r, x)}</b></p><h2 id="gycur" tabindex="-1">${esc(x.name)}</h2>${gyHint(s, row, x, last, work, pend)}<ol class="gysets">${done.concat(todo).join("")}</ol>${pend ? gyNow(s, row, x, work, work + pend) : gyDoneBox(s, row, rows, work)}<p class="rowb">${st.length ? btn("gyAgain", "Repetă ultimul set", `data-v="${row.e}"`) : ""}${btn("gyMore", "Încă o serie", `data-v="${row.e}"`)}</p></section>`;
+}
+// Data trecută și propunerea de azi, cu motivul ei.
+function gyHint(s, row, x, last, work, pend) {
+  const sug = x.sec ? null : gySuggest(row.e, row.r[0], row.r[1], row.n, s.id),
+    on =
+      sug &&
+      [...Array(pend)].every((_, p) => {
+        const v = gyPre(s, row, work + p);
+        return v[1] == sug.kg && v[0] == (sug.reps[work + p] || sug.reps[0]);
+      });
+  if (!last) return `<p class="gyh1">Prima dată: alege o greutate ușoară și ai grijă la tehnică.</p>`;
+  return `<div class="gyh"><p><span>Data trecută</span>${gySets(last.st, x)}</p>${
+    sug
+      ? `<p><span>Propunere</span><b>${gySets(
+          sug.reps.map((r) => [r, sug.kg]),
+          x,
+        )}</b><small>${gyWhy(sug.why)}</small></p>${pend && !on ? btn("gySug", "Pune", `data-v="${row.e}" aria-label="Pune propunerea în seturile rămase"`) : ""}`
+      : ""
+  }</div>`;
+}
+const gyWhy = (w) =>
+  w[0] == "+"
+    ? `Ai atins maximul la toate seturile: ${w}.`
+    : w[0] == "−"
+      ? "Sub minim de două ori la rând: −10%, apoi urci din nou."
+      : cap(w) + ".";
+// Setul de acum: repetările și greutatea, mari, și un singur buton lat.
+function gyNow(s, row, x, i, n) {
+  const w = gyUI.warm,
+    k = w ? "w" : i,
+    v = gyPre(s, row, k),
+    at = `data-v="${row.e}" data-i="${k}"`;
+  return `<div class="gynow" role="group" aria-label="${w ? "Set de încălzire" : `Setul ${i + 1} din ${n}`}"><div class="gynh"><h3>${w ? "Set de încălzire" : `Setul ${i + 1} din ${n}`}</h3><button type="button" class="chip" data-do="gyWarmUp" aria-pressed="${!!w}">Încălzire</button></div><div class="gynv">${gyStep(at, "r", v[0], x.sec ? "secunde" : "repetări", x.sec ? "s" : "rep.")}${gyStep(at, "k", v[1], "kilograme", x.bw || x.sec ? "+ kg" : "kg")}</div>${btn("gyLog", ic("ok") + (w ? "Gata încălzirea" : `Gata setul ${i + 1}`), `${at} aria-label="Gata ${w ? "încălzirea" : "setul " + (i + 1)}: ${gySet(v, x)}"`, "pri gygo")}</div>`;
+}
+// Exercițiul e gata: același loc pe ecran, cu pasul următor.
+function gyDoneBox(s, row, rows, work) {
+  const then = gyThen(s, rows, row);
+  return `<div class="gynow end"><h3>${plural(work, "set făcut", "seturi făcute")}</h3>${then ? btn("gyGo", "Următorul: " + esc(gyExName(then.e)), `data-v="${then.e}"`, "pri gygo") : btn("gyFinish", "Termină antrenamentul", "", "pri gygo")}</div>`;
+}
+// Toate exercițiile, cu cât ai făcut din fiecare.
+function gyLineup(s, rows, cur) {
+  return `<section class="gyln"><h2>Exerciții</h2><ul>${rows
+    .map((row) => {
+      const x = gyEx(row.e) || {},
+        d = gyWork(gyDone(s, row)).length,
+        n = d + gyPend(s, row);
+      return `<li data-k="gl${row.e}"><button type="button" class="li" data-do="gyGo" data-v="${row.e}"${row === cur ? ' aria-current="true"' : ""}><span aria-hidden="true">${vzRing(n ? d / n : 0, { v: d && d >= n ? ic("ok") : "" })}</span><span class="g"><b>${esc(gyExName(row.e))}</b><small>${row.n} × ${gyReps(row.r, x)}</small></span><span class="r mut">${d} din ${n}</span></button></li>`;
+    })
+    .join("")}</ul>${btn("gyPick", ic("plus") + "Adaugă un exercițiu", "", "wide")}</section>`;
+}
+// Pauza dintre seturi: inelul se golește. La sfârșit rămâne plin până notezi setul următor, ca să-l vezi și de la distanță.
+function gyRestHtml(s, rows, cur) {
+  const r = gyUI.rest,
+    left = r ? Math.max(0, (r.end - Date.now()) / 1000) : 0,
+    then = cur && gyPend(s, cur) ? null : cur && gyThen(s, rows, cur),
+    next = then ? esc(gyExName(then.e)) : cur && gyPend(s, cur) ? "setul " + (gyWork(gyDone(s, cur)).length + 1) : "";
+  return `<section class="gyrest${r && r.over ? " over" : ""}" role="timer"${r ? "" : " hidden"}><div class="gyrr" aria-hidden="true">${vzRing(r ? (r.over ? 1 : left / r.len) : 0)}</div><b class="vn" id="gyrest">${gyClk(Math.ceil(left))}</b><p aria-live="polite"><b>${r && r.over ? "Pauza e gata" : "Pauză"}</b>${next ? `<small>${r && r.over ? "urmează" : "apoi"} ${next}</small>` : ""}</p><div class="gyrb">${btn("gyRest", "+30 s", 'data-v="30" aria-label="Încă 30 de secunde de pauză"')}${r && r.over ? btn("gyRest", "Închide", 'data-v="0" aria-label="Închide cronometrul"') : btn("gyRest", "Sari", 'data-v="0" aria-label="Sari peste pauză"')}</div></section>`;
+}
+const gyStep = (at, f, v, name, unit) =>
+  stepper(
+    "gyInc",
+    "gyVal",
+    `${at} data-f="${f}"`,
+    f == "k" ? gyKg(v) : v,
+    cap(name),
+    unit,
+    f == "r" ? "numeric" : "decimal",
   );
-}
-// ---- cronometrele ----
-function gyRestHTML() {
-  if (!gyUI.rest || !gyLive()) return "";
-  return (
-    '<div class="gy-rest" role="timer" aria-live="off"><span>Pauză <b id="gyrest">' +
-    gyClk(Math.max(0, (gyUI.rest.end - Date.now()) / 1000)) +
-    "</b></span>" +
-    gyBtn("rest+", "+30 s") +
-    gyBtn("rest0", "Sari") +
-    "</div>"
-  );
-}
+
+// ===== Cronometrele: se mișcă fără să redesenăm pagina =====
+const GY_OVER = 90;
 let gyTimer = 0;
 function gyTick() {
   clearInterval(gyTimer);
-  if (!gyLive()) return;
+  if (!gyLiveGet()) return;
   const step = () => {
-    if (typeof mtab != "undefined" && mtab != "g") return;
-    const c = $("gyclk");
-    if (c) c.textContent = gyClk((Date.now() - +c.dataset.t0) / 1000);
-    if (gyUI.rest) {
-      const left = (gyUI.rest.end - Date.now()) / 1000,
-        r = $("gyrest");
-      if (left <= 0) {
-        gyUI.rest = null;
-        try {
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-        } catch (e) {}
-        const bar = document.querySelector(".gy-rest");
-        if (bar) bar.remove();
-      } else if (r) r.textContent = gyClk(left);
+    const c = $("gyclk"),
+      r = gyUI.rest;
+    if (mtab != "g" || !c) return;
+    c.textContent = gyClk((Date.now() - +c.dataset.t0) / 1000);
+    if (!r) return;
+    const left = (r.end - Date.now()) / 1000;
+    if (left > 0) {
+      const v = document.querySelector("#gy .gyrr .vr-v");
+      $("gyrest").textContent = gyClk(Math.ceil(left));
+      if (v) v.setAttribute("stroke-dasharray", `${vzR((left / r.len) * 100)} 200`);
+      return;
     }
+    if (r.over && left > -GY_OVER) return;
+    // Pauza abia s-a terminat; dacă a trecut mult de atunci (aplicația a fost închisă), nu mai e nimic de anunțat.
+    gyUI.rest = left > -GY_OVER ? Object.assign(r, { over: 1 }) : null;
+    // Browserul permite vibrația doar după ce ai atins pagina.
+    if (gyUI.rest && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive)
+      navigator.vibrate([200, 100, 200]);
+    gyRender();
   };
   step();
   gyTimer = setInterval(step, 1000);
 }
-// ---- graficul de progres (SVG inline) ----
-function gyChart(e) {
-  const x = gyEx(e) || {},
-    { m, pts } = gyChartData(e, nshift(mtoday(), -7 * gyUI.range));
-  if (pts.length < 2) return '<p class="st">Graficul apare după cel puțin 2 antrenamente în perioada aleasă.</p>';
-  const lo = Math.min(...pts.map((p) => p.v)),
-    hi = Math.max(...pts.map((p) => p.v)),
-    span = hi - lo || 1,
-    X = (i) => 34 + (i * 276) / (pts.length - 1),
-    Y = (v) => 104 - ((v - lo) / span) * 88,
-    unit = m == "rep" ? (x.sec ? " s" : " rep.") : " kg",
-    what =
-      m == "rep"
-        ? x.sec
-          ? "Cele mai multe secunde"
-          : "Cele mai multe repetări"
-        : m == "kg"
-          ? "Greutatea maximă"
-          : "1RM estimat";
-  return (
-    '<p class="st gy-cm">Grafic: ' +
-    what.toLowerCase() +
-    " pe antrenament" +
-    (m == "kg" ? " (ai seturi de peste 10 repetări, unde 1RM estimat nu e precis)" : "") +
-    '</p><svg class="gy-chart" viewBox="0 0 320 120" role="img"><title>' +
-    what +
-    " pe sesiune: de la " +
-    gyKg(Math.round(lo)) +
-    " la " +
-    gyKg(Math.round(hi)) +
-    unit +
-    "</title>" +
-    [16, 60, 104].map((y) => '<line x1="34" x2="310" y1="' + y + '" y2="' + y + '" />').join("") +
-    '<text x="0" y="20">' +
-    gyKg(Math.round(hi)) +
-    '</text><text x="0" y="108">' +
-    gyKg(Math.round(lo)) +
-    '</text><polyline points="' +
-    pts.map((p, i) => X(i).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ") +
-    '" />' +
-    pts.map((p, i) => '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="3" />').join("") +
-    "</svg>"
-  );
-}
-// ---- panoul de jos ----
-function gySheetHTML() {
-  const s = gyUI.sh;
-  if (!s) return "";
-  const g = GD();
-  let t = "",
-    b = "";
-  if (s.t == "pick") {
-    t = "Adaugă exercițiu";
-    b =
-      '<input id="gyq" type="search" placeholder="Caută exercițiu…" autocomplete="off" aria-label="Caută exercițiu" /><div id="gyql">' +
-      gyPickList("") +
-      '</div><details class="gy-new"><summary>+ Exercițiu nou</summary><label>Nume<input id="gynn" maxlength="40" /></label><label>Grupa<select id="gyng">' +
-      Object.keys(GY_GR)
-        .map((k) => '<option value="' + k + '">' + GY_GR[k][0] + "</option>")
-        .join("") +
-      '</select></label><label class="gy-tgl"><input type="checkbox" id="gynb" /> cu greutatea corpului</label>' +
-      gyBtn("newex", "Adaugă", "", "gy-pri") +
-      "</details>";
-  } else if (s.t == "eset") {
+// ===== Acțiuni =====
+// Un rând din antrenamentul în curs, după id-ul exercițiului.
+const gyRowOf = (live, e) => gyLiveRows(live).find((r) => r.e == e),
+  // Ține minte ce ai scris într-un rând încă nebifat (sau în panoul de corectare, i = -1).
+  gyDraft = (el) => {
     const live = gyLive(),
-      r = live && live.ex.find((y) => y.e == s.e),
-      v = r && r.st[s.i];
-    if (!v) return "";
-    const x = gyEx(s.e) || {};
-    t = esc(gyExName(s.e));
-    s.v = s.v || [v[0], v[1], v[2] ? 1 : 0];
-    b =
-      '<div class="gy-set gy-edit">' +
-      gyStep(s.e, -1, "r", s.v[0], x.sec ? "s" : "rep.") +
-      gyStep(s.e, -1, "k", s.v[1], x.bw ? "+kg" : "kg") +
-      '</div><label class="gy-tgl"><input type="checkbox" id="gywu"' +
-      (s.v[2] ? " checked" : "") +
-      " /> Încălzire (nu intră în statistici)</label>" +
-      '<div class="acts">' +
-      gyBtn("esave", "Salvează", "", "gy-pri") +
-      gyBtn("edel", "Șterge setul", "", "gy-dng") +
-      gyBtn("close", "Închide") +
-      "</div>";
-  } else if (s.t == "day") {
-    const d = gyDay(s.id);
-    if (!d) return "";
-    const own = g.pl.find((p) => p.id == s.id);
-    t = esc(d.n);
-    b =
-      '<div class="st">' +
-      esc(d.prog) +
-      " · pauză 2–3 min la exercițiile compuse, 60–90 s la izolare · 1–3 repetări în rezervă</div>" +
-      (own ? '<label>Nume<input id="gypn" maxlength="40" value="' + esc(own.name) + '" /></label>' : "") +
-      '<ul class="gy-list">' +
-      d.it
-        .map(
-          (r) =>
-            "<li><span>" +
-            esc(gyExName(r.e)) +
-            "</span><span>" +
-            (own
-              ? gyBtn("tn-", "−", ' data-id="' + r.id + '" aria-label="O serie mai puțin"', "gy-sm") +
-                " " +
-                r.n +
-                " × " +
-                r.r[0] +
-                "–" +
-                r.r[1] +
-                " " +
-                gyBtn("tn+", "+", ' data-id="' + r.id + '" aria-label="O serie în plus"', "gy-sm") +
-                gyBtn("tdel", "✕", ' data-id="' + r.id + '" aria-label="Scoate exercițiul"', "gy-x")
-              : r.n + " × " + r.r[0] + "–" + r.r[1] + ((gyEx(r.e) || {}).sec ? " s" : "")) +
-            "</span></li>",
-        )
-        .join("") +
-      "</ul>" +
-      '<div class="acts">' +
-      gyBtn("start", "Începe", ' data-id="' + d.id + '"', "gy-pri") +
-      (own
-        ? gyBtn("tadd", "+ Adaugă exercițiu", ' data-id="' + d.id + '"') +
-          gyBtn("tsave", "Salvează numele", ' data-id="' + d.id + '"') +
-          gyBtn("tplx", "Șterge programul", ' data-id="' + d.id + '"', "gy-dng")
-        : gyBtn("copy", "Copiază ca program propriu (editabil)", ' data-id="' + d.id + '"')) +
-      gyBtn("close", "Închide") +
-      "</div>";
-  } else if (s.t == "ses" || s.t == "sum") {
-    const se = g.ses.find((x) => x.id == s.id);
-    if (!se) return "";
-    const day = se.pl ? gyDay(se.pl) : null,
-      prs = gyPRs(se),
-      n = se.ex.reduce((a, r) => a + gyWork(r.st).length, 0);
-    t = s.t == "sum" ? "Bravo! Antrenament salvat" : day ? esc(day.n) : "Antrenament liber";
-    b =
-      '<div class="st">' +
-      gyDate(se.d, { weekday: "long", day: "numeric", month: "long" }) +
-      (se.s != null && se.e != null ? " · " + hm(se.s) + "–" + hm(se.e) + " · " + gyDur(gyMin(se.e - se.s)) : "") +
-      " · " +
-      n +
-      " seturi de lucru" +
-      (prs.length ? " · " + prs.length + " PR" : "") +
-      "</div>" +
-      '<ul class="gy-list">' +
-      se.ex
-        .map((r) => {
-          const x = gyEx(r.e) || {},
-            p = prs.find((q) => q.e == r.e);
-          return (
-            "<li><span>" +
-            esc(gyExName(r.e)) +
-            (p ? ' <i class="gy-pr" title="Record: ' + p.t + '">PR</i>' : "") +
-            '</span><span class="st">' +
-            r.st.map((q) => (q[2] ? "Î " : "") + gySet(q, x)).join(", ") +
-            "</span></li>"
-          );
-        })
-        .join("") +
-      '</ul><div class="acts">' +
-      (s.t == "ses" ? gyBtn("sdel", "Șterge antrenamentul", ' data-id="' + se.id + '"', "gy-dng") : "") +
-      gyBtn("close", s.t == "sum" ? "Gata" : "Închide", "", s.t == "sum" ? "gy-pri" : "") +
-      "</div>";
-  } else if (s.t == "prog") {
-    const x = gyEx(s.e) || {},
-      h = gyHist(s.e),
-      best = h.reduce((m, y) => (!m || y.best.v > m.v ? y.best : m), null);
-    t = esc(gyExName(s.e));
-    b =
-      (best
-        ? '<div class="gy-kpi"><div><span class="st">Cel mai bun set</span><b>' +
-          gySet([best.reps, best.kg], x) +
-          "</b></div>" +
-          (best.e1
-            ? '<div><span class="st">1RM estimat (Epley)</span><b>' +
-              gyKg(Math.round(best.e1 * 2) / 2) +
-              " kg</b></div>"
-            : "") +
-          "</div>"
-        : "") +
-      '<div class="gy-seg" role="group" aria-label="Perioada">' +
-      [8, 26, 52]
-        .map((w) =>
-          gyBtn(
-            "range",
-            w + " săpt.",
-            ' data-n="' + w + '" aria-pressed="' + (gyUI.range == w) + '"',
-            gyUI.range == w ? "on" : "",
-          ),
-        )
-        .join("") +
-      "</div>" +
-      gyChart(s.e) +
-      '<p class="st">1RM estimat = greutate × (1 + repetări/30), doar din seturi de 1–10 repetări. E o estimare, nu un test de maxim.</p>' +
-      '<ul class="gy-list">' +
-      h
-        .slice(-8)
-        .reverse()
-        .map((p) => "<li><span>" + gyWhen(p.d) + "</span><span>" + gySet([p.best.reps, p.best.kg], x) + "</span></li>")
-        .join("") +
-      '</ul><div class="acts">' +
-      gyBtn("close", "Închide") +
-      "</div>";
-  } else if (s.t == "safe") {
-    t = "Înainte de primul antrenament";
-    b =
-      '<ul class="gy-safe">' +
-      GY_SAFE.map((q) => "<li>" + q + "</li>").join("") +
-      '</ul><div class="acts">' +
-      gyBtn(
-        "safeok",
-        "Am înțeles, începe",
-        s.id ? ' data-id="' + s.id + '"' : s.free ? ' data-n="free"' : "",
-        "gy-pri",
-      ) +
-      gyBtn("close", "Închide") +
-      "</div>";
-  } else if (s.t == "start") {
-    t = "Alege antrenamentul";
-    b =
-      '<ul class="gy-list">' +
-      [...g.pl.map((p) => ({ id: p.id, n: p.name })), ...GY_TPL.flatMap((p) => p.days)]
-        .map((d) => "<li>" + gyBtn("start", esc(d.n), ' data-id="' + d.id + '"', "gy-open") + "</li>")
-        .join("") +
-      '</ul><div class="acts">' +
-      gyBtn("close", "Închide") +
-      "</div>";
+      { v: e, i } = el.dataset,
+      row = live && gyRowOf(live, e);
+    if (i == -1) return GS.v;
+    return row && (gyUI.draft[e + ":" + i] = gyPre(live, row, i).slice());
+  },
+  gyLim = (v, f, x) =>
+    f == "r"
+      ? Math.max(0, Math.min(x.sec ? 600 : 100, Math.round(v)))
+      : Math.max(0, Math.min(1000, Math.round(v * 4) / 4));
+// Butonul rămâne sub deget: o apăsare dublă nu notează două seturi.
+const gyTwice = (k) => {
+  const now = Date.now(),
+    was = gyUI.at[k] || 0;
+  if (now - was < 300) return true;
+  gyUI.at[k] = now;
+  return false;
+};
+const GY_SAFE_KEY = "orar-gy-safe";
+function gyBegin(pl) {
+  if (!gyLive()) {
+    gyStart(pl && gyDay(pl) ? pl : 0);
+    save();
   }
-  return (
-    '<div class="gy-sh" id="gysh"><div class="sc" role="dialog" aria-modal="true" aria-labelledby="gysht"><h3 id="gysht">' +
-    t +
-    "</h3>" +
-    b +
-    "</div></div>"
+  sheetClose();
+  if (mtab == "g") render();
+  else setTab("g");
+  window.scrollTo(0, 0);
+}
+// Prima dată arătăm regulile de siguranță; fără o zi aleasă, lista de antrenamente.
+function gyTry(id, free) {
+  let seen = null;
+  try {
+    seen = localStorage.getItem(GY_SAFE_KEY);
+  } catch (e) {}
+  if (gyLive()) return gyBegin(0);
+  if (!seen) return gyOpen({ t: "safe", id, free });
+  if (!id && !free) return gyOpen({ t: "start" });
+  gyBegin(id);
+}
+Object.assign(DO, {
+  gyStart: (el) => gyTry(+el.dataset.v || 0, false),
+  gyFree: () => gyTry(0, true),
+  gySafeOk: () => {
+    try {
+      localStorage.setItem(GY_SAFE_KEY, "1");
+    } catch (e) {}
+    gyTry(GS.id || 0, !!GS.free);
+  },
+  gyUnplan: (el) => act("Scos din orar", () => (GD().sch = GD().sch.filter((x) => x.id != el.dataset.v))),
+  gyNewPl: () => gyCopy(null),
+  gyProgAll: () => ((gyUI.more = !gyUI.more), render()),
+  gyLogMore: () => ((gyUI.log += 24), render()),
+  // Trece la alt exercițiu; ecranul urcă la el, ca numele și setul de acum să fie primele.
+  gyGo: (el) => {
+    gyUI.cur = +el.dataset.v;
+    gyUI.warm = 0;
+    render();
+    window.scrollTo(0, 0);
+    const h = $("gycur");
+    if (h) h.focus({ preventScroll: true });
+  },
+  gyMore: (el) => {
+    const e = +el.dataset.v;
+    gyUI.extra[e] = Math.min(10, (gyUI.extra[e] || 0) + 1);
+    render();
+  },
+  gyWarmUp: () => ((gyUI.warm = gyUI.warm ? 0 : 1), render()),
+  gyRest: (el) => {
+    const r = gyUI.rest,
+      now = Date.now();
+    if (+el.dataset.v && r) {
+      const end = Math.max(now, r.end) + 30000;
+      gyUI.rest = { end, len: Math.max(r.over ? 0 : r.len, (end - now) / 1000) };
+    } else gyUI.rest = null;
+    render();
+  },
+  gyInc: (el) => {
+    const v = gyDraft(el),
+      x = gyEx(+el.dataset.v) || { inc: 2.5 },
+      f = el.dataset.f;
+    if (!v) return;
+    const k = f == "r" ? 0 : 1;
+    v[k] = gyLim(v[k] + +el.dataset.n * (f == "r" ? (x.sec ? 5 : 1) : x.inc), f, x);
+    render();
+  },
+  gySug: (el) => {
+    const live = gyLive(),
+      e = +el.dataset.v,
+      row = live && gyRowOf(live, e),
+      sug = row && gySuggest(e, row.r[0], row.r[1], row.n, live.id);
+    if (!sug) return;
+    const work = gyWork(gyDone(live, row)).length;
+    for (let k = work; k < work + gyPend(live, row); k++)
+      gyUI.draft[e + ":" + k] = [sug.reps[k] || sug.reps[0], sug.kg];
+    render();
+  },
+  gyLog: (el) => {
+    const live = gyLive(),
+      row = live && gyRowOf(live, +el.dataset.v);
+    if (!row || gyTwice("log")) return;
+    gyLogDone(live, row, gyPre(live, row, el.dataset.i), gyUI.warm);
+  },
+  gyAgain: (el) => {
+    const live = gyLive(),
+      row = live && gyRowOf(live, +el.dataset.v),
+      st = row && gyDone(live, row),
+      v = st && (gyWork(st).slice(-1)[0] || st[st.length - 1]);
+    if (!v || gyTwice("again")) return;
+    if (!gyPend(live, row) && st.length < 15) gyUI.extra[row.e] = (gyUI.extra[row.e] || 0) + 1;
+    gyLogDone(live, row, v, v[2]);
+  },
+  gyFinish: () => {
+    const live = gyLive();
+    if (!live) return;
+    const m = gyLiveGet(),
+      s = gyFinish(live);
+    save();
+    render();
+    if (s) gyOpen({ t: "ses", id: s.id, fresh: m });
+    else toast("Antrenamentul era gol, nu l-am salvat");
+  },
+});
+// Notează un set. Cel de încălzire nu se numără: setul de lucru rămâne la rând, cu ce ai scris în el.
+function gyLogDone(live, row, v, warm) {
+  const i = gyWork(gyDone(live, row)).length;
+  if (!gyLog(live, row.e, v[0], v[1], warm)) return toast("Un exercițiu are cel mult 15 seturi");
+  if (!warm) delete gyUI.draft[row.e + ":" + i];
+  gyUI.cur = row.e;
+  gyUI.warm = 0;
+  if (GD().set.tm) gyUI.rest = { end: Date.now() + (row.rs || 90) * 1000, len: row.rs || 90 };
+  save();
+  render();
+}
+DOC.gyVal = (el) => {
+  const v = gyDraft(el),
+    f = el.dataset.f,
+    n = parseFloat(el.value.replace(",", "."));
+  if (v && isFinite(n)) v[f == "r" ? 0 : 1] = gyLim(n, f, gyEx(+el.dataset.v) || {});
+  render();
+};
+DOC.gyTm = (el) => {
+  if (!el.checked) gyUI.rest = null;
+  act("", () => (GD().set.tm = el.checked ? 1 : 0));
+};
+DOF.gyPlan = (f) => {
+  const e = f.elements,
+    s = tn(e.t.value),
+    dur = Math.round(+e.m.value),
+    pl = +e.p.value;
+  if (
+    moBad(
+      f,
+      s == null
+        ? "Alege ora."
+        : !(dur >= 15 && dur <= 240)
+          ? "Durata trebuie să fie între 15 și 240 de minute."
+          : GD().sch.length >= 21
+            ? "Poți pune în orar cel mult 21 de antrenamente pe săptămână."
+            : "",
+    )
+  )
+    return;
+  act("Pus în orar: " + D[+e.w.value].toLowerCase() + " la " + hm(s), () =>
+    GD().sch.push(Object.assign({ id: nid(), dow: +e.w.value, s, dur }, pl && gyDay(pl) ? { pl } : {})),
   );
-}
-// Lista din „Adaugă exercițiu”: Favorite, apoi toate pe grupe; cu text, doar potrivirile.
-function gyPickList(q) {
-  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""),
-    qq = norm(q.trim()),
-    all = GD()
-      .ex.filter((x) => !x.del)
-      .map((x) => gyEx(x.id))
-      .filter((x) => !qq || norm(x.name).includes(qq)),
-    item = (x) =>
-      '<button type="button" class="gy-row gy-open" data-act="addex" data-id="' +
-      x.id +
-      '"><span>' +
-      esc(x.name) +
-      '</span><span class="st">' +
-      (GY_GR[x.g] ? GY_GR[x.g][0] : "") +
-      "</span></button>";
-  if (!all.length) return '<p class="st">Niciun exercițiu găsit.</p>';
-  if (qq) return all.map(item).join("");
-  let h = "";
-  Object.keys(GY_GR).forEach((k) => {
-    const a = all.filter((x) => x.g == k);
-    if (a.length) h += '<div class="gy-sec">' + GY_GR[k][0] + "</div>" + a.map(item).join("");
-  });
-  const rest = all.filter((x) => !GY_GR[x.g]);
-  if (rest.length) h += '<div class="gy-sec">Altele</div>' + rest.map(item).join("");
-  return h;
-}
+};

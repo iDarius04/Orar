@@ -1,10 +1,21 @@
 {
   "name": "Orarul meu",
   "short_name": "Orar",
+  "lang": "ro",
+  "description": "Orarul facultății, turele, temele, examenele și banii, într-un singur loc.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f6f3",
-  "theme_color": "#2f5fd0",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#080e0a",
+  "theme_color": "#080e0a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Orar", "url": "./#orar" },
+    { "name": "Muncă", "url": "./#munca" },
+    { "name": "Bani", "url": "./#bani" },
+    { "name": "Facultate", "url": "./#facultate" }
+  ]
 }

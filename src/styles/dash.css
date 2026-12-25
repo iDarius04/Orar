@@ -1,0 +1,617 @@
+/* Tabloul Azi: grila de widgeturi, cadrul unui widget, modul de aranjare, galeria și panourile.
+   Conținutul fiecărui widget e în w-day.css, w-study.css, w-life.css. */
+.say {
+  margin: -6px 0 18px;
+  max-width: 100ch;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* Locul fiecărui widget (--x, --y, --w, --h) e calculat în dash/model.js (wgLay). */
+.dsh {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  gap: var(--gap);
+}
+.wg {
+  position: relative;
+  grid-area: var(--y) / var(--x) / span var(--h) / span var(--w);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: calc(var(--pc) - 4px) var(--pc) var(--pc);
+  overflow: hidden;
+  container: wg / size;
+  scroll-margin: 84px 0 calc(var(--navh) + 24px);
+}
+.wgh {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wgh h2 {
+  min-width: 0;
+  padding-top: 5px;
+  font-size: 14px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.wgh small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.wgi {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin-right: -6px;
+  border: 1px solid var(--rule-2);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: color-mix(in oklab, var(--tn) 75%, var(--ink));
+}
+.wgi svg.ic {
+  width: 16px;
+  height: 16px;
+}
+/* Conținutul ocupă restul cardului; o listă mai lungă se derulează în el. */
+.wgb {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 10px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.wge {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-block: auto;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.dshe {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 20px 52px;
+  text-align: center;
+}
+.dshe p {
+  max-width: 52ch;
+  color: var(--ink-2);
+}
+.dshe .rowb {
+  justify-content: center;
+  margin-top: 8px;
+}
+/* Abia adăugat sau căutat din galerie. */
+.wg.hot {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
+  animation: wg-hot 0.5s ease-out 2;
+}
+@keyframes wg-hot {
+  from {
+    outline-offset: 10px;
+    outline-color: transparent;
+  }
+}
+@media (max-width: 699px) {
+  /* Pe telefon, înălțimea vine din conținut: nimic nu se derulează în card. */
+  .dsh:not(.ed) {
+    grid-auto-rows: auto;
+  }
+  .dsh:not(.ed) > .wg {
+    container-type: inline-size;
+  }
+  .wg.half {
+    min-height: 168px;
+  }
+  .dsh:not(.ed) > .wg > .wgb {
+    flex-basis: auto;
+    overflow: visible;
+  }
+}
+
+/* ===== Aranjarea ===== */
+.bdn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.subs .bdn::after {
+  content: none;
+}
+.bdn svg.ic {
+  width: 16px;
+  height: 16px;
+}
+.bdb {
+  position: sticky;
+  z-index: 20;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: var(--gap);
+  padding: 10px 10px 10px var(--pc);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--sh-up);
+}
+.bdb p {
+  min-width: 0;
+  font-size: 14px;
+}
+.bdk {
+  color: var(--ink-2);
+}
+.bdb .rowb {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.ed {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ed > .wg {
+  border-color: var(--rule);
+  cursor: grab;
+}
+.ed > .wg:hover {
+  border-color: var(--field);
+}
+.ed > .wg > .wgb {
+  opacity: 0.42;
+  overflow: hidden;
+}
+.ed > .one > .wgb {
+  display: none;
+}
+.ed > .one > .wgh {
+  margin-block: auto;
+}
+.ed .wgh {
+  align-items: center;
+  gap: 4px;
+  margin-left: -10px;
+}
+.ed .wgh h2 {
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wgm {
+  cursor: grab;
+  touch-action: none;
+}
+/* Peste colțul de mărime: pe un card de un rând, zona lui ar acoperi o parte din butoane. */
+.wgt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-right: -8px;
+}
+@media (pointer: fine) {
+  .ed .wgh .ib {
+    width: 32px;
+    min-height: 32px;
+  }
+  .ed .wgh .wgm {
+    width: 24px;
+  }
+}
+.wgt .ib {
+  border-color: var(--rule);
+  background: var(--paper-2);
+}
+.wgt .ib:hover {
+  border-color: var(--field);
+  background: var(--paper-3);
+}
+.wgt .ib svg.ic {
+  width: 16px;
+  height: 16px;
+}
+/* Colțul de care se trage mărimea. */
+.wgz {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.wgz::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--ink-2);
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 5px;
+}
+.wg:hover > .wgz::after,
+.sizing > .wgz::after {
+  border-color: var(--pen);
+}
+@media (pointer: coarse) {
+  .wgz {
+    width: 44px;
+    height: 44px;
+  }
+}
+.wgs {
+  position: absolute;
+  z-index: 2;
+  right: 34px;
+  bottom: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pen);
+  color: var(--on-pen);
+  font-size: 14px;
+}
+.ed > .wg.sizing {
+  border-color: var(--pen);
+}
+/* Cardul ridicat și locul în care va cădea. */
+.ed > .wg.lift {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  border-color: var(--pen);
+  background: var(--paper-2);
+  box-shadow: var(--sh-up);
+  pointer-events: none;
+}
+.wgp {
+  grid-area: var(--y) / var(--x) / span var(--h) / span var(--w);
+  border: 1.5px dashed color-mix(in oklab, var(--pen) 70%, transparent);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--pen) 9%, transparent);
+}
+.dshmv,
+.dshmv * {
+  cursor: grabbing !important;
+}
+.dshsz,
+.dshsz * {
+  cursor: nwse-resize !important;
+}
+/* Butonul de adăugare rapidă ar fi luat drept „adaugă un widget”. */
+body:has(#az:not([hidden]) .bdb) #fab {
+  display: none;
+}
+@media (max-width: 1159px) {
+  .bdk {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 699px) {
+  /* Pe telefon cardurile arată doar numele, ca tot panoul să încapă pe un ecran-două și să fie ușor de mutat. */
+  .bdb {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    padding: 8px;
+  }
+  .bdb p {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .bdb .rowb {
+    flex: 1;
+  }
+  .bdb .btn {
+    flex: 1 1 auto;
+    padding: 0 10px;
+  }
+  .dsh.ed {
+    grid-auto-rows: 104px;
+  }
+  .ed > .wg {
+    min-height: 0;
+    padding: 6px 12px;
+    justify-content: center;
+  }
+  .ed .wgh {
+    flex-wrap: wrap;
+    margin: 0 0 0 -10px;
+  }
+  .ed .wgh h2 {
+    line-height: 1.25;
+  }
+  .ed .half .wgh h2 {
+    flex-basis: calc(100% - 50px);
+  }
+  .ed .wgt {
+    margin-right: -4px;
+    margin-left: auto;
+  }
+  .ed > .wg.off {
+    border-style: dashed;
+    background: none;
+  }
+  .wg.off .wgh h2 {
+    color: var(--ink-2);
+  }
+}
+
+/* ===== Widgetul micșorat (galerie, opțiuni) ===== */
+.wgn {
+  overflow: hidden;
+  border-radius: calc(var(--r) * var(--s) + 1px);
+}
+.wgn > .wg {
+  grid-area: auto;
+  width: var(--W);
+  height: var(--H);
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+  box-shadow: none;
+}
+.wgn .wgb {
+  overflow: hidden;
+}
+.gl-g > h3 {
+  margin: 22px 0 10px;
+  font-size: 15px;
+}
+.gl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+}
+.gl-i {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--paper-2) 60%, transparent);
+  overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
+}
+.gl-p {
+  display: grid;
+  place-items: center;
+  height: 172px;
+  padding: 12px;
+  border-bottom: 1px solid var(--rule-2);
+  background: var(--desk);
+}
+.gl-t {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px 14px;
+}
+.gl-t h4 {
+  margin: 0;
+  font: 600 15px/1.3 var(--body);
+}
+.gl-t > p:not(.gl-on) {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.gl-t > .btn,
+.gl-on {
+  margin-top: auto;
+}
+.gl-t > p + .btn {
+  margin-top: auto;
+}
+.gl-t > p:first-of-type {
+  margin-bottom: 9px;
+}
+.gl-on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.gl-on svg.ic {
+  width: 16px;
+  height: 16px;
+  color: var(--ok);
+}
+#glq {
+  width: 100%;
+}
+@media (min-width: 700px) {
+  dialog.sheet.wider:has(.gl) {
+    width: min(960px, calc(100vw - 48px));
+  }
+}
+@media (max-width: 699px) {
+  .gl-i {
+    flex-direction: row;
+    contain-intrinsic-size: auto 152px;
+  }
+  .gl-p {
+    flex: none;
+    width: 134px;
+    height: auto;
+    padding: 8px;
+    border-right: 1px solid var(--rule-2);
+    border-bottom: 0;
+  }
+  .gl-on {
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+}
+
+/* ===== Opțiunile unui widget ===== */
+.wgo {
+  display: grid;
+  gap: 18px;
+}
+.wgo > .wgn {
+  justify-self: center;
+}
+.wgo-s {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-2);
+}
+.wgo-s > h3 {
+  font-size: 15px;
+}
+.wgo-z {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.wgo-c {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.wgo-c button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.wgo-c i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--c2);
+}
+.wgo-c button:hover i,
+.wgo-c [aria-pressed="true"] i {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.wgo-c button:hover:not([aria-pressed="true"]) i {
+  outline-color: var(--ink-3);
+}
+.wgo-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wgo-h .hue {
+  --hl: var(--k-l);
+  --hc: var(--k-c);
+}
+.wgo-l .li {
+  min-height: 0;
+  padding: 2px 0;
+  gap: 2px;
+}
+
+/* ===== Panourile și tablourile gata făcute ===== */
+.bdl {
+  margin-bottom: 12px;
+}
+.bdl .li {
+  gap: 6px;
+}
+.bdl .g {
+  display: grid;
+  gap: 4px;
+}
+.bdt {
+  display: flex;
+}
+.bdf {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-2);
+}
+.bdf > h3:not(:first-child) {
+  margin-top: 12px;
+}
+.bdf > .btn {
+  justify-self: start;
+}
+.bds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.bdc {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 10px 12px;
+  text-align: left;
+  font-weight: 400;
+}
+.bdc b {
+  margin-top: 6px;
+}
+.bdc small {
+  color: var(--ink-2);
+}
+.bdc[aria-pressed="true"] {
+  border-color: var(--pen);
+  background: var(--pen-bg);
+}
+.bdm {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: 4px;
+  gap: 2px;
+  height: 76px;
+  overflow: hidden;
+}
+.bdm i {
+  grid-area: var(--y) / var(--x) / span var(--h) / span var(--w);
+  border-radius: 2px;
+  background: var(--ink-3);
+  opacity: 0.55;
+}
+.bdm i.c {
+  background: var(--tn);
+  opacity: 1;
+}
+.bdm:empty {
+  border: 1.5px dashed var(--field);
+  border-radius: var(--r-xs);
+}

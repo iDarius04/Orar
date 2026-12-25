@@ -29,23 +29,22 @@ function migrate(o) {
   if (o.v < 6) o.v = 6;
   return o;
 }
-let S = {
-    v: 6,
-    dx: {},
-    exam: {},
-    par0: 1,
-    struct: 1,
-    showC: 1,
-    col: {},
-    base: {},
-    wp: {},
-    ser: [],
-    one: [],
-    scope: "all",
-  },
-  wk = 0,
-  sel = null,
-  ed = null;
+// Starea goală: la prima pornire, la deconectare și la „fără cont”.
+const freshState = () => ({
+  v: 6,
+  dx: {},
+  exam: {},
+  par0: 1,
+  struct: 1,
+  showC: 1,
+  col: {},
+  base: {},
+  wp: {},
+  ser: [],
+  one: [],
+});
+let S = freshState(),
+  wk = 0;
 try {
   const raw = localStorage.getItem("orar-v2"),
     j = JSON.parse(raw);
@@ -61,8 +60,9 @@ let UID = null,
   SB = null,
   wt = null,
   pt = null;
+// Starea sincronizării, afișată în bara laterală și în Setări.
 const SY = (x) => {
-    $("sy").textContent = " · " + x;
+    $("sy").textContent = x;
   },
   SK = [
     "v",
@@ -83,6 +83,10 @@ const SY = (x) => {
     "gym",
     "cfg",
     "zi",
+    "fac",
+    "work",
+    "todo",
+    "ui",
   ];
 const pack = () => {
   const o = {};

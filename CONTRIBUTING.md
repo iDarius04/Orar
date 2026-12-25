@@ -37,6 +37,8 @@ Fără `config.js` completat sau fără internet, aplicația merge în modul loc
 - **Ordinea scripturilor contează** și numele de nivel înalt sunt globale. Citește
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) înainte să muți cod între fișiere.
 - **Fișier nou?** Adaugă-l în `index.html` (la locul potrivit în ordine) și în `PRECACHE` din `sw.js`.
+- **Schimbi date din interfață?** Prin `act(mesaj, fn)`, ca să se poată anula. Textul scris de utilizator trece prin `esc()`
+  (vezi „Text: escapat sau brut” în ARCHITECTURE.md).
 - **Schimbi forma datelor?** Crește `S.v`, adaugă pasul în `migrate()` și un test. Datele utilizatorilor
   trebuie să se încarce și după actualizare.
 - **Interfața e în română**, la fel și mesajele din cod și documentația.

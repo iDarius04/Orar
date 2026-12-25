@@ -1,316 +1,336 @@
-/* Tabul Mâncare: jurnalul de mese, inelul de calorii, apa și panoul de jos (#nsh). */
-#nt {
-  display: none;
-}
-.nnav {
-  align-items: center;
-}
-.nnav b {
-  flex: 1;
-  text-align: center;
-  text-transform: capitalize;
-}
-.ntop {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 10px 0;
-}
-.nring {
-  width: 150px;
-  flex: none;
-}
-.nring circle {
-  fill: none;
-  stroke-width: 18;
-}
-.nring .bg {
-  stroke: var(--ln);
-}
-.nring .fg {
-  stroke: var(--acc);
-  stroke-linecap: round;
-}
-.nring text {
-  fill: currentColor;
-  text-anchor: middle;
-}
-.nring .big {
-  font-size: 34px;
-  font-weight: 700;
-}
-.nring .sm {
-  font-size: 14px;
-  fill: var(--mut);
-}
-.nmac {
-  flex: 1;
-  min-width: 180px;
-}
-.nmac > div {
+/* Mâncare. La început, câteva bucăți folosite și de Sală și Jurnal. */
+/* Coloana principală: carduri unul sub altul. */
+.lane {
   display: grid;
-  grid-template-columns: 1fr auto;
-  font-size: 14px;
-  margin-bottom: 6px;
+  gap: var(--gap);
+  align-content: start;
+  min-width: 0;
 }
-.nrest {
-  margin: 0 0 8px;
-  font-weight: 600;
+.lane > .card {
+  min-width: 0;
+  padding: var(--pc);
 }
-.nbar {
-  grid-column: 1 / -1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--ln);
-  overflow: hidden;
-  margin-top: 3px;
-}
-.nbar i {
-  display: block;
-  height: 100%;
-}
-.nm-p .nbar i {
-  background: #26a69a;
-}
-.nm-c .nbar i {
-  background: #ffa726;
-}
-.nm-f .nbar i {
-  background: #ab47bc;
-}
-.ncard {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 12px;
-  padding: 8px 12px;
-  margin: 8px 0;
-}
-.ncard summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 4px 0;
-}
-.nmh {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 2px 0 4px;
-}
-.nmh span {
-  color: var(--mut);
-  font-size: 14px;
-}
-.nrow {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--ln);
-  border-radius: 0;
-  padding: 8px 0;
-  color: inherit;
-  font: inherit;
-}
-.nrow small {
-  color: var(--mut);
-}
-.nrow > span:last-child {
-  white-space: nowrap;
-  color: var(--mut);
-}
-.nadd {
-  margin-top: 6px;
-}
-.nglass {
+/* Câteva cifre pe un rând, într-un panou. */
+.figs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  gap: 10px 32px;
+  margin: 2px 0 14px;
 }
-.ng {
-  width: 26px;
-  height: 32px;
-  min-height: 0;
-  padding: 0;
-  border: 2px solid #29b6f6;
-  border-radius: 3px 3px 8px 8px;
-  background: none;
-}
-.ng.on {
-  background: #29b6f6;
-}
-.ngoal label,
-.nform label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0;
-}
-.ngoal input {
-  width: 90px;
-}
-.nform {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
-  margin-top: 10px;
-}
-.nform label {
-  flex-direction: column;
-  align-items: stretch;
+.figs dt {
+  margin-bottom: 4px;
   font-size: 13px;
+  color: var(--ink-2);
 }
-.nform .full {
+.figs .vn {
+  font-size: 28px;
+}
+/* Titlul unui grup dintr-o listă lungă. */
+.lgr {
+  margin-top: 18px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+/* Rânduri-buton, câte unul în fiecare <li>. */
+.lane li + li > .li,
+.lgr + ul li + li > .li {
+  border-top: 1px solid var(--rule-2);
+}
+
+/* ===== Ziua față de țintă și apa, una lângă alta ===== */
+.nutop {
+  display: grid;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.nutop > .card {
+  min-width: 0;
+  padding: var(--pc);
+}
+.nusum {
+  display: grid;
+  align-items: center;
+  gap: 18px 32px;
+}
+.nusum > p {
   grid-column: 1 / -1;
 }
-.nform label:has(input[type="checkbox"]) {
-  flex-direction: row;
-  align-items: center;
+.nus {
+  display: grid;
+  gap: 12px;
 }
-.nprev {
-  font-weight: 600;
-}
-.nsec {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--mut);
-  margin: 12px 0 2px;
-}
-#nq {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 10px;
-}
-/* Panoul de jos, la fel ca cel din Orar (#sh). */
-#nsh {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(10, 12, 20, 0.45);
+.nus li {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
 }
-#nsh[hidden] {
-  display: none;
+.nus .vm {
+  flex: 1 1 100%;
 }
-#nsh .sc {
-  background: var(--card);
-  width: 100%;
-  max-width: 440px;
-  box-sizing: border-box;
-  border-radius: 22px 22px 0 0;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  max-height: 85vh;
-  overflow: auto;
-  box-shadow: 0 -10px 40px -12px rgba(15, 20, 40, 0.4);
-}
-#nsh h3 {
-  margin: 0 0 2px;
+.nus b {
   font-size: 18px;
 }
-#nsh .acts {
+.nus b .mut {
+  font-size: 14px;
+  font-weight: 400;
+}
+.nuwt {
+  --tn: var(--k-study);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 12px;
 }
-#nsh .acts button {
+/* --n = câte pe un rând, ca să nu rămână unul singur dedesubt. */
+.nug {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 5px;
+}
+/* Un pahar: plin, luminat de jos în sus. */
+.nug button {
   min-height: 46px;
-  border-radius: 12px;
+  padding: 0;
+  border: 1px solid var(--field);
+  border-radius: 3px 3px 9px 9px;
+  background: none;
 }
-@media (pointer: coarse) {
-  #nt button:not(.ng),
-  #nt input,
-  #nsh input,
-  #nsh select {
-    min-height: 44px;
+.nug button:hover {
+  border-color: var(--tn);
+  background: color-mix(in oklab, var(--tn) 12%, transparent);
+}
+.nug .on,
+.nug .on:hover {
+  border-color: var(--tn);
+  background: linear-gradient(to top, var(--tn), color-mix(in oklab, var(--tn) 45%, transparent) 84%, transparent 84%);
+}
+.nuwb {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.nuwb .btn:last-child {
+  flex: 1;
+}
+@media (min-width: 560px) {
+  .nusum {
+    grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
+  }
+}
+/* Pe telefon încap una lângă alta, ca mesele să se vadă fără derulare. */
+@media (max-width: 559px) {
+  .nusum {
+    grid-template-columns: 122px minmax(0, 1fr);
+    gap: 14px 18px;
+  }
+  .nus {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .nus li {
+    gap: 4px 6px;
+  }
+  .nus b {
+    font-size: 16px;
+  }
+  .nus b .mut {
+    font-size: 13px;
+  }
+  .nuwt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .nuwt .vn {
+    font-size: 26px;
+  }
+  .nug,
+  .nuwb {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 700px) {
+  .nutop {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+}
+@media (min-width: 1160px) {
+  .nutop {
+    grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
 
-.npend {
-  color: var(--acc);
-  font-style: normal;
-  font-size: 13px;
+/* ===== Mesele ===== */
+.nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--gap);
 }
-.ntxtb {
+.nums > .card {
+  min-width: 0;
+  padding: calc(var(--pc) - 6px) var(--pc) var(--pc);
+}
+.numh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.numh h2 {
+  flex: 1;
+  min-width: 0;
+}
+.nua {
+  margin-right: -6px;
+  border-color: var(--rule);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--pen);
+}
+.nua:hover {
+  border-color: var(--pen);
+  color: var(--pen);
+}
+.nua.pri {
+  border-color: var(--pri-bd);
+  background: linear-gradient(180deg, var(--pri-1), var(--pri-2));
+  color: var(--on-pri);
+}
+/* Ce mănânci de obicei la masa asta: o apăsare și e adăugat. */
+.nuf {
+  margin-top: 10px;
+}
+.nuf .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0 12px 0 9px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.nuf .chip:hover {
+  color: var(--ink);
+}
+.nuf span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nuf svg.ic {
+  width: 14px;
+  height: 14px;
+  color: var(--pen);
+}
+.nuid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.nuid button {
+  display: grid;
+  gap: 2px;
+  align-content: start;
   width: 100%;
-  margin-top: 8px;
+  height: 100%;
+  padding: 12px 14px;
+  border-color: transparent;
   text-align: left;
+  font-weight: 400;
 }
-#ntx {
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
+.nuid small {
+  color: var(--ink-2);
 }
-/* Etapa 2: fără roșu când treci de țintă (vezi spec-mancare.md §6), rezumat, sugestii, ținte. */
-.ntop.nhk {
-  display: block;
-}
-.nchip {
-  display: inline-block;
-  margin: 4px 0;
-  padding: 2px 10px;
-  border: 1px solid var(--ln);
-  border-radius: 999px;
-  font-size: 13px;
-}
-.nwh {
+
+/* ===== Săptămâna ===== */
+.nuwk .sh {
   align-items: center;
 }
-.nwh button {
-  min-width: 36px;
-}
-.nwl {
-  margin: 4px 0;
-}
-.ndots {
-  display: inline-flex;
-  gap: 5px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-.ndots i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid var(--acc);
-}
-.ndots i.on {
-  background: var(--acc);
-}
-.ndots i.na {
-  border-color: var(--ln);
-  background: var(--ln);
-}
-.nins {
-  margin: 6px 0;
-  padding-left: 18px;
-}
-.nins li {
-  margin: 3px 0;
-}
-.ncheck {
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  padding: 4px 10px 8px;
-  margin: 6px 0;
-}
-.nmode {
+.nuw {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+  margin: -10px -8px -8px 0;
 }
-.ngoal .nmode input,
-.ngoal .nopt input {
-  width: auto;
+.nuwk .vb {
+  margin-top: 14px;
 }
-.ngoal .nform input,
-.ngoal .nform select {
-  width: auto;
+/* Zilele, sub coloanele lor: apăsate, deschid ziua. */
+.nud {
+  display: flex;
+  gap: 2px;
+  margin: 10px 0 0;
+}
+.vb + .nud {
+  margin-top: 4px;
+}
+.nud + .st {
+  margin-top: 8px;
+}
+.nud button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.nud button:hover {
+  background: var(--paper-2);
+}
+.nud [aria-current] {
+  border-color: var(--rule);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.nud i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.nud .has {
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+.nud .on .has {
+  background: var(--pen);
+  box-shadow: none;
+}
+.nuwk .gysf {
+  margin-top: 10px;
+}
+.nuln > .li > svg.ic {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+}
+
+/* ===== Panourile ===== */
+.nupk {
+  margin: 10px 0 0;
+}
+@media (max-width: 420px) {
+  .nupk .btn {
+    padding-inline: 10px;
+  }
+}
+.nufv {
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.nu22 > * {
+  flex-basis: calc(50% - 5px);
+}
+@media (pointer: coarse) {
+  .nud button {
+    min-height: 48px;
+  }
 }

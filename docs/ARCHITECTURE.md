@@ -1,7 +1,7 @@
 # Arhitectura
 
 Orar este o aplicație web statică (PWA), fără framework și fără pas de build. Browserul încarcă direct
-fișierele din repo; hostingul (Netlify, Cloudflare Pages, GitHub Pages etc.) le servește așa cum sunt.
+fișierele din repo; hostingul (Vercel, Netlify, Cloudflare Pages, GitHub Pages etc.) le servește așa cum sunt.
 
 ## Structura
 
@@ -9,89 +9,123 @@ fișierele din repo; hostingul (Netlify, Cloudflare Pages, GitHub Pages etc.) le
 index.html              markup-ul paginii + ordinea în care se încarcă CSS și JS
 config.js               URL-ul Supabase și cheia publică (anon/publishable)
 sw.js                   service worker: cache pentru offline (lista PRECACHE)
-manifest.webmanifest    manifestul PWA
-icon.svg
+manifest.webmanifest    manifestul PWA; icon.svg, icon-maskable.svg
 src/
   styles/               CSS, împărțit pe zone (încărcat în ordinea din index.html)
-    base.css            temă (variabile, mod întunecat), stiluri de bază, grila pe desktop
-    mobile.css          designul pentru mobil (≤720px)
-    sheet.css           panoul de acțiuni și excepțiile (anulat/mutat)
-    month-calendar.css  calendarul lunar
-    fullscreen.css      modul ecran complet
-    colors.css          paleta de culori pe discipline
-    budget.css          taburile Orar/Bani și tot ce ține de buget
-    nutrition.css       tabul Mâncare (jurnalul de mese) și panoul lui de jos
-    dashboard.css       grila de carduri din Azi și taburile deschise din ele
-    material.css        texturi de hârtie, umbre și animații (se încarcă ultimul)
+    base.css            culorile și literele (variabile, două teme), cardul, butoane, câmpuri, categoriile
+    viz.css             cifrele și graficele din core/viz.js
+    shell.css           bara laterală, bara de sus, antetul paginii, panoul, mesajele, autentificarea
+    parts.css           bucăți folosite pe mai multe pagini, căutarea
+    dash.css            tabloul Azi: grila, cadrul unui widget, modul de aranjare
+    w-day.css, w-study.css, w-life.css   conținutul widgeturilor
+    timetable.css, faculty.css, work.css, budget.css, nutrition.css, gym.css, journal.css, settings.css
+    print.css           săptămâna tipărită pe A4 (media="print")
   js/
-    timetable/data.js        discipline, orarul fix, laboratoare, perioadele semestrului, zile libere
+    core/look.js             aspectul ales (S.ui.look): valori, validare; fără interfață
+    core/theme.js            pune tema și aspectul pe <html>; ambele rulează în <head>, înaintea foilor de stil
+
+    — datele și regulile (fără interfață; le încarcă și testele unitare) —
+    timetable/data.js        disciplinele și orarul fix, perioadele anului, zile libere, credite
+    core/util.js             text, numere, date
     core/state.js            starea aplicației (S), migrate(), salvarea în localStorage
     sync/sync.js             push() către Supabase, merge-ul în 3 căi m3(), save()
-    timetable/model.js       logica orarului: paritate, laboratoare, activități, excepții
-    timetable/view-state.js  săptămâna/ziua afișată, paleta, calendarul lunar
-    timetable/render.js      render(): desenează orarul săptămânal
-    timetable/editor.js      formularul de activitate personală
-    timetable/grid-events.js drag & drop și click pe grilă
-    timetable/sheet.js       panoul de acțiuni pentru un bloc
-    timetable/controls.js    navigare și comutatoare
-    core/backup.js           clean() (validarea datelor), export/import JSON, setări
-    sync/auth.js             autentificare, pull() (+ migrarea din orar_state), deconectare
-    budget/model.js          Bani: categorii, starea bugetului, cleanMoney()
-    budget/render.js         Bani: mrender()
-    budget/events.js         Bani: acțiunile utilizatorului, comutarea taburilor
-    budget/widgets.js        Bani: portofele, donut, plicuri, prognoză, scadențe, plan
-    timetable/deadlines.js   termene limită și adăugarea rapidă
-    timetable/ics-export.js  exportul în calendar (.ics)
-    nutrition/data.js        Mâncare: mesele, obiectivele implicite, lista de pornire cu alimente
-    nutrition/model.js       Mâncare: starea (S.food), cleanFood(), totalurile pe zi, copierea unei zile
-    nutrition/render.js      Mâncare: nutRender() și panoul de jos (nutSheet)
-    nutrition/events.js      Mâncare: acțiunile utilizatorului
-    nutrition/ai.js          Mâncare: calculul cu AI al meselor scrise în cuvinte (cheamă funcția Supabase)
-    today/render.js          Azi: azSummary() (calculul zilei) și grila de carduri
-    today/zi.js              Azi: datele zilei (S.zi: top 3, obiceiuri, somn, citit, stare, jurnal, obiective, notițe)
-                             și taburile deschise din carduri
-    core/tabs.js             comutarea între taburi (Orar, Bani, Mâncare)
-    core/motion.js           pornește animațiile doar la navigare (înfășoară render, setTab, gyRender)
+    timetable/model.js       paritate, laboratoare, activități, excepții: items(w)
+    timetable/view-state.js  săptămâna și ziua afișate
+    core/backup.js           clean() (validarea datelor), export/import, copiile automate
+    faculty/model.js         prezență, note, clădiri, semestrul II (S.fac)
+    faculty/import.js        citirea orarului lipit din tabelul facultății
+    faculty/exams.js         lista examenelor, planul de studiu din orele libere
+    tasks/model.js           teme și lucruri de făcut (S.todo; termenele vechi, S.dl)
+    work/model.js            ture, șabloane, ore plătite, ture lipite ca text (S.work)
+    timetable/solve.js       suprapunerile și ora celeilalte semigrupe
+    timetable/custom.js      ore adăugate, schimbate sau scoase din orar (S.cfg.tt)
+    timetable/ics-export.js  exportul în calendar (.ics), cu alarme
+    timetable/balance.js     echilibrul săptămânii, blocurile de studiu
+    budget/model.js          Bani: starea (S.money), cleanMoney(), calculele pe lună
+    nutrition/*.js           data, model, targets: Mâncare (S.food), țintele calculate
+    gym/data.js, model.js    Sală: exerciții, programe, istoric (S.gym)
+    today/model.js           azSummary(): calculele zilei, folosite de widgeturi
+    journal/model.js         Jurnal: datele zilei, obiceiuri, obiective, notițe (S.zi)
+    dash/model.js            widgeturile care există (WG), panourile tale, paginile din navigare (S.ui)
+    core/quick.js            text obișnuit → tură, examen, activitate, temă, cheltuială
+    core/cfg.js              setările sincronizate (S.cfg)
+    search/find.js           căutarea în toate datele
+
+    — interfața —
+    core/ui.js               redesenarea, acțiunile delegate, act(), panoul, mesajul cu „Anulează”
+    core/viz.js              cifre, cadrane, grafice, explicația de la cursor (data-tip)
+    core/nav.js              paginile (PAGES), navigarea, tastele, ceasul
+    <zonă>/render.js         pagina fiecărei zone; celelalte fișiere ale zonei sunt panourile ei
+    timetable/drag.js        trasul blocurilor cu mouse-ul
+    dash/board.js            pagina Azi: panourile, grila, cadrul fiecărui widget
+    dash/edit.js             modul de aranjare: mutat, redimensionat, scos
+    dash/gallery.js          adăugarea widgeturilor, opțiunile lor, tablourile gata făcute
+    dash/w-*.js              ce desenează fiecare widget: WGD.<fel>
+    sync/auth.js             autentificare, „fără cont”, pull(), deconectare
     main.js                  pornirea aplicației (ultimul fișier)
 supabase/schema.sql     tabelele și regulile RLS
 supabase/functions/     funcții Supabase (Deno); estimate-macros = estimarea caloriilor cu AI (docs/AI-MANCARE.md)
 scripts/serve.js        server static pentru dezvoltare locală (npm start)
-tests/unit/             teste node:test (merge, buget, migrare, precache)
-tests/e2e/              teste Playwright (pornire, navigare, Bani, salvare)
+tests/unit/             teste node:test pe fișierele fără interfață
+tests/e2e/              teste Playwright pe toate paginile, la mărime de laptop și de telefon
 ```
 
 ## Regula cea mai importantă: ordinea scripturilor
 
-Fișierele din `src/js` sunt **scripturi clasice** (nu module ES). Toate împart același scope global, exact ca
-atunci când codul era într-un singur `<script>`: o variabilă sau funcție declarată la nivelul de sus într-un
-fișier e vizibilă în toate celelalte.
+Fișierele din `src/js` sunt **scripturi clasice** (nu module ES). Toate împart același scope global: o variabilă
+sau funcție declarată la nivelul de sus într-un fișier e vizibilă în toate celelalte.
 
-Consecințe:
-
-- **Ordinea din `index.html` contează.** Codul care rulează imediat la încărcare (nu în interiorul unei funcții
-  sau al unui handler) poate folosi doar ce a fost declarat în fișierele de dinainte. Codul din funcții și
-  handlere poate folosi orice, pentru că rulează după ce s-a încărcat tot.
+- **Ordinea din `index.html` contează.** Codul care rulează imediat la încărcare poate folosi doar ce a fost
+  declarat în fișierele de dinainte. Codul din funcții poate folosi orice, pentru că rulează după ce s-a încărcat tot.
 - **Numele trebuie să fie unice** în tot proiectul (două `const x` în fișiere diferite = eroare la încărcare).
-- `main.js` e ultimul: leagă `render()` de Bani și termene, înregistrează service worker-ul și pornește sesiunea.
-- ESLint știe de toate numele declarate în `src/js` (vezi `eslint.config.js`), deci `no-undef` prinde în
-  continuare greșelile de scriere.
+  `globals.test.js` verifică asta. Fiecare zonă are un prefix: `tt` și `bl` orar, `ac` formularul, `fa`/`fc`/`pr`/`ex`/`gr`
+  facultate, `tk`/`td` teme, `wo` muncă, `mo` bani, `nut`/`nu` mâncare, `gy` sală, `jr`/`zi` jurnal, `se` setări, `sr` căutare.
+- ESLint știe de toate numele declarate în `src/js` (vezi `eslint.config.js`), deci `no-undef` prinde greșelile de scriere.
 
-De ce nu module ES? Codul folosește mult stare globală care se reasignează din mai multe locuri (`S`, `wk`,
-`render` etc.). Trecerea la `import`/`export` ar însemna rescrierea acestor legături, deci o schimbare de
-comportament posibilă. Împărțirea în scripturi clasice păstrează exact același program (verificat: arborele de
-sintaxă al codului concatenat e identic cu cel din vechiul `index.html`). Migrarea la module se poate face
-treptat, fișier cu fișier, ca pas separat.
+## Interfața
+
+O pagină e o funcție care întoarce HTML din stare. Nu există stare ascunsă în DOM.
+
+- **`paint(element, html)`** schimbă în pagină doar ce diferă, deci focusul, textul scris și secțiunile deschise rămân.
+  Elementele dintr-o listă au `data-k`, ca să fie recunoscute după mutare. Un câmp cu `data-ch` arată mereu starea.
+- **Acțiunile** sunt delegate: `data-do="nume"` cheamă `DO.nume(element)` la click, `data-ch` → `DOC` la schimbare,
+  `data-in` → `DOI` la scris, `<form data-form>` → `DOF` la trimitere. Fiecare fișier își adaugă funcțiile acolo.
+- **`act(mesaj, fn)`** e singurul drum prin care interfața schimbă datele: rulează `fn`, salvează, redesenează și arată
+  mesajul cu „Anulează”. Anularea scoate doar schimbarea aceea; ce a venit între timp de pe alt dispozitiv rămâne.
+- **`sheet(draw)`** deschide panoul (`<dialog>`); `draw()` e chemată din nou la fiecare redesenare, iar `null` îl închide.
+- **`ask(titlu, text, …)`** e întrebarea cu două răspunsuri, doar pentru ce nu se poate anula.
+- **Pagină nouă:** o linie în `PAGES` (core/nav.js), cheia ei în `UI_NAV` (dash/model.js), un `<div class="pg">` în
+  `index.html`, fișierul ei.
+- **Widget nou:** o intrare în `WG` (dash/model.js) și funcția lui `WGD.<fel>` într-un `dash/w-*.js` (vezi [DESIGN.md](DESIGN.md)).
+
+### Text: escapat sau brut
+
+Numele din orar, notițele la ore și textele din Jurnal sunt salvate **escapate** (`san()`), deci se pun direct în HTML.
+Temele, cheltuielile, șabloanele de ture, alimentele și tot ce e în `S.ui` (numele panourilor, titlurile și textele din
+widgeturi) sunt salvate **brut** și trec prin `esc()` sau `san()` la afișare.
+`safety.spec.js` pune HTML în toate câmpurile și verifică fiecare pagină și panou.
+
+### Aspectul
+
+Regulile sunt în [DESIGN.md](DESIGN.md). Pe scurt: accentul (`--pen`) = acțiuni și „acum”; categoriile (`.hl-work`, `.hl-own`,
+`.hl-gym`, `.hl-study`, `.hl-task`) = viața ta; facultatea e neutră; roșu = examene, suprapuneri, absențe. Culorile sunt
+variabile în `base.css`, iar nuanțele le alege utilizatorul, deci nu se scriu niciodată direct.
 
 ## Datele
 
 - Toată starea e în obiectul `S`. Cheile sincronizate sunt în `SK` (`core/state.js`).
 - Local: `localStorage["orar-v2"]`. Pe server: un rând pe utilizator în `orar_data` (coloana `state`, JSON).
 - Versiunea formatului e `S.v` (acum 6). Orice schimbare a formei datelor trece prin `migrate()` și primește
-  un test în `tests/unit/migration.test.js`.
-- Bani e în `S.money`, Mâncare în `S.food`. Ambele se creează la prima folosire (`MD()`, `ND()`), deci nu au
-  nevoie de migrare. Elementele din liste au `id`, ca `m3()` să le combine unul câte unul.
-- Datele vechi din `orar_state` sunt citite o singură dată, în `pull()`, dacă utilizatorul nu are încă rând în
-  `orar_data`.
+  un test în `tests/unit/migration.test.js`. O cheie nouă are nevoie de regula ei `clean…()`, altfel dispare la sincronizare.
+- `S.money`, `S.food`, `S.gym`, `S.zi`, `S.fac`, `S.work`, `S.todo` și `S.ui` se creează la prima folosire. Elementele din
+  liste au `id`, ca `m3()` să le combine unul câte unul.
+- `S.ui` = tabloul Azi (`bd` panouri, `wg` widgeturi), paginile din navigare (`nav`) și aspectul (`look`). Cât timp n-ai
+  schimbat nimic, cheile lipsesc și se folosesc valorile de la început, cu aceleași id-uri pe orice dispozitiv.
+- **O oră din orar** se identifică prin `„data|cheie”` (ex. `2026-12-07|F:FBD:Curs:0:10`): `F:` orar fix, `L:` laborator,
+  `U:` oră adăugată sau din semestrul II, `P:` activitate repetată, `O:` activitate cu o singură dată, `G:` sală.
+  Aceeași cheie e folosită la mutări și anulări (`S.dx`), examene (`S.exam`), absențe (`S.fac.abs`) și notițe (`S.fac.note`).
+- Doar pe dispozitiv: tema, bara laterală strânsă, panoul deschis, vederea din Orar, alarmele alese, „fără cont” și copiile
+  automate (`orar-auto:<zi>`, ultimele 7). `orar-look` e doar o copie a aspectului, ca pagina să nu clipească la pornire.
 
 ## Sincronizarea
 
@@ -101,9 +135,12 @@ treptat, fișier cu fișier, ca pas separat.
 - `pull()` compară trei variante: ultima stare sincronizată (în `localStorage["orar-base:<user>"]`), cea locală
   și cea de pe server, și le combină cu `m3()`. La conflict câștigă varianta locală.
 - `pull()` rulează la login, la fiecare 20 de secunde și când pagina redevine vizibilă.
+- **Varianta veche a aplicației** nu cunoaște `S.fac`, `S.work`, `S.todo` și `S.ui` și șterge mutările din semestrul II. Dacă ea a
+  scris ultima, `fromOld()` (sync/auth.js) pune la loc ce lipsește din ultima stare sincronizată și trimite înapoi în cont.
 
 ## Offline
 
 `sw.js` precache-uiește fișierele din `PRECACHE` la instalare și apoi servește „network first, cache ca rezervă”.
 Fiecare fișier local încărcat din `index.html` trebuie să fie în `PRECACHE`; testul `precache.test.js` verifică
-asta, pentru că un fișier lipsă (sau unul care nu există) strică instalarea service worker-ului.
+asta, pentru că un fișier lipsă (sau unul care nu există) strică instalarea service worker-ului. La fiecare publicare
+se schimbă `VERSION`.

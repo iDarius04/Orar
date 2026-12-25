@@ -189,7 +189,7 @@ test("antrenamentele planificate apar în gyPlanned și în items() din orar", (
   g.get("GD()");
   S.gym.sch = [{ id: 7, dow: 1, s: 18, dur: 75, pl: 3 }];
   const p = plain(g.get("gyPlanned")("2026-12-01")); // marți
-  assert.deepEqual(p, [{ s: 18, e: 19.25, name: "Sală · Upper 1", id: 7 }]);
+  assert.deepEqual(p, [{ s: 18, e: 19.25, name: "Sală: Upper 1", day: "Upper 1", id: 7 }]);
   assert.deepEqual(plain(g.get("gyPlanned")("2026-12-02")), []);
   const w = Math.floor(g.get("dayIndex")("2026-12-01") / 7);
   const it = g

@@ -1,23 +1,10 @@
-// Datele zilei din Azi (src/js/today/zi.js): validarea (cleanZi), citirea textului liber (ziParse) și șirul de zile.
+// Jurnalul (src/js/journal/model.js): validarea (cleanZi) și șirul de zile; citirea textului liber (ziParse, core/quick.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts, matchMedia } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-// zi.js leagă și evenimente la încărcare; aici ne trebuie doar funcțiile pure, deci elementele sunt false.
-const app = loadScripts(
-  [
-    "src/js/timetable/data.js",
-    "src/js/core/state.js",
-    "src/js/timetable/model.js",
-    "src/js/timetable/view-state.js",
-    "src/js/core/backup.js",
-    "src/js/budget/model.js",
-    "src/js/today/render.js",
-    "src/js/today/zi.js",
-  ],
-  { globals: { matchMedia }, now: "2026-12-19T10:00:00+02:00" },
-);
+const app = loadScripts(FILES, { globals: { matchMedia }, now: "2026-12-19T10:00:00+02:00" });
 const parse = (s) => plain(app.get("ziParse")(s, "2026-12-19")); // sâmbătă
 const clean = (d) => plain(app.get("cleanZi")(d));
 

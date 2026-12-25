@@ -1,8 +1,8 @@
 # Calculul caloriilor cu AI (tabul Mâncare)
 
-Când adaugi o masă cu „✎ Nu știi caloriile? Scrie ce ai mâncat” și lași valorile goale, aplicația cere unei
+Când adaugi o masă cu „Scrie în cuvinte ce ai mâncat” și lași valorile goale, aplicația cere unei
 funcții Supabase (`estimate-macros`) să estimeze caloriile, proteinele, carbohidrații și grăsimile. Funcția
-întreabă Claude (Anthropic) și întoarce valorile, care apar în jurnal cu „≈” în față.
+întreabă Claude (Anthropic) și întoarce valorile, care apar în jurnal cu „cam” în față.
 
 Cheia pentru AI **nu** stă în aplicație (oricine ar putea-o vedea în browser). Stă ca secret în Supabase, iar
 funcția răspunde doar utilizatorilor conectați cu cont: verifică singură tokenul fiecărei cereri și are o
@@ -45,7 +45,7 @@ lipește din nou codul în editorul funcției din Supabase și apasă **Deploy**
 
 ## Dacă nu merge
 
-- În jurnal masa rămâne „de calculat”: apasă pe ea; mesajul de eroare apare acolo. Poți apăsa
+- În jurnal masa rămâne „fără valori”: apasă pe ea; mesajul de eroare apare acolo. Poți apăsa
   „Calculează din nou cu AI” sau poți scrie valorile de mână.
 - „Calculul cu AI nu e configurat corect”: verifică secretul de la pasul 2 (detaliul apare în
   **Edge Functions → estimate-macros → Logs**).

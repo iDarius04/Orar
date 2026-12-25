@@ -1,0 +1,266 @@
+/* Bucăți folosite pe mai multe pagini: secțiuni pliate, titluri apăsabile, adăugarea într-un rând, căutarea. */
+.lead {
+  font-size: 18px;
+  line-height: 1.45;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.big {
+  font-size: 1.35em;
+}
+summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin: 0 5px 0 2px;
+  border: solid var(--ink-2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  flex: none;
+}
+details[open] > summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+details.sec > summary {
+  margin: -6px 0;
+}
+/* Titlu pe care se poate apăsa. */
+.hbtn {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-stretch: inherit;
+  text-align: left;
+  color: inherit;
+}
+.hbtn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.add1 {
+  display: flex;
+  gap: 8px;
+}
+.add1 input {
+  flex: 1;
+  min-width: 0;
+}
+.dn {
+  font-weight: 400;
+  text-decoration: line-through;
+  color: var(--ink-2);
+}
+.tkc {
+  width: 24px;
+  height: 24px;
+}
+/* Linkurile din textele de ajutor (numere de telefon): ușor de atins, fără să depărteze rândurile. */
+.help a {
+  display: inline-block;
+  margin-block: -6px;
+  padding: 6px 2px;
+}
+.steps {
+  padding-left: 20px;
+  list-style: decimal;
+  display: grid;
+  gap: 4px;
+}
+
+/* ===== Căutarea ===== */
+/* Câmpul rămâne sub titlu când derulezi rezultatele. */
+.srf {
+  position: sticky;
+  z-index: 2;
+  top: 38px;
+  padding-bottom: 6px;
+  background: var(--paper);
+}
+.srf > svg.ic {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+#srq {
+  width: 100%;
+  min-height: 50px;
+  padding-left: 44px;
+  font-size: 18px;
+}
+#srq::-webkit-search-cancel-button {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-left: 10px;
+  background:
+    linear-gradient(45deg, transparent 46%, var(--ink-2) 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, var(--ink-2) 46% 54%, transparent 54%);
+  cursor: pointer;
+}
+.srg {
+  padding-top: 12px;
+}
+.srg h3 {
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.srg .li {
+  width: calc(100% + 16px);
+  min-height: 52px;
+  margin-inline: -8px;
+  padding: 7px 8px;
+  border-radius: var(--r-s);
+}
+.srg .li:hover,
+.srg .li:focus-visible {
+  background: var(--paper-2);
+}
+.srg .li:focus-visible {
+  outline-offset: -2px;
+}
+.sri {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--rule-2);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: color-mix(in oklab, var(--pen) 75%, var(--ink));
+}
+.sri svg.ic {
+  width: 17px;
+  height: 17px;
+}
+/* Literele care se potrivesc cu ce ai scris. */
+#srl mark {
+  background: none;
+  color: var(--pen);
+}
+.srg kbd {
+  padding: 1px 7px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xs);
+  font: 500 12px/18px var(--body);
+  color: var(--ink-2);
+}
+.srp {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.srh {
+  margin-top: 14px;
+}
+@media (max-width: 899px) {
+  .srg kbd {
+    display: none;
+  }
+}
+
+/* ===== Adăugarea rapidă ===== */
+.qkl input {
+  min-height: 50px;
+  font-size: 18px;
+}
+.qkex .chips {
+  margin-top: 8px;
+}
+.qkex .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.qkex svg.ic {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-2);
+}
+.qkm {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-2);
+}
+.qkm .btn {
+  justify-content: flex-start;
+  min-height: 44px;
+}
+/* Ce adaugi: câte un buton pentru fiecare fel, în culoarea lui din orar și din grafice. */
+.qkt {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.qkt button {
+  --c: var(--pen-bg);
+  --c2: var(--pen);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.qkt [data-v="todo"] {
+  --c: var(--hl-task);
+  --c2: var(--k-task);
+}
+.qkt [data-v="own"] {
+  --c: var(--hl-own);
+  --c2: var(--k-own);
+}
+.qkt [data-v="work"] {
+  --c: var(--hl-work);
+  --c2: var(--k-work);
+}
+.qkt [data-v="exam"] {
+  --c: var(--red-bg);
+  --c2: var(--red);
+}
+.qkt svg.ic {
+  color: var(--c2);
+}
+.qkt [aria-pressed="true"] {
+  border-color: var(--c2);
+  background: var(--c);
+  color: var(--on-hl);
+}
+.qkw {
+  margin-top: -6px;
+}
+@media (max-width: 480px) {
+  .qkt {
+    gap: 4px;
+  }
+  .qkt button {
+    font-size: 12px;
+  }
+  /* Ziua pe rândul ei, orele una lângă alta. */
+  .qkd {
+    flex-basis: 100%;
+  }
+}

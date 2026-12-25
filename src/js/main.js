@@ -1,56 +1,66 @@
-// Pornirea aplicației: legături finale, service worker, sesiunea Supabase, primul render.
-const _render = render;
-render = function () {
-  _render();
-  dlRender();
-  if (mtab == "a") azRender();
-  if (ziIsPage(mtab)) ziPageRender(mtab.slice(2));
-  if (mtab == "g") gyRender();
-  if (mtab == "m") mrender();
-  if (mtab == "n") {
-    nutRender();
-    nutAIpending();
-  }
-};
-ziRestore();
-setTab(mtab);
+// Pornirea aplicației: prima desenare din datele locale, copia zilei, service worker-ul, sesiunea Supabase.
+{
+  // Linkul „parolă uitată” aduce sesiunea în adresă (#access_token=…): nu o atingem, o citește biblioteca Supabase.
+  const fromLink = /access_token|error=/.test(location.hash),
+    // Pagina din link (și la reîncărcare), apoi cea de pornire aleasă în Setări, apoi ultima deschisă.
+    k = navFromHash() || uiNav().st || localStorage.getItem("orar-tab");
+  mtab = "";
+  setTab(k, false);
+  if (!fromLink) history.replaceState({ k: mtab }, "", "#" + PAGES[mtab].slug);
+}
+bkAuto(azIso(new Date()));
+// Cadranul din ecranul de autentificare arată cât a trecut din zi.
+$("lgd").setAttribute("stroke-dasharray", (nowH() / 24) * 100 + " 200");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Fără sincronizare: cine are deja cont sau a ales „fără cont” intră direct în aplicație, cu datele de pe dispozitiv.
 const noSync = (msg) => {
+  if (localStorage.getItem("orar-user")) return SY("offline: se sincronizează la reconectare");
+  if (isGuest()) return SY("doar pe acest dispozitiv");
   showLogin();
   $("le").textContent = msg;
 };
 function startSync() {
   SB = supabase.createClient(cfg.url, cfg.key);
   SB.auth.onAuthStateChange((ev, s) => {
+    if (ev == "PASSWORD_RECOVERY") showNewPass();
     if (s && s.user) {
       if (UID !== s.user.id) {
+        const typed = $("lg").contains(document.activeElement);
         UID = s.user.id;
-        onUser(s.user.email);
+        onUser(s.user.email).then(() => ev == "PASSWORD_RECOVERY" && showNewPass());
+        // Formularul a dispărut: focusul trece în pagină.
+        if (typed) $("main").focus({ preventScroll: true });
       }
     } else if (ev == "SIGNED_OUT" || ev == "INITIAL_SESSION") {
       UID = null;
-      showLogin();
+      if (ev == "INITIAL_SESSION" && isGuest()) SY("doar pe acest dispozitiv");
+      else {
+        // Un panou deschis ar rămâne deasupra autentificării (ex. ai ieșit din cont în alt tab).
+        sheetClose();
+        showLogin();
+      }
     }
   });
 }
-// Orarul se desenează imediat din datele locale; sesiunea pornește când a sosit biblioteca Supabase (async).
-render();
-if (!cfgOK)
-  noSync("Configurează Supabase (config.js) ca să ai cont și sincronizare. Până atunci poți continua fără cont.");
-else if (window.supabase) startSync();
-else {
+// Orarul e deja desenat; sesiunea pornește când sosește biblioteca Supabase (async).
+function loadSync() {
+  if (SB) return;
+  if (!cfgOK) return noSync("Lipsește configurarea Supabase (config.js). Poți continua fără cont.");
+  if (window.supabase) return startSync();
   // Scriptul e creat aici (nu în HTML), ca load/error să nu poată sosi înainte să le ascultăm.
   // URL-ul și integrity vin din preload-ul din <head>, care a pornit deja descărcarea.
   const pre = $("sbLib"),
-    fail = () => noSync("Nu am putut încărca sincronizarea (ești offline?). Poți continua fără cont.");
-  if (!pre) fail();
-  else {
-    const s = document.createElement("script");
-    s.src = pre.href;
-    s.integrity = pre.integrity;
-    s.crossOrigin = "anonymous";
-    s.onload = () => (window.supabase ? startSync() : fail());
-    s.onerror = fail;
-    document.body.appendChild(s);
-  }
+    fail = () => noSync("Nu am putut încărca sincronizarea. Verifică internetul sau continuă fără cont.");
+  if (!pre) return fail();
+  const s = document.createElement("script");
+  s.src = pre.href;
+  s.integrity = pre.integrity;
+  s.crossOrigin = "anonymous";
+  s.onload = () => (window.supabase ? startSync() : fail());
+  s.onerror = fail;
+  document.body.appendChild(s);
 }
+// După „Continuă fără cont” butonul apăsat dispare: focusul trece în pagină.
+$("sk").addEventListener("click", () => $("main").focus({ preventScroll: true }));
+loadSync();
+window.addEventListener("online", loadSync);

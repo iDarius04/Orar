@@ -1,34 +1,32 @@
-// Autentificare Supabase, pull() + migrarea din orar_state, deconectare.
-const showLogin = () => $("lg").classList.add("on"),
-  hideLogin = () => $("lg").classList.remove("on");
+// Contul Supabase: autentificare, parolă uitată, folosire fără cont, pull() + migrarea din orar_state, deconectare.
+// Ecranul de autentificare acoperă aplicația, deci cât e deschis restul paginii nu primește nici focus, nici cititor de ecran.
+const lgOpen = (on) => {
+    $("lg").classList.toggle("on", on);
+    ["skip", "nav", "bar", "top", "main", "fab"].forEach((id) => ($(id).inert = on));
+  },
+  showLogin = () => {
+    lgOpen(true);
+    $("lf").hidden = false;
+    $("np").hidden = true;
+  },
+  hideLogin = () => lgOpen(false),
+  // „Continuă fără cont” e ținut minte pe dispozitiv, ca ecranul de autentificare să nu apară la fiecare pornire.
+  isGuest = () => localStorage.getItem("orar-guest") == "1";
+let umail = "",
+  // Cât timp te întrebăm ce facem cu datele de pe dispozitiv, sincronizarea așteaptă.
+  authAsk = false;
 const blank = () => {
-  S = {
-    v: 6,
-    dx: {},
-    exam: {},
-    par0: 1,
-    struct: 1,
-    showC: 1,
-    col: {},
-    base: {},
-    wp: {},
-    ser: [],
-    one: [],
-    scope: "all",
-  };
+  S = freshState();
   for (const c in L) S.base[c] = DEF[c] || 0;
 };
-// Înlocuiește datele din S cu cele primite (de pe server sau din alt tab) fără să închidă editarea în curs
-// și fără să șteargă ce scrii într-un formular.
+// Înlocuiește datele din S cu cele primite (de pe server sau din alt tab). Redesenarea păstrează ce scrii în formulare.
 function adopt(o) {
   SK.forEach((k) => {
     if (o[k] != null) S[k] = JSON.parse(JSON.stringify(o[k]));
   });
   for (const c in L) if (S.base[c] == null) S.base[c] = DEF[c] || 0;
   loc();
-  // Editarea rămâne deschisă cât timp programul editat încă există.
-  if (ed && !((ed.one ? S.one : S.ser) || []).some((q) => q.id == ed.id)) ed = null;
-  keepForm(render);
+  render();
 }
 // Combină datele folosite fără cont cu cele din cont: se păstrează tot ce există în oricare parte,
 // iar la valori diferite (setări) câștigă contul.
@@ -40,8 +38,26 @@ const mergeGuest = (remote, local) => {
   return mg;
 };
 const guestMergeKey = () => "orar-merge:" + UID;
+// Varianta veche a aplicației nu știe de S.fac, S.work, S.todo și S.ui și scoate mutările de după semestrul I. Dacă ea a scris
+// ultima în cont, ce lipsește de acolo nu înseamnă că ai șters tu: îl punem la loc din ultima stare sincronizată (bs).
+// Întoarce starea completată sau null, dacă nu e nimic de pus la loc.
+const OLD_KEYS = ["fac", "work", "todo", "ui"],
+  OLD_END = dkey(SEM2W - 1, 6);
+function fromOld(d, bs) {
+  if (!bs || !OLD_KEYS.some((k) => bs[k] !== undefined && d[k] === undefined)) return null;
+  const o = JSON.parse(JSON.stringify(d));
+  OLD_KEYS.forEach((k) => {
+    if (o[k] === undefined) o[k] = bs[k];
+  });
+  ["dx", "exam"].forEach((f) =>
+    Object.keys(bs[f] || {}).forEach((k) => {
+      if (k.slice(0, 10) > OLD_END && !(k in (o[f] = o[f] || {}))) o[f][k] = bs[f][k];
+    }),
+  );
+  return o;
+}
 function pull() {
-  if (!UID) return Promise.resolve();
+  if (!UID || authAsk) return Promise.resolve();
   return lock(pullNow);
 }
 async function pullNow() {
@@ -118,7 +134,11 @@ async function pullNow() {
     // Fără nicio modificare locală (S.ts lipsește, ex. imediat după autentificare) nu avem bază: câștigă serverul.
     const bs = S.ts ? getBase() : null,
       lc = strip(pack()),
-      rs = strip(d);
+      // full = ce e în cont, plus ce nu știe varianta veche; diferența ajunge înapoi în cont (put).
+      old = fromOld(d, bs),
+      full = old || d,
+      put = () => old && push(),
+      rs = strip(full);
     // Telefonul nu are încă nimic salvat (ex. imediat după reconectare): luăm datele din cloud și NU trimitem nimic înapoi.
     // Altfel o stare goală ar putea fi trimisă peste datele bune de pe server.
     if (!lt) {
@@ -135,6 +155,7 @@ async function pullNow() {
         loc();
       }
       SY("sincronizat ✓");
+      put();
       return;
     }
     if (!bs) {
@@ -156,9 +177,10 @@ async function pullNow() {
       if (lch) push();
       else SY("sincronizat ✓");
     } else if (!lch) {
-      adopt(d);
+      adopt(full);
       setBase(d);
       SY("sincronizat ✓");
+      put();
     } else {
       const mg = {};
       SK.forEach((k) => {
@@ -177,27 +199,37 @@ async function pullNow() {
   }
 }
 // Datele folosite „fără cont” au conținut (nu doar setările implicite)?
-const hasGuestData = () =>
-  !!S.ts &&
-  !!(
-    (S.ser || []).length ||
-    (S.one || []).length ||
-    Object.keys(S.wp || {}).length ||
-    Object.keys(S.dx || {}).length ||
-    (S.dl || []).length ||
-    S.money ||
-    S.food
+const hasGuestData = () => {
+  const n = (x) => (x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0),
+    f = S.fac || {};
+  return (
+    !!S.ts &&
+    !!(
+      ["ser", "one", "wp", "dx", "dl", "todo", "exam", "work"].some((k) => n(S[k])) ||
+      ["abs", "s2", "gr", "note", "ini"].some((k) => n(f[k])) ||
+      S.money ||
+      S.food ||
+      S.gym ||
+      S.zi
+    )
   );
+};
 async function onUser(email) {
   hideLogin();
-  $("us").textContent = " · " + email;
+  umail = email || "";
   const prev = localStorage.getItem("orar-user");
   if (prev !== UID) {
     dropBase();
     if (!prev && hasGuestData()) {
-      const keep = confirm(
-        "Ai date salvate pe acest dispozitiv, folosite fără cont. Le adaug în contul tău?\n\nOK = le combin cu datele din cont. Anulează = rămân doar datele din cont (o copie a celor locale se păstrează în acest browser).",
+      authAsk = true;
+      const keep = await ask(
+        "Adaug în cont ce ai aici?",
+        "Pe dispozitivul acesta ai date salvate fără cont. Le pot combina cu cele din cont. Dacă nu, rămân doar cele din cont, iar o copie a celor de aici se păstrează în browser.",
+        "Adaugă-le în cont",
+        "Lasă doar datele din cont",
+        { danger: false, dismiss: true },
       );
+      authAsk = false;
       try {
         if (keep) localStorage.setItem(guestMergeKey(), "1");
         else localStorage.setItem("orar-backup-guest", JSON.stringify(S));
@@ -208,11 +240,10 @@ async function onUser(email) {
       // Fără date locale, nici „ultima stare sincronizată” veche nu mai e valabilă.
       localStorage.removeItem("orar-base:" + UID);
       localStorage.setItem("orar-user", UID);
+      localStorage.removeItem("orar-guest");
     } catch (e) {}
     loc();
   }
-  sel = null;
-  ed = null;
   render();
   SY("se sincronizează…");
   await pull();
@@ -224,30 +255,44 @@ async function onUser(email) {
 const cfg = window.ORAR_CONFIG || {},
   // Biblioteca Supabase se încarcă async (index.html): aici verificăm doar configurarea; main.js așteaptă biblioteca.
   cfgOK = !!(cfg.url && cfg.key && !/XXXXXXXX|PUNE-AICI/.test(cfg.url + cfg.key));
+// Mesajele Supabase, pe înțeles.
+const AUTH_MSG = [
+  [/invalid login/i, "Emailul sau parola nu se potrivesc."],
+  [/not confirmed/i, "Confirmă întâi emailul: deschide linkul primit la crearea contului."],
+  [/already registered/i, "Există deja un cont cu emailul acesta. Intră în cont sau cere o parolă nouă."],
+  [/at least \d+|weak/i, "Parola trebuie să aibă cel puțin 6 caractere."],
+  [/different from the old/i, "Alege o parolă diferită de cea veche."],
+  [/rate limit|too many|security purposes/i, "Prea multe încercări. Mai încearcă peste un minut."],
+  [/invalid.*email|email.*invalid|valid email/i, "Scrie o adresă de email validă."],
+  [/fetch|network/i, "Nu mă pot conecta. Verifică internetul și încearcă din nou."],
+];
+const authMsg = (m) => (AUTH_MSG.find((q) => q[0].test(m || "")) || [0, m || "Ceva n-a mers. Încearcă din nou."])[1];
 async function auth(k) {
   const em = $("lu").value.trim(),
-    pw = $("lp").value;
-  $("le").textContent = "";
-  if (!cfgOK) {
-    $("le").textContent = "Lipsește configurarea Supabase (completează config.js).";
-    return;
-  }
+    pw = $("lp").value,
+    say = (t) => ($("le").textContent = t);
+  say("");
+  if (!cfgOK) return say("Lipsește configurarea Supabase (completează config.js).");
+  if (!SB) return say("Sincronizarea nu s-a încărcat încă. Verifică internetul și încearcă din nou.");
+  if (!em) return say("Scrie emailul.");
+  if (k != "reset" && pw.length < 6) return say("Parola are cel puțin 6 caractere.");
+  $("lb").disabled = true;
   try {
     const r =
       k == "login"
         ? await SB.auth.signInWithPassword({ email: em, password: pw })
-        : await SB.auth.signUp({ email: em, password: pw });
-    if (r.error) {
-      $("le").textContent = r.error.message;
-      return;
-    }
-    if (k == "register" && !r.data.session) {
-      $("le").textContent = "Cont creat. Confirmă emailul (linkul primit), apoi autentifică-te.";
-      return;
-    }
+        : k == "register"
+          ? await SB.auth.signUp({ email: em, password: pw })
+          : await SB.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+    if (r.error) return say(authMsg(r.error.message));
+    if (k == "reset") return say("Dacă există un cont cu emailul acesta, ai primit un link pentru parola nouă.");
+    if (k == "register" && !r.data.session)
+      return say("Cont creat. Deschide linkul primit pe email, apoi intră în cont.");
     $("lp").value = "";
   } catch (e) {
-    $("le").textContent = "Nu mă pot conecta.";
+    say("Nu mă pot conecta. Verifică internetul și încearcă din nou.");
+  } finally {
+    $("lb").disabled = false;
   }
 }
 $("lf").onsubmit = (e) => {
@@ -255,15 +300,43 @@ $("lf").onsubmit = (e) => {
   auth("login");
 };
 $("rb").onclick = () => auth("register");
+$("fp").onclick = () => auth("reset");
 $("sk").onclick = () => {
+  try {
+    localStorage.setItem("orar-guest", "1");
+  } catch (e) {}
   hideLogin();
   SY("doar pe acest dispozitiv");
+  render();
 };
-$("lo").onclick = async () => {
+// Ai venit din linkul „parolă uitată”: sesiunea e deja deschisă, mai lipsește parola nouă.
+const showNewPass = () => {
+  lgOpen(true);
+  $("lf").hidden = true;
+  $("np").hidden = false;
+  $("npw").focus();
+};
+$("np").onsubmit = async (e) => {
+  e.preventDefault();
+  $("npe").textContent = "";
+  try {
+    const r = await SB.auth.updateUser({ password: $("npw").value });
+    if (r.error) return ($("npe").textContent = authMsg(r.error.message));
+    $("npw").value = "";
+    hideLogin();
+    $("main").focus({ preventScroll: true });
+    toast("Parola nouă e salvată");
+  } catch (x) {
+    $("npe").textContent = "Nu mă pot conecta. Verifică internetul și încearcă din nou.";
+  }
+};
+async function logout() {
   if (
-    !confirm(
-      "Sigur te deconectezi? Datele rămân în cont, dar dispar de pe acest dispozitiv până te autentifici din nou cu același email.",
-    )
+    !(await ask(
+      "Ieși din cont?",
+      "Datele rămân în cont, dar dispar de pe dispozitivul acesta până intri din nou cu același email.",
+      "Ieși din cont",
+    ))
   )
     return;
   const was = UID;
@@ -285,9 +358,12 @@ $("lo").onclick = async () => {
   }
   if (
     !ok &&
-    !confirm(
-      "Ultimele modificări nu s-au putut sincroniza (ești offline?). Dacă te deconectezi, se pierd de pe acest dispozitiv. Continui?",
-    )
+    !(await ask(
+      "Ultimele modificări nu s-au salvat în cont",
+      "Probabil ești offline. Dacă ieși acum, se pierd de pe dispozitivul acesta.",
+      "Ieși și pierde-le",
+      "Rămân în cont",
+    ))
   )
     return;
   try {
@@ -296,18 +372,23 @@ $("lo").onclick = async () => {
   // Ștergem și baza: altfel, la următoarea autentificare, starea goală ar fi trimisă peste datele din cont.
   dropBase();
   UID = null;
+  umail = "";
   clearInterval(pt);
   try {
     if (was) localStorage.removeItem("orar-base:" + was);
     localStorage.removeItem("orar-user");
     localStorage.removeItem("orar-v2");
+    // Și copiile automate de pe dispozitiv.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("orar-auto:")) localStorage.removeItem(k);
+    }
   } catch (e) {}
   blank();
   render();
-  $("us").textContent = "";
   SY("deconectat");
   showLogin();
-};
+}
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && UID) pull();
 });

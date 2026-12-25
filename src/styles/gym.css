@@ -1,497 +1,526 @@
-/* Sală: tabul #gy. Clasele încep cu .gy- */
-.gy-wrap {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 8px 0 120px;
+/* Sală. Graficele iau culoarea sălii; ce e „acum” (setul, pauza) ia accentul. .lane, .figs și .lgr sunt în nutrition.css. */
+#gy {
+  --tn: var(--k-gym);
 }
-.gy-card {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 16px;
-  padding: 12px 14px;
-  margin: 0 0 8px;
+.gysf {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
 }
-.gy-card summary {
-  cursor: pointer;
-  padding: 4px 0;
-  min-height: 44px;
-  box-sizing: border-box;
+/* Săptămâna din capul paginii: plin = făcut, contur = pus în orar. */
+.gywk {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 26px));
+  gap: 4px;
+  width: 100%;
+  margin-top: auto;
 }
-.gy-card summary .st {
-  font-weight: 400;
+.gywk i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: 500 12px/1 var(--body);
+  color: var(--ink-3);
 }
-.gy-sec {
-  font-size: 15px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--fg);
-  margin: 20px 4px 6px;
+.gywk .pl {
+  box-shadow: inset 0 0 0 1.5px var(--field);
+  color: var(--ink-2);
 }
-#gysh .gy-sec {
-  margin: 12px 0 2px;
+.gywk .ok {
+  background: var(--hl-gym);
+  box-shadow: inset 0 0 0 1.5px var(--k-gym);
+  color: var(--on-hl);
 }
-.gy-today b {
-  display: block;
-  font-size: 18px;
-  margin: 2px 0 10px;
+.gywk .on {
+  color: var(--ink);
+  font-weight: 700;
 }
-.gy-acts {
+/* ===== Ce urmează ===== */
+.gynt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+.gynt .g {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.gyb {
+  margin: 8px 0 4px;
+  font: 300 30px/1.1 var(--disp);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.gyna {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.gy-acts button {
-  flex: 1 1 auto;
-}
-#gy button,
-#gysh button {
-  min-height: 44px;
-  border-radius: 12px;
-  font: inherit;
-}
-#gy .gy-pri {
-  background: var(--acc);
-  color: var(--onacc);
-  border-color: var(--acc);
-  font-weight: 600;
-}
-#gy .gy-dng {
-  color: var(--bad);
-}
-#gy .gy-sm {
-  min-height: 44px;
-  padding: 4px 12px;
-}
-#gy .gy-x {
-  min-width: 44px;
-  background: none;
-  border: 0;
-  color: var(--mut);
-}
-.gy-dash {
-  width: 100%;
-  margin: 4px 0 8px;
-  background: none;
-  border: 1.5px dashed var(--ln);
-  color: var(--mut);
-}
-.gy-empty .st {
-  margin: 0;
-}
-/* rânduri de listă (sesiuni, programe, exerciții) */
-.gy-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  border-bottom: 1px solid var(--ln);
-  padding: 6px 0;
-}
-.gy-row:last-child,
-.gy-card > .gy-row:last-of-type {
-  border-bottom: 0;
-}
-#gy button.gy-open {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 6px 0;
-  color: inherit;
-}
-.gy-open > span:first-child,
-.gy-day .gy-open {
-  min-width: 0;
-}
-.gy-day .gy-open {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-.gy-open .st {
-  display: block;
-  font-size: 13px;
-}
-/* badge PR: forma lui .examt, verde */
-.gy-pr {
-  display: inline-block;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: #2e7d4f;
-  color: #fff;
-  vertical-align: middle;
-}
-/* formular de planificare */
-.gy-form {
+.gyex {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  column-gap: 32px;
+  margin-top: 14px;
+}
+.gyex .li,
+.gyex .li + .li {
+  border-top: 1px solid var(--rule-2);
+}
+/* ===== Progres: un dreptunghi pentru fiecare exercițiu ===== */
+.gypr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
+}
+.gypr button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  gap: 8px 12px;
   align-items: end;
-}
-.gy-form label,
-#gysh label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.gy-form input,
-.gy-form select,
-#gysh input:not([type="checkbox"]),
-#gysh select {
-  min-height: 44px;
-  box-sizing: border-box;
-  font: inherit;
-  color: var(--fg);
-}
-.gy-form button,
-.gy-form p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-#gy label.gy-tgl {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--fg);
-  font-size: 14px;
-}
-#gy .gy-tgl input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  min-height: 0;
-  margin: 0;
-}
-/* volum săptămânal */
-.gy-vol {
-  display: grid;
-  grid-template-columns: 110px 1fr 28px;
-  gap: 8px;
-  align-items: center;
-  font-size: 13px;
-  margin-top: 8px;
-}
-.gy-vol b {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.gy-vbar {
-  position: relative;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--ln) var(--b0),
-    color-mix(in srgb, var(--mut) 35%, var(--ln)) var(--b0) var(--b1),
-    var(--ln) var(--b1)
-  );
-  overflow: hidden;
-}
-.gy-vbar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--acc);
-}
-.gy-safe {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  line-height: 1.45;
-}
-.gy-safe li {
-  margin-bottom: 6px;
-}
-/* antrenamentul în curs */
-.gy-live-h {
-  position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + var(--tabs-h, 0px));
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--bg);
-  padding: 8px 2px;
-  margin-bottom: 8px;
-}
-.gy-live-h b {
-  display: block;
-  font-size: 17px;
-}
-#gyclk {
-  font-variant-numeric: tabular-nums;
-}
-.gy-exh {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-.gy-exh b {
-  font-size: 16px;
-}
-#gy .gy-chip {
-  min-height: 44px;
-  margin: 6px 0 2px;
-  padding: 2px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--acc);
-  background: color-mix(in srgb, var(--acc) 10%, var(--card));
-  color: var(--acc);
-  font-size: 13px;
-  font-weight: 600;
-}
-.gy-set {
-  display: grid;
-  grid-template-columns: 24px 1fr 1fr 52px;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--ln);
-}
-.gy-set.done {
-  grid-template-columns: 24px 1fr 52px;
-  background: color-mix(in srgb, var(--acc) 10%, var(--card));
-  border-radius: 10px;
-  border-bottom-color: transparent;
-  margin-top: 4px;
-  padding: 2px 0;
-}
-.gy-set.warm {
-  background: color-mix(in srgb, var(--mut) 10%, var(--card));
-}
-.gy-set:not(.done) .gy-step b {
-  color: var(--mut);
-}
-.gy-i {
-  text-align: center;
-  color: var(--mut);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-#gy .gy-val {
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px 14px;
+  border-color: transparent;
   text-align: left;
-  background: none;
-  border: 0;
-  color: inherit;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.gy-val small {
-  color: var(--mut);
   font-weight: 400;
 }
-.gy-ok {
-  text-align: center;
-  color: var(--acc);
-  font-weight: 700;
+.gypr button:hover {
+  border-color: color-mix(in oklab, var(--tn) 45%, var(--rule));
 }
-.gy-step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
+.gypr .n {
+  grid-column: 1 / -1;
+  align-self: start;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
-#gy .gy-step button {
-  width: 44px;
-  min-width: 44px;
-  padding: 0;
-  font-size: 20px;
-  line-height: 1;
-}
-.gy-step b {
-  flex: 1;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.gy-step b small {
-  font-size: 11px;
-  font-weight: 500;
-  margin-left: 2px;
-}
-#gy .gy-do {
-  font-size: 20px;
-  font-weight: 700;
-  border: 1.5px solid var(--acc);
-  color: var(--acc);
-  background: var(--card);
-}
-.gy-exa {
-  margin-top: 8px;
-}
-/* cronometrul de pauză: deasupra barei de jos, nu blochează logarea */
-.gy-rest {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  z-index: 45;
-  max-width: 616px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px 8px 16px;
-  border-radius: 20px;
-  background: var(--acc);
-  color: var(--onacc);
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
-}
-.gy-rest span {
-  flex: 1;
-}
-.gy-rest b {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  margin-left: 4px;
-}
-#gy .gy-rest button {
-  background: transparent;
-  color: var(--onacc);
-  border: 1px solid color-mix(in srgb, var(--onacc) 50%, transparent);
-}
-/* progres */
-.gy-kpi {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-  margin: 10px 0;
-}
-.gy-kpi > div {
-  border: 1px solid var(--ln);
-  border-radius: 12px;
-  padding: 8px 10px;
-}
-.gy-kpi b {
+.gypr small {
   display: block;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+  color: var(--ink-2);
 }
-.gy-seg {
-  display: flex;
-  gap: 6px;
-  margin: 8px 0;
+.gypr .d {
+  font-size: 16px;
 }
-.gy-seg button {
-  flex: 1;
-}
-#gy .gy-seg button.on {
-  background: var(--acc);
-  color: var(--onacc);
-  border-color: var(--acc);
-}
-.gy-chart {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.gy-chart line {
-  stroke: var(--ln);
-}
-.gy-chart polyline {
-  stroke: var(--acc);
-  stroke-width: 2;
-  fill: none;
-}
-.gy-chart circle {
-  fill: var(--acc);
-}
-.gy-chart text {
-  fill: var(--mut);
-  font-size: 11px;
-}
-.gy-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-.gy-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--ln);
-}
-.gy-list li > span:last-child {
-  text-align: right;
-}
-.gy-new {
-  margin-top: 12px;
-}
-.gy-new label {
-  margin-top: 6px;
-}
-/* panoul de jos, ca #nsh */
-.gy-sh {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(10, 12, 20, 0.45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.gy-sh .sc {
-  background: var(--card);
-  width: 100%;
-  max-width: 440px;
-  box-sizing: border-box;
-  border-radius: 22px 22px 0 0;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  max-height: 85vh;
-  overflow: auto;
-  box-shadow: 0 -10px 40px -12px rgba(15, 20, 40, 0.4);
-}
-.gy-sh h3 {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-.gy-sh .acts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-}
-#gyq {
-  width: 100%;
-  margin: 8px 0 4px;
-}
-.gy-edit {
-  grid-template-columns: 1fr 1fr;
+/* Linia mică nu are nevoie de axă. */
+.gypr .vl-p {
   border: 0;
 }
-@media (max-width: 720px) {
-  .gy-wrap {
-    padding: 8px 12px 120px;
+.gypr + .lk {
+  margin-top: 6px;
+}
+/* ===== Marginea ===== */
+/* Ziua din plan: cerc plin cu bifă dacă ai fost săptămâna asta. */
+.gyd {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1.5px solid var(--field);
+  border-radius: 50%;
+}
+.gyd.ok {
+  border-color: var(--k-gym);
+  background: var(--hl-gym);
+  color: var(--on-hl);
+}
+.gyd svg.ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.gyps summary small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.gyps details {
+  border-top: 1px solid var(--rule-2);
+}
+.gyps details:first-of-type {
+  border-top: 0;
+}
+.gyps details > ul {
+  margin-bottom: 8px;
+}
+.gyps summary {
+  padding-block: 6px;
+}
+.gyps > p {
+  margin-top: 10px;
+}
+/* Seturile săptămânii pe grupe; --a … --b = zona 10–20. */
+.gyv {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.gyv li {
+  display: grid;
+  grid-template-columns: minmax(0, 106px) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 10px;
+}
+.gyv .tr {
+  position: relative;
+  padding-block: 9px;
+}
+.gyv .tr::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(100% - var(--b)) 0 var(--a);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.gyv .vm {
+  background: none;
+}
+.gyv li b {
+  text-align: right;
+}
+
+/* ===== Antrenamentul în curs ===== */
+/* Cât ai făcut din tot: o bucată pentru fiecare exercițiu, lată cât seturile lui. */
+.gypb {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 3px;
+  height: 10px;
+}
+.gypb i {
+  flex: var(--n) 1 0;
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--pen) var(--p), color-mix(in oklab, var(--pen) 16%, var(--rule)) var(--p));
+}
+.gypb .on {
+  height: 9px;
+}
+.gyk {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.gyx h2 {
+  margin: 2px 0 12px;
+  font: 500 24px/1.2 var(--disp);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.gyh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.gyh p:first-child {
+  grid-column: 1 / -1;
+}
+.gyh p > span {
+  display: inline-block;
+  min-width: 104px;
+  color: var(--ink-2);
+}
+.gyh small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-2);
+}
+.gyh1 {
+  color: var(--ink-2);
+}
+/* Seturile exercițiului, pe un rând: făcute (se corectează apăsate), cel de acum, cele care urmează. */
+.gysets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+.gysets li,
+.gysets button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 58px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--r-s);
+  color: var(--ink-3);
+  text-align: center;
+}
+.gysets .ok {
+  display: block;
+  border: 0;
+}
+.gysets button {
+  width: 100%;
+  padding: 0 1px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.gysets .wu button {
+  border-style: dashed;
+}
+.gysets .gyc {
+  border: 1.5px solid var(--pen);
+  background: var(--pen-bg);
+  color: var(--ink);
+}
+.gysets b {
+  font: 500 20px/1.1 var(--disp);
+}
+.gysets small {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 400;
+}
+.gysets .ok small {
+  color: var(--ink-2);
+}
+.gysets svg.ic {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 14px;
+  height: 14px;
+  color: var(--ok);
+  stroke-width: 2.6;
+}
+/* Setul de acum. */
+.gynow {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--r-s) + 3px);
+  background: var(--paper-2);
+}
+.gynow.end {
+  align-content: center;
+  text-align: center;
+}
+.gynow + .rowb {
+  margin-top: 12px;
+}
+.gynh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gynow h3 {
+  font-size: 16px;
+}
+.gynv {
+  display: grid;
+  gap: 6px;
+}
+.gynv .stp {
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  max-width: none;
+}
+.gynv .stp .sq {
+  width: 64px;
+  min-height: 60px;
+  font-size: 26px;
+  font-weight: 300;
+}
+.gynv .stp input {
+  height: 64px;
+  padding-bottom: 14px;
+  font-size: 42px;
+  font-weight: 300;
+}
+.gygo {
+  min-height: 60px;
+  font-size: 18px;
+}
+.gygo svg.ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+/* Lista exercițiilor. */
+.gyln .li {
+  gap: 12px;
+}
+.gyln .li[aria-current="true"] {
+  background: var(--paper-2);
+  box-shadow:
+    -10px 0 0 var(--paper-2),
+    10px 0 0 var(--paper-2);
+}
+.gyln .li[aria-current="true"] b {
+  color: var(--pen);
+}
+.gyln .li > span:first-child {
+  --tn: var(--pen);
+  --vs: 26px;
+}
+.gyln .vr svg.ic {
+  position: static;
+  width: 14px;
+  height: 14px;
+  transform: none;
+  stroke-width: 2.6;
+  color: var(--pen);
+}
+.gyln > .btn {
+  margin-top: 10px;
+}
+/* Pauza: inel luminat, cu timpul în mijloc. */
+.gyrest {
+  --tn: var(--pen);
+}
+.gyrr .vr-v {
+  filter: drop-shadow(0 0 calc(var(--glow) * 2px) color-mix(in oklab, var(--tn) 80%, transparent));
+  transition: stroke-dasharray 1s linear;
+}
+.gyrest small {
+  display: block;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.gyrest.over #gyrest {
+  color: var(--pen);
+}
+.gyrb {
+  display: flex;
+  gap: 8px;
+}
+@media (min-width: 900px) {
+  .gysets {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  }
+  .gynv {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
   }
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .gy-pr {
-    background: #6fd39a;
-    color: #10131f;
+@media (min-width: 1160px) {
+  .gyrest {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+  .gyrr {
+    --vs: 168px;
+  }
+  .gyrr .vr-t,
+  .gyrr .vr-v {
+    stroke-width: 1.4;
+  }
+  .gyrr,
+  #gyrest {
+    grid-area: 1 / 1;
+    place-self: center;
+  }
+  #gyrest {
+    font-size: 44px;
   }
 }
-:root[data-theme="dark"] .gy-pr {
-  background: #6fd39a;
-  color: #10131f;
+/* Fără loc în dreapta: o bandă jos, deasupra navigării, la vedere oricât derulezi. */
+@media (max-width: 1159px) {
+  .gyrest {
+    position: fixed;
+    z-index: 38;
+    inset: auto 10px calc(var(--navh) + 2px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+    border-color: color-mix(in oklab, var(--pen) 45%, var(--rule));
+    background: color-mix(in oklab, var(--paper) 92%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: var(--sh-up);
+  }
+  .gyrr {
+    --vs: 46px;
+  }
+  .gyrest p {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .gyrest.over #gyrest {
+    display: none;
+  }
+  .gyrest small {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .gyrb .btn {
+    padding-inline: 12px;
+    min-height: 48px;
+  }
+  .gylive .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gylive:has(.gyrest:not([hidden])) {
+    padding-bottom: 78px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1159px) {
+  .gyrest {
+    inset: auto auto 14px calc(var(--rail) + var(--pad));
+    width: 440px;
+  }
+}
+@media (max-width: 899px) {
+  /* Timpul și cât mai ai rămân sus cât derulezi. */
+  .gylh {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    margin: calc(-12px - env(safe-area-inset-top, 0px)) calc(-1 * var(--pad)) 4px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) var(--pad) 8px;
+    background: color-mix(in oklab, var(--desk) 82%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .gylh h1 {
+    font-size: 21px;
+    min-height: 32px;
+  }
+  .gyna {
+    flex: 1 1 100%;
+  }
+  .gyna .pri {
+    flex: 1 1 100%;
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .gyna .btn:not(.pri) {
+    flex: 1 1 0;
+    padding-inline: 8px;
+  }
+  .gypr {
+    grid-template-columns: 1fr;
+  }
+  body:has(#gy:not([hidden]) .gyrest:not([hidden])) > #toast {
+    right: 12px;
+    bottom: calc(var(--navh) + 78px);
+  }
+}
+/* ===== Graficul mare, din panou ===== */
+.gych {
+  margin: 16px 0 20px;
+}
+.gych figcaption {
+  margin-bottom: 22px;
+  color: var(--ink-2);
+}
+.gyit {
+  margin-top: 8px;
 }

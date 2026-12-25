@@ -25,6 +25,10 @@ function memoryStorage(initial = {}) {
     removeItem: (k) => {
       delete data[k];
     },
+    key: (i) => Object.keys(data)[i] ?? null,
+    get length() {
+      return Object.keys(data).length;
+    },
     dump: () => ({ ...data }),
   };
 }
@@ -129,4 +133,37 @@ function loadScripts(files, { localStorage = memoryStorage(), globals = {}, now 
 // matchMedia fals, pentru scripturi care îl apelează la încărcare (ex. view-state.js).
 const matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} });
 
-module.exports = { loadScripts, memoryStorage, stubElement, matchMedia };
+// Toată logica aplicației, fără interfață, în ordinea din index.html. Testele care au nevoie de mai multe zone
+// o încarcă întreagă; cele pe o singură zonă își aleg fișierele.
+const FILES = [
+  "src/js/core/look.js",
+  "src/js/timetable/data.js",
+  "src/js/core/util.js",
+  "src/js/core/state.js",
+  "src/js/sync/sync.js",
+  "src/js/timetable/model.js",
+  "src/js/timetable/view-state.js",
+  "src/js/core/backup.js",
+  "src/js/faculty/model.js",
+  "src/js/faculty/import.js",
+  "src/js/tasks/model.js",
+  "src/js/work/model.js",
+  "src/js/timetable/solve.js",
+  "src/js/timetable/custom.js",
+  "src/js/timetable/ics-export.js",
+  "src/js/budget/model.js",
+  "src/js/nutrition/data.js",
+  "src/js/nutrition/model.js",
+  "src/js/timetable/balance.js",
+  "src/js/gym/data.js",
+  "src/js/gym/model.js",
+  "src/js/core/cfg.js",
+  "src/js/faculty/exams.js",
+  "src/js/today/model.js",
+  "src/js/journal/model.js",
+  "src/js/dash/model.js",
+  "src/js/core/quick.js",
+  "src/js/search/find.js",
+];
+
+module.exports = { loadScripts, memoryStorage, stubElement, matchMedia, FILES };

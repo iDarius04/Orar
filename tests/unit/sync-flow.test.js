@@ -1,6 +1,6 @@
 // Fluxul de sincronizare (pull/push/deconectare) cu un Supabase fals, în memorie.
-// Verifică bug-urile care pierdeau date: baza veche după deconectare, baza salvată greșit după push,
-// datele „fără cont” la prima autentificare și editarea închisă de un pull din fundal.
+// Verifică bug-urile care pierdeau date: baza veche după deconectare, baza salvată greșit după push și
+// datele „fără cont” la prima autentificare. Formularele deschise în timpul unui pull sunt în tests/e2e/account.spec.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -54,7 +54,8 @@ function fakeSB(server) {
   return { from: q, auth: { signOut: async () => {} } };
 }
 
-function load({ storage = memoryStorage(), confirmAnswer = true } = {}) {
+// answer = ce apasă utilizatorul în întrebările aplicației (true = primul buton).
+function load({ storage = memoryStorage(), answer = true } = {}) {
   const el = () => ({
     classList: { add() {}, remove() {}, toggle() {} },
     querySelectorAll: () => [],
@@ -73,18 +74,23 @@ function load({ storage = memoryStorage(), confirmAnswer = true } = {}) {
     localStorage: storage,
     document,
     window: { addEventListener() {} },
-    confirm: () => confirmAnswer,
+    __answer: answer,
     setTimeout: (fn) => (ctx.__pending.push(fn), 0),
     clearTimeout() {},
     setInterval: () => 0,
     clearInterval() {},
     location: { reload() {} },
+    __asked: [],
     __pending: [],
   });
   for (const f of ["src/js/timetable/data.js", "src/js/core/state.js", "src/js/sync/sync.js"])
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
-  // Ce ar veni din alte fișiere: validarea completă (clean) și desenarea nu contează aici.
-  vm.runInContext("var clean = (d) => JSON.parse(JSON.stringify(d)); var render = () => {};", ctx);
+  // Ce ar veni din alte fișiere: validarea completă (clean), desenarea și întrebările nu contează aici.
+  vm.runInContext(
+    `var clean = (d) => JSON.parse(JSON.stringify(d)), render = () => {}, toast = () => {};
+     var ask = async (title) => (__asked.push(title), __answer);`,
+    ctx,
+  );
   vm.runInContext(fs.readFileSync(path.join(ROOT, "src/js/sync/auth.js"), "utf8"), ctx, { filename: "auth.js" });
   const run = (e) => vm.runInContext(e, ctx);
   // Rulează push-urile programate (debounce) până nu mai rămâne niciunul.
@@ -109,8 +115,9 @@ test("deconectare + autentificare pe același dispozitiv nu golește datele din 
   await a.flush();
   assert.equal(a.run("S.ser.length"), 1);
   assert.ok(a.storage.getItem("orar-base:u1"));
-  await a.run("$('lo').onclick()");
+  await a.run("logout()");
   assert.equal(a.storage.getItem("orar-base:u1"), null, "baza trebuie ștearsă la deconectare");
+  assert.equal(a.run("S.ser.length"), 0, "datele dispar de pe dispozitiv");
   // din nou autentificare
   a.run("UID = 'u1'");
   await a.run("onUser('a@b.ro')");
@@ -147,14 +154,15 @@ test("deconectarea cu conflict nu raportează succes fără să fi scris pe serv
   a.run("S.ser.push({ id: 1, name: 'Local' }); save()");
   // alt dispozitiv scrie între timp
   server.row = { state: remoteState([{ id: 9, name: "Remote" }]), ts: 900 };
-  await a.run("$('lo').onclick()");
+  await a.run("logout()");
+  assert.deepEqual([...a.run("__asked")], ["Ieși din cont?"], "nu mai întreabă dacă pierde ceva: totul e pe server");
   const ids = server.row.state.ser.map((x) => x.id).sort();
   assert.deepEqual(ids, [1, 9], "modificarea locală ajunge pe server, combinată cu cea de pe celălalt dispozitiv");
 });
 
 test("datele folosite fără cont sunt combinate cu contul la prima autentificare", async () => {
   const server = { row: { state: remoteState([{ id: 9, name: "Din cont" }]), ts: 500 } };
-  const a = load({ confirmAnswer: true });
+  const a = load({ answer: true });
   a.run("x => SB = x")(fakeSB(server));
   a.run("S.ser.push({ id: 1, name: 'Fără cont' }); S.ts = 100; loc()");
   a.run("UID = 'u1'");
@@ -166,7 +174,7 @@ test("datele folosite fără cont sunt combinate cu contul la prima autentificar
 
 test("fără acord, datele fără cont nu ajung în cont, dar rămâne o copie locală", async () => {
   const server = { row: { state: remoteState([{ id: 9, name: "Din cont" }]), ts: 500 } };
-  const a = load({ confirmAnswer: false });
+  const a = load({ answer: false });
   a.run("x => SB = x")(fakeSB(server));
   a.run("S.ser.push({ id: 1, name: 'Fără cont' }); S.ts = 100; loc()");
   a.run("UID = 'u1'");
@@ -207,26 +215,70 @@ test("verificarea periodică nu descarcă toată starea când nimic nu s-a schim
   assert.deepEqual(server.row.state.ser.map((x) => x.id).sort(), [10, 11, 9]);
 });
 
-test("un pull din fundal nu închide editarea în curs", async () => {
+test("offline la deconectare: întreabă și, dacă rămâi, nu șterge nimic", async () => {
   const server = { row: { state: remoteState([{ id: 9, name: "A" }]), ts: 500 } };
   const a = load();
   a.run("x => SB = x")(fakeSB(server));
   a.run("UID = 'u1'; localStorage.setItem('orar-user', 'u1')");
   await a.run("onUser('a@b.ro')");
   await a.flush();
-  a.run("ed = { id: 9, one: false }");
+  a.run("S.ser.push({ id: 1, name: 'Nesalvat' }); save()");
+  // Rețeaua cade: orice cerere aruncă eroare. Utilizatorul confirmă ieșirea, apoi alege să rămână.
+  a.run("SB = { from: () => { throw new Error('offline'); }, auth: { signOut: async () => {} } }");
+  a.run("ask = async (title) => (__asked.push(title), __asked.length == 1)");
+  await a.run("logout()");
+  assert.deepEqual([...a.run("__asked")], ["Ieși din cont?", "Ultimele modificări nu s-au salvat în cont"]);
+  assert.equal(a.run("UID"), "u1");
+  assert.equal(a.run("S.ser.length"), 2);
+});
+
+test("„fără cont” e ținut minte până intri într-un cont", async () => {
+  const a = load();
+  a.run("$('sk').onclick()");
+  assert.equal(a.run("isGuest()"), true);
+  a.run("x => SB = x")(fakeSB({ row: null }));
+  a.run("UID = 'u1'");
+  await a.run("onUser('a@b.ro')");
+  assert.equal(a.run("isGuest()"), false);
+});
+
+test("varianta veche a aplicației a scris ultima: absențele, temele și mutările din semestrul II nu se pierd", async () => {
+  const dx = { "2027-03-01|U:5": { del: 1, u: 1 }, "2026-12-07|F:FBD:Curs:0:10": { del: 1, u: 1 } },
+    mine = Object.assign(remoteState([{ id: 9, name: "A" }]), {
+      dx,
+      fac: { abs: [{ id: 1, k: "x" }] },
+      todo: [{ id: 2, n: "T" }],
+    }),
+    server = { row: { state: mine, ts: 500 } },
+    a = load();
+  a.run("x => SB = x")(fakeSB(server));
+  a.run("UID = 'u1'; localStorage.setItem('orar-user', 'u1')");
+  await a.run("onUser('a@b.ro')");
+  await a.flush();
+  // Telefonul cu varianta veche: adaugă ceva, șterge o anulare din semestrul I; cheile noi și semestrul II lipsesc.
   server.row = {
     state: remoteState([
       { id: 9, name: "A" },
-      { id: 10, name: "B" },
+      { id: 10, name: "De pe telefon" },
     ]),
-    ts: 600,
+    ts: 900,
   };
   await a.run("pull()");
-  assert.equal(a.run("S.ser.length"), 2);
-  assert.deepEqual(a.run("ed && ed.id"), 9);
-  // dacă programul editat a fost șters pe celălalt dispozitiv, editarea se închide
-  server.row = { state: remoteState([{ id: 10, name: "B" }]), ts: 700 };
-  await a.run("pull()");
-  assert.equal(a.run("ed"), null);
+  await a.flush();
+  const st = JSON.parse(a.run("JSON.stringify(S)"));
+  assert.deepEqual(
+    st.ser.map((x) => x.id),
+    [9, 10],
+    "ce a adăugat telefonul ajunge aici",
+  );
+  assert.equal(st.fac.abs.length, 1);
+  assert.equal(st.todo.length, 1);
+  assert.deepEqual(
+    Object.keys(st.dx),
+    ["2027-03-01|U:5"],
+    "ștergerea din semestrul I se respectă, semestrul II rămâne",
+  );
+  // Și ajung înapoi în cont.
+  assert.equal(server.row.state.fac.abs.length, 1);
+  assert.deepEqual(Object.keys(server.row.state.dx), ["2027-03-01|U:5"]);
 });

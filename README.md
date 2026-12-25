@@ -1,6 +1,14 @@
 # Orarul meu (cu cont propriu, Supabase)
 
-Site static: îl pui pe un hosting gratuit, te autentifici cu emailul și parola ta, iar orarul (schimburi de laborator, program de muncă, modificări pe săptămâni) se sincronizează între laptop și telefon.
+Orarul facultății, turele, temele, examenele și banii, într-un singur loc. Site static: îl pui pe un hosting gratuit, te autentifici cu emailul și parola ta, iar datele se sincronizează între laptop și telefon.
+
+- **Azi:** tabloul tău de widgeturi: ce urmează, programul zilei, temele, examenele, banii. Le muți, le redimensionezi și adaugi altele.
+- **Orar:** ziua, săptămâna și luna; mutări și anulări doar de data asta; suprapuneri cu soluții; tipărire.
+- **Facultate:** prezența cu limitele ei, teme, plan de studiu pentru examene, note și medie, orarul semestrului II.
+- **Muncă:** turele puse pe calendar, ore plătite, plata pe lună.
+- **Bani:** buget, cheltuieli, plăți fixe, bonuri de masă, planuri.
+- **Sală, Mâncare, Jurnal,** plus căutare în toate.
+- **Aspectul tău:** culoarea, fundalul, cardurile, spațierea și ordinea paginilor se aleg din Setări.
 
 ## Pașii (≈15 minute)
 
@@ -9,7 +17,7 @@ Site static: îl pui pe un hosting gratuit, te autentifici cu emailul și parola
 3. **Cheile.** _Project Settings → API_ (sau _API Keys_): copiezi **Project URL** și cheia **anon / publishable**. Le pui în `config.js`. Cheia anon e publică prin design; **nu pune niciodată cheia `service_role`**.
 4. **Autentificare.** _Authentication → Providers → Email_: pentru uz personal poți dezactiva _Confirm email_ (altfel primești un email de confirmare la crearea contului).
 5. **Hosting.** Pune folderul pe un hosting static gratuit: Netlify (Drop: tragi folderul în pagină), Cloudflare Pages, Vercel sau GitHub Pages. Rezultă un link `https://…`.
-6. **URL-ul site-ului.** În Supabase: _Authentication → URL Configuration_ → _Site URL_ = linkul de la pasul 5.
+6. **URL-ul site-ului.** În Supabase: _Authentication → URL Configuration_ → _Site URL_ = linkul de la pasul 5; adaugă-l și la _Redirect URLs_ (altfel linkul din „Am uitat parola” nu ajunge în aplicație).
 7. **Contul.** Deschizi linkul, apeși _Creează cont_ (email + parolă), apoi te autentifici.
 8. **Blochezi înregistrările noi** (recomandat): _Authentication → Sign In / Providers_ → dezactivezi _Allow new users to sign up_. Contul tău rămâne.
 
@@ -19,9 +27,9 @@ Deschizi același link în browser și te autentifici cu același email și acee
 
 ## Cum funcționează
 
-- Datele sunt într-un singur rând pe utilizator (`orar_data`, JSON). Ultima modificare câștigă; aplicația verifică la fiecare 20 de secunde și când revii în pagină.
+- Datele sunt într-un singur rând pe utilizator (`orar_data`, JSON). Schimbările de pe două dispozitive se combină; aplicația verifică la fiecare 20 de secunde și când revii în pagină.
 - Funcționează și offline (se deschide din cache), iar modificările se trimit când ai din nou internet.
-- _Exportă datele (.json)_ / _Importă din fișier_ pentru copii de siguranță.
+- Copii de siguranță: una automată pe zi, pe dispozitiv, și un fișier descărcat din _Setări → Copie de siguranță_.
 
 ## De știut
 
@@ -40,7 +48,8 @@ npm run test:e2e # teste în browser (Playwright)
 ```
 
 - Structura codului și regulile importante: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Designul, graficele și cum adaugi un widget: [docs/DESIGN.md](docs/DESIGN.md)
 - Cum lucrăm (branch-uri, PR-uri, CI): [CONTRIBUTING.md](CONTRIBUTING.md)
 
 La publicare pe hosting sunt suficiente fișierele aplicației (`index.html`, `config.js`, `sw.js`,
-`manifest.webmanifest`, `icon.svg`, `src/`); restul (teste, unelte) nu e folosit de browser.
+`manifest.webmanifest`, `icon.svg`, `icon-maskable.svg`, `src/`); restul (teste, unelte) nu e folosit de browser.

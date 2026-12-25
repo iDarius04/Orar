@@ -1,21 +1,13 @@
 // Blocurile de studiu propuse de Echilibru (balStudy / balAddStudy în src/js/timetable/balance.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const FILES = [
-  "src/js/timetable/data.js",
-  "src/js/core/state.js",
-  "src/js/timetable/model.js",
-  "src/js/timetable/deadlines.js",
-  "src/js/timetable/balance.js",
-];
 const W = 2,
   T = W * 7; // luni, 12.10.2026
 
 function load() {
-  const app = loadScripts(FILES);
-  app.get(`globalThis.isK = (k) => typeof k == "string" && /^\\d{4}-\\d\\d-\\d\\d$/.test(k)`);
+  const app = loadScripts(FILES, { globals: { matchMedia } });
   app.get(`F.length = 0; for (const c in L) delete L[c]; S.struct = 0; S.dl = []; S.cfg = {}`);
   app.get(`globalThis.saved = 0; globalThis.save = () => saved++; globalThis.render = () => {}`);
   let id = 1;
@@ -114,17 +106,16 @@ test("două termene nu primesc același interval; examenele intră ca termene", 
   );
 });
 
-test("balAddStudy: adaugă în S.one (doar săptămâna lui) și salvează; dezactivat → nicio propunere", () => {
+test("balAddStudy: adaugă în S.one (doar săptămâna lui); dezactivat → nicio propunere", () => {
   const app = load();
   app.due(T + 2, "Proiect");
   app.get(`balAddStudy(balStudy(${T}, 9)[0])`);
   const q = JSON.parse(JSON.stringify(app.get("S.one[S.one.length - 1]")));
-  assert.equal(q.name, "Studiu · Proiect");
+  assert.equal(q.name, "Studiu: Proiect");
   assert.equal(q.kind, "personal");
   assert.equal(q.wk, "2026-10-12");
   assert.deepEqual(q.days, [0]);
   assert.equal(q.e - q.s, 1.5);
-  assert.equal(app.get("saved"), 1);
   assert.equal(app.study(9)[0].added, true);
   app.get(`S.cfg.bal = { on: false }`);
   assert.deepEqual(app.study(9), []);

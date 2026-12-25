@@ -31,16 +31,6 @@ const TT_TZID = "Europe/Bucharest",
     "END:VTIMEZONE",
   ];
 
-// Textele sunt salvate cu entități HTML (&amp; &lt; ...); în calendar vrem textul brut. &amp; se decodează ultimul,
-// altfel „&amp;lt;” (adică textul „&lt;” tastat de utilizator) ar deveni „<”.
-const ttUnesc = (s) =>
-  String(s == null ? "" : s)
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&");
-
 // Escaparea valorilor TEXT (RFC 5545 §3.3.11): \ ; , și liniile noi.
 const ttIcsText = (s) =>
   String(s == null ? "" : s)
@@ -120,44 +110,63 @@ function buildIcs(events, nowDate) {
   return L.map(ttFold).join("\r\n") + "\r\n";
 }
 
-// Adună evenimentele de exportat din starea curentă (orar + termene).
-function ttIcsEvents() {
+// Alarmele alese în Setări, în minute înainte (0 = fără): c = ore de la facultate, w = ture, p = personal și sală,
+// x = examene, t = teme. Se țin minte pe dispozitiv (localStorage["orar-ics"]).
+const ICS_DEF = { c: 0, w: 0, p: 0, x: 1440, t: 720 };
+function icsOpts() {
+  let o = null;
+  try {
+    o = JSON.parse(localStorage.getItem("orar-ics"));
+  } catch (e) {}
+  const r = Object.assign({}, ICS_DEF);
+  for (const k in r) if (o && Number.isFinite(o[k]) && o[k] >= 0 && o[k] <= 10080) r[k] = o[k];
+  return r;
+}
+const icsAlarm = (min) =>
+  min ? [min % 1440 ? "-PT" + (min % 60 ? min + "M" : min / 60 + "H") : "-P" + min / 1440 + "D"] : [];
+
+// Adună evenimentele de exportat din starea curentă (orar, ture, examene, teme). from = prima zi (implicit tot).
+function ttIcsEvents(from = "", al = ICS_DEF) {
   const ev = [];
   for (let w = 0; w < NW; w++)
     items(w).forEach((x) => {
-      if (x.xc || x.g) return;
-      const ex = !!x.xm || !!S.exam[x.od + "|" + x.key];
-      if (!(x.k == "Personal" || !off(w, x.d) || ex || x.mv)) return;
+      if (x.xc || x.g || dkey(w, x.d) < from) return;
+      const ex = !!x.xm || !!S.exam[x.od + "|" + x.key],
+        pr = x.k == "Personal",
+        b = pr ? null : fcBld(x.r);
+      if (!(pr || !off(w, x.d) || ex || x.mv)) return;
       ev.push({
         uid: "tt-" + x.od + "-" + x.key.replace(/[^A-Za-z0-9]+/g, "_") + "@orar.app",
         date: dkey(w, x.d),
         s: x.s,
         e: x.e,
-        summary: (ex ? "EXAMEN: " : "") + ttUnesc(nm(x)),
-        location: x.r ? ttUnesc(x.r) : "",
-        alarms: ex ? ["-P1D", "-PT2H"] : [],
+        // „Examen Statistică” scris de tine nu mai primește încă un „Examen” în față.
+        summary:
+          (ex && !/^examen/i.test(nm(x)) ? "Examen: " : "") +
+          ttUnesc(nm(x)) +
+          (pr || ex ? "" : " (" + x.k.toLowerCase() + ")"),
+        location: [ttUnesc(x.r || ""), b && b.name + (b.addr ? ", " + b.addr : "")].filter(Boolean).join(", "),
+        // La examene, pe lângă alarma aleasă, încă una cu 2 ore înainte.
+        alarms: ex
+          ? icsAlarm(al.x).concat(al.x && al.x != 120 ? ["-PT2H"] : [])
+          : icsAlarm(!pr ? al.c : isWorkShift(x) ? al.w : al.p),
       });
     });
-  DL().forEach((q) =>
-    ev.push({
-      uid: "dl-" + q.id + "@orar.app",
-      date: q.d,
-      allDay: true,
-      summary: "Termen: " + ttUnesc(q.name),
-      alarms: ["-PT12H"],
-    }),
-  );
+  tdAll()
+    .filter((q) => q.d && !q.ok && q.d >= from)
+    .forEach((q) =>
+      ev.push(
+        Object.assign(
+          {
+            uid: "dl-" + q.id + "@orar.app",
+            date: q.d,
+            summary: "Termen: " + q.n,
+            alarms: icsAlarm(al.t),
+          },
+          // Cu oră: un eveniment de 15 minute care se termină la termen; altfel, toată ziua.
+          q.h > 0.25 ? { s: q.h - 0.25, e: q.h } : { allDay: true },
+        ),
+      ),
+    );
   return ev;
 }
-
-$("icsb").onclick = () => {
-  const blob = new Blob([buildIcs(ttIcsEvents(), new Date())], { type: "text/calendar;charset=utf-8" }),
-    url = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = url;
-  a.download = "orar.ics";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};

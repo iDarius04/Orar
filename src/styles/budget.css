@@ -1,611 +1,839 @@
-/* Taburile Orar/Bani și tot ce ține de buget (Bani). */
-#tabs {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-#tabs button.on {
-  border-color: var(--acc);
-  background: var(--acc);
-  color: var(--onacc);
-  font-weight: 600;
-}
-@media (max-width: 720px) {
-  /* Taburile rămân vizibile la derulare. În Orar, #top (sticky) se așază sub ele. */
-  #tabs {
-    position: sticky;
-    top: env(safe-area-inset-top, 0px);
-    z-index: 40;
-    box-sizing: border-box;
-    height: var(--tabs-h);
-    margin: 0;
-    padding: 6px 12px;
-    background: var(--bg);
-  }
-  #tabs button {
-    flex: 1;
-    min-height: 44px;
-  }
-}
-#mn {
-  display: none;
-}
-.mk {
+/* Bani: cât poți cheltui azi, bugetul lunii, graficul, categoriile, lista și celelalte părți ale paginii. */
+.mocol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  margin: 10px 0;
+  gap: var(--gap);
+  min-width: 0;
 }
-.mk > div {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  padding: 8px 10px;
+/* Culoarea aleasă de tine pentru o categorie. Luminozitatea e ținută între limite, ca să se vadă pe ambele teme. */
+.moc,
+.mosp {
+  --la: 0.58;
+  --lb: 0.88;
 }
-.mk b {
-  display: block;
-  font-size: 18px;
+:root[data-theme="light"] :is(.moc, .mosp) {
+  --la: 0.4;
+  --lb: 0.66;
 }
-.mk .fin {
-  border-color: var(--acc);
+.moc {
+  background: var(--cc);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 25%, transparent);
 }
-.neg {
-  color: var(--bad);
+@supports (color: oklch(from red l c h)) {
+  .moc {
+    background: oklch(from var(--cc) clamp(var(--la), l, var(--lb)) c h);
+    box-shadow: none;
+  }
+  .mosp .vp i {
+    background: oklch(from var(--tn) clamp(var(--la), l, var(--lb)) c h);
+  }
 }
-.mr {
+
+/* ===== Primul ecran: azi, bugetul lunii, luna pe scurt ===== */
+.motop {
+  display: grid;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.motop > .card {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--pc);
+}
+.motop h2 {
+  font-weight: 550;
+  font-size: 15px;
+}
+@media (min-width: 700px) {
+  .motop {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mofac,
+  .mobud.new {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 700px) and (max-width: 1199px) {
+  .mofac dl {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+  .mofac dl > div:nth-child(n) {
+    padding-block: 8px;
+    border-top: 1px solid var(--rule-2);
+  }
+  .mofac dl > div:nth-child(-n + 2) {
+    border-top-color: transparent;
+  }
+}
+/* Sub conținut, cardurile stau pe două coloane care se umplu pe rând, fără goluri lângă unul înalt. */
+@media (min-width: 700px) and (max-width: 1159px) {
+  #mn [data-k="mo-luna"] .notes {
+    display: block;
+    columns: 2;
+    column-gap: var(--gap);
+  }
+  #mn [data-k="mo-luna"] .notes > section {
+    break-inside: avoid;
+    margin-bottom: var(--gap);
+  }
+}
+@media (min-width: 1200px) {
+  .motop {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mofac {
+    grid-column: auto;
+  }
+  .mobud.new {
+    grid-column: span 2;
+  }
+  /* Nimic notat încă: întrebarea în stânga, câmpul în dreapta. */
+  .motop > .mobud.new:last-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    align-items: center;
+    gap: 14px 48px;
+  }
+}
+.mohow {
+  gap: 10px;
+  margin-top: 8px;
+}
+.mohow .lk {
+  min-height: 0;
+  font-size: inherit;
+}
+/* Cifra cea mai mare de pe pagină. */
+.mobig {
+  container-type: inline-size;
+  gap: 14px;
+}
+.mobig > .vn {
+  margin-top: 4px;
+  font-size: clamp(52px, 27cqi, 88px);
+}
+.mobig.long > .vn {
+  font-size: clamp(38px, 17cqi, 58px);
+}
+.mobig.bad {
+  color: inherit;
+}
+.mobig.bad > .vn {
+  color: var(--red);
+}
+.mobig p {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.mobig .vm {
+  margin-top: auto;
+}
+/* Cadranul bugetului. */
+.molef .sh {
+  align-items: center;
+  margin-bottom: 0;
+}
+.molef .ib {
+  margin: -8px -8px -4px 0;
+}
+.molef .vg {
+  max-width: 280px;
+  margin-block: auto;
+}
+.vg.long .vn {
+  font-size: clamp(20px, 13.4cqi, 34px);
+}
+.molef .st {
+  margin-top: 8px;
+  text-align: center;
+}
+/* Semnul din grafic, arătat și în text. */
+.mogk {
+  display: inline-block;
+  width: 2px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  background: var(--ink-2);
+}
+.mogk.h {
+  width: 14px;
+  height: 2px;
+  vertical-align: 4px;
+}
+.mobud {
+  gap: 14px;
+}
+.mobud .st {
+  margin-top: 4px;
+  max-width: 52ch;
+}
+.mobud form {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+}
+.mofac dl {
+  display: grid;
+  margin-block: auto;
+}
+.mofac dl div {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--ln);
+  gap: 14px;
+  padding: 8px 0;
 }
-.mbar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--ln);
-  overflow: hidden;
-  margin: 2px 0 6px;
+.mofac dl div + div {
+  border-top: 1px solid var(--rule-2);
 }
-.mbar i {
+@media (max-width: 699px), (min-width: 1200px) {
+  .mofac dl div:last-child {
+    padding-bottom: 0;
+  }
+}
+.mofac small {
   display: block;
-  height: 100%;
-  background: var(--acc);
+  line-height: 1.35;
+  color: var(--ink-2);
 }
-.wait {
-  background: var(--card);
-  border: 1px dashed var(--acc);
-  border-radius: 10px;
-  padding: 10px;
-  margin: 8px 0;
+.mofac dd {
+  font: 400 19px/1.2 var(--disp);
+  white-space: nowrap;
 }
-.dn {
-  width: min(78vw, 280px);
-  margin: 6px auto;
-  display: block;
+.mosoon .li:first-child {
+  padding-top: 0;
 }
-.dn text {
-  fill: currentColor;
-  text-anchor: middle;
+.mosoon .li:last-child {
+  padding-bottom: 0;
 }
-.dn .neg {
-  fill: var(--bad);
+.mosoon .li {
+  min-height: 0;
 }
-.mf {
+@media (max-width: 599px) {
+  .moroll {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== Graficul ===== */
+.mogr .sh {
+  align-items: center;
+  margin-bottom: 26px;
+}
+.mogx {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 10px;
+}
+
+/* ===== Adăugarea unei cheltuieli: un rând pe ecran mare, două câte două pe telefon ===== */
+.moadd {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 6px 0;
-}
-.mf > * {
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 38px;
-}
-.mf .full {
-  grid-column: 1/-1;
-}
-i.dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  flex: none;
-  display: inline-block;
-}
-.cr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  cursor: pointer;
-}
-.cr .cb {
-  flex: 1;
-}
-.tx {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--ln);
-}
-.tx b {
-  font-size: 16px;
-  display: block;
-}
-.tx small {
-  opacity: 0.7;
-}
-.tx .am {
-  font-weight: 700;
-  white-space: nowrap;
-}
-.tx.sv b::before {
-  content: "💰 ";
-}
-.cfg {
-  display: grid;
-  grid-template-columns: 34px 1fr 64px auto auto;
-  gap: 6px;
-  align-items: center;
-  margin: 6px 0;
-}
-.cfg input[type="color"] {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-}
-.cfg input:not([type]),
-.cfg input[inputmode] {
-  min-width: 0;
-  width: 100%;
-}
-.mc-tag.mc-exam {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mc-day.has-exam .mc-tags {
-  flex-direction: column;
-}
-@media (pointer: coarse) {
-  #tabs button,
-  #mn button,
-  #mn select,
-  #mn input {
-    min-height: 44px;
-  }
-  #mn .tx .am button,
-  #mn .cfg button,
-  #mn .bar button {
-    min-width: 44px;
-  }
-}
-#qqa {
-  margin: 10px 0;
-  font-size: 13px;
-}
-#qqa summary {
-  cursor: pointer;
-  opacity: 0.55;
-  padding: 6px 0;
-}
-#qqa[open] summary {
-  opacity: 1;
-}
-.mc-dl {
-  background: #e0a000;
-  color: #000;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tx.off {
-  opacity: 0.45;
-}
-.tx.off b {
-  text-decoration: line-through;
-}
-.chs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  grid-column: 1/-1;
-  min-height: 0 !important;
-}
-.ch2 {
-  position: relative;
-}
-.ch2 input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.ch2 span {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 16px;
-  border: 2px solid var(--cc);
-  cursor: pointer;
-  font-size: 14px;
-}
-.ch2 input:checked + span {
-  background: var(--cc);
-  color: #fff;
-}
-.ch2 input:focus-visible + span {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-.fc {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 16px;
-  padding: 12px;
-  margin: 12px 0;
-}
-.fh {
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.fh small {
-  font-weight: 400;
-  color: var(--mut);
-  margin-left: 6px;
-}
-.amt {
-  font-size: 24px !important;
-  font-weight: 700;
-}
-.pr {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  padding: 8px 0;
-  border-top: 1px solid var(--ln);
-  opacity: 0.6;
+  align-items: end;
 }
-.pr.on {
-  opacity: 1;
+.moadd .fl {
+  grid-template-columns: minmax(0, 1fr);
 }
-/* Comutatorul planului: nu se micșorează și nu intră peste nume. */
-.pr .tgl {
-  flex: none;
-  display: block;
+.moadd .btn {
+  grid-column: 1 / -1;
+  min-height: 44px;
 }
-.pr .pn {
-  flex: 1;
-  min-width: 0;
+@media (min-width: 900px) {
+  .moadd {
+    grid-template-columns: 96px minmax(110px, 1.3fr) minmax(110px, 1fr) 150px auto;
+  }
+  .moadd.two {
+    grid-template-columns: 130px 1fr auto;
+  }
+  .moadd .btn {
+    grid-column: auto;
+    min-height: 42px;
+  }
 }
-.pr .pn small {
-  display: block;
-  color: var(--mut);
-}
-.pr .am {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.pr .am button {
-  min-height: 0;
-  padding: 3px 8px;
-  border-radius: 12px;
-  font-size: 13px;
-}
-.sim {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  text-align: center;
-  padding: 8px;
-  margin-bottom: 6px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--acc) 8%, var(--card));
-}
-.sim small {
-  display: block;
-  color: var(--mut);
-  font-size: 12px;
-}
-.sim b {
-  font-size: 22px;
-}
-#mn .tgl input[type="checkbox"] {
-  width: 46px;
-  height: 26px;
-  border-radius: 13px;
-  margin: 0;
-  display: block;
-  position: relative;
-  border: 0;
-  background: var(--ln);
-}
-#mn .tgl input[type="checkbox"]::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  transform: none;
-  margin: 0;
-  transition: left 0.15s;
-}
-#mn .tgl input[type="checkbox"]:checked {
-  background: var(--acc);
-}
-#mn .tgl input[type="checkbox"]:checked::after {
-  left: 23px;
-  transform: none;
-}
-.tk {
-  border: 2px dashed #e0892b;
-  border-radius: 16px;
-  padding: 12px;
-  margin: 12px 0;
-  background: color-mix(in srgb, #e0892b 8%, var(--card));
-}
-.tkb {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin: 6px 0;
-}
-.tkb b {
-  font-size: 28px;
-  display: block;
-}
-.tkb small {
-  color: var(--mut);
-}
-.tkr {
-  text-align: right;
-  font-size: 12px;
-  color: var(--mut);
-}
-.tkx {
-  margin-top: 8px;
-}
-.dcol {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.dcol .dv {
-  flex: none;
-}
-.dcol .dn {
-  max-width: 130px;
-  margin: 0 auto;
-}
-.tx .am button[data-a="pd"] {
-  font-size: 12px;
-  padding: 2px 9px;
-  min-height: 0;
-  border-radius: 12px;
-}
-.tx .am .pdd {
-  background: var(--acc);
-  border-color: var(--acc);
-  color: var(--onacc);
-}
-.fab {
-  position: fixed;
-  right: 16px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--acc);
-  color: var(--onacc);
-  border: 0;
-  font-size: 30px;
-  line-height: 1;
-  padding: 0;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  z-index: 20;
-}
-.qs {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.qs > div {
-  background: var(--card);
-  width: 100%;
-  max-width: 520px;
-  border-radius: 18px 18px 0 0;
-  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box;
-}
-.qs input {
-  width: 100%;
-  box-sizing: border-box;
-  font-size: 24px;
-  padding: 8px;
-  margin-top: 8px;
-}
-.qs .ch {
+/* Ce cumperi des: numele și categoria dintr-o apăsare. */
+.moft {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   margin-top: 12px;
 }
-.qs .ch button {
-  border-radius: 18px;
-  padding: 8px 14px;
-  border: 2px solid var(--cc);
-  background: none;
+.moft > span {
+  margin-right: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
 }
-#mn input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  margin: 0 8px 0 0;
-  vertical-align: middle;
-  border: 2px solid var(--mut);
-  border-radius: 7px;
-  background: var(--card);
-  display: inline-grid;
-  place-content: center;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-}
-#mn input[type="checkbox"]::after {
-  content: "";
-  width: 6px;
-  height: 11px;
-  border: solid #fff;
-  border-width: 0 2.5px 2.5px 0;
-  transform: rotate(45deg) scale(0);
-  margin-top: -2px;
-  transition: transform 0.15s;
-}
-#mn input[type="checkbox"]:checked {
-  background: var(--acc);
-  border-color: var(--acc);
-}
-#mn input[type="checkbox"]:checked::after {
-  transform: rotate(45deg) scale(1);
-}
-#mn input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-.dw {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 480px;
-  margin: 6px auto;
-}
-.dw > .dn {
-  flex: 1.7 1 0;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-}
-.dv {
-  flex: 1 1 0;
-  min-width: 0;
-  cursor: pointer;
-}
-.dv .dn {
-  width: 100%;
-  margin: 0;
-}
-.cng {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-  margin: 8px 0;
-}
-.cnc {
-  --cc: var(--acc);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 2px;
-  padding: 12px 8px 10px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--cc) 35%, var(--ln));
-  border-top: 5px solid var(--cc);
-  background: color-mix(in srgb, var(--cc) 9%, var(--card));
-}
-.cnc .nm {
-  font-weight: 700;
-  font-size: 15px;
-  max-width: 100%;
-  padding: 0 22px;
+.moft .chip {
   overflow: hidden;
+  max-width: 180px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cnc .big {
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--cc);
-  margin: 6px 0 2px;
-}
-.cnc .tt {
-  font-size: 12px;
-  color: var(--mut);
-}
-.cnc .tt b {
-  color: var(--fg);
-}
-.cnc .row {
+
+/* ===== Lista, pe zile ===== */
+.moday {
   display: flex;
-  gap: 16px;
-  margin-top: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule-2);
 }
-.cnc .row button {
-  width: 50px;
-  height: 50px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 28px;
-  line-height: 1;
+.moday .d {
+  font-weight: 400;
+  color: var(--ink-2);
 }
-.cnc .row .pl {
-  background: var(--cc);
-  border-color: var(--cc);
-  color: #fff;
-}
-.cnc .ed {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-}
-.cnc .ed button {
-  border: 0;
-  background: none;
-  min-height: 0;
-  padding: 3px 5px;
-  font-size: 13px;
-  opacity: 0.55;
-}
-.cnn {
+#mol h2 {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 150px;
-  border: 2px dashed var(--ln);
-  border-radius: 16px;
+  gap: 9px;
+}
+#mol .moday {
+  color: var(--ink-2);
+}
+#mol .sh + .moday {
+  margin-top: 4px;
+}
+#mol .li {
+  min-height: 42px;
+}
+#mol .li .d,
+.mobl .r {
+  font-size: 16px;
+}
+@media (min-width: 700px) {
+  #mol .li .g {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+}
+.mofoot {
+  margin-top: 14px;
+}
+
+/* ===== Categoriile lunii ===== */
+.mosp {
+  margin: 14px 0 6px;
+}
+.mocs button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1px 9px;
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+  padding: 9px 10px 7px;
+  border-color: transparent;
   background: none;
-  color: var(--mut);
   font-size: 15px;
+  font-weight: 400;
+  text-align: left;
 }
-/* Editarea pe loc a unei sume (plată recurentă, plan, preț contor). */
-.mf.inl {
-  margin: 6px 0 10px;
+.mocs button:hover {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
 }
-.cnc .mf.inl {
+.mocs [aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--pen) 45%, transparent);
+  background: var(--pen-bg);
+}
+.mocs .dot {
+  align-self: center;
+}
+.mocs b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.mocs small {
+  grid-column: 2 / -1;
+  color: var(--ink-2);
+}
+.mocs .vm {
+  grid-column: 1 / -1;
+  margin-top: 7px;
+}
+.mocs + h3 {
+  margin-top: 12px;
+}
+.movc .vn {
+  display: block;
+  font-size: 30px;
+}
+.movc .st {
+  margin: 4px 0 12px;
+}
+/* Ultimele șase luni: fiecare coloană deschide luna ei. */
+.mosix {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 14px 0 8px;
+}
+.mosix button {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
   width: 100%;
+  min-height: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
 }
-.cnc .mf.inl input {
+.mosix button:hover {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.mosix span {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 92px;
+  border-bottom: 1px solid var(--rule);
+}
+.mosix i {
+  width: 18px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(to top, color-mix(in oklab, var(--tn) 22%, transparent), var(--tn));
+  opacity: 0.62;
+}
+.mosix .over {
+  --tn: var(--red);
+}
+.mosix u {
+  position: absolute;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 2px;
+  background: var(--ink-2);
+}
+.mosix [aria-current] {
+  color: var(--ink);
+}
+.mosix [aria-current] i {
+  opacity: 1;
+}
+
+/* ===== Capul celorlalte părți ===== */
+/* Două cifre alături: numele, cifrele și explicațiile stau pe aceleași rânduri și când un nume se rupe în două. */
+.mohd > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  grid-template-rows: auto auto auto;
+  gap: 8px clamp(18px, 5vw, 56px);
+}
+.mohd > div:first-child > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.mohd h2 {
+  align-self: end;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.mohd .vn {
+  font-size: clamp(28px, 8vw, 46px);
+}
+.mohd .bad {
+  color: inherit;
+}
+.mohd .bad .vn {
+  color: var(--red);
+}
+.mohd > .vm,
+.mospl {
+  margin-top: 18px;
+}
+.mospl {
+  display: grid;
+  gap: 10px;
+}
+.mogap {
+  margin-bottom: 18px;
+}
+.mofo {
+  margin-top: 10px;
+}
+
+/* ===== Plăți fixe: zilele lunii pe un fir ===== */
+.mofl > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 36px minmax(0, 1fr) auto;
+  align-items: center;
+}
+.mofl > li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 45px;
+  width: 1px;
+  background: var(--rule);
+}
+.mofl > li:first-child::before {
+  top: 50%;
+}
+.mofl > li:last-child::before {
+  bottom: 50%;
+}
+.mofd {
+  font: 400 17px/1 var(--disp);
+  text-align: right;
+  color: var(--ink-2);
+}
+.mofx label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+.mofx .tkc {
+  border-radius: 50%;
+  background: var(--paper);
+}
+.mofx .tkc:checked {
+  background: var(--pen);
+}
+.mofx.late .tkc {
+  border-color: var(--red);
+}
+.mofx > button {
   min-width: 0;
-  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mofx > button:hover b {
+  color: var(--pen);
+}
+.mofx small {
+  display: block;
+  color: var(--ink-2);
+}
+.mofx > .d {
+  font-size: 16px;
+}
+.mofx.pd > .d {
+  color: var(--ink-2);
+}
+.mofn {
+  height: 26px;
+  font: 550 13px/1 var(--disp);
+  color: var(--pen);
+}
+.mofn .mofd {
+  color: inherit;
+}
+.mofn i {
+  position: relative;
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pen);
+  box-shadow: 0 0 0 4px var(--pen-bg);
+}
+
+/* ===== Bonuri de masă ===== */
+.mobon {
+  display: grid;
+  gap: 18px 40px;
+  align-items: center;
+}
+@media (min-width: 600px) {
+  .mobon {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+.mokv div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule-2);
+}
+.mokv dt {
+  color: var(--ink-2);
+}
+.mobon .ck {
+  margin-top: 6px;
+}
+.mobl {
+  margin-top: 14px;
+}
+
+/* ===== Contoare ===== */
+.mocg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--gap);
+}
+.mocg > ul {
+  display: contents;
+}
+.motl {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--pc);
+}
+.motot {
+  align-content: start;
+}
+.motot .vn {
+  font-size: 54px;
+}
+.motn {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 28px 0 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.motn:hover {
+  background: none;
+}
+.motn:hover b {
+  color: var(--pen);
+}
+.motn small {
+  color: var(--ink-2);
+}
+.motn svg.ic {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+.motv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.motv .vn {
+  font-size: 54px;
+  color: var(--ink);
+  transform-origin: 30% 60%;
+}
+.motb {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px;
+}
+.motb .btn {
+  min-height: 52px;
+  font-size: 20px;
+  font-weight: 400;
+}
+.motb .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.motb svg.ic {
+  width: 22px;
+  height: 22px;
+}
+
+/* ===== Planuri ===== */
+.mopl label {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 32px;
+  margin-left: -4px;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .mopl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .mopl .btn {
+    grid-column: 2 / -1;
+    justify-self: start;
+    margin-bottom: 6px;
+  }
+}
+
+/* ===== Categoriile, ca tabel: câmpurile par text până treci peste ele ===== */
+.mocf li {
+  display: grid;
+  grid-template-columns: 34px auto minmax(0, 1fr) 52px 44px;
+  gap: 0 14px;
+  align-items: center;
+  padding: 10px 0;
+}
+.mofi:first-of-type {
+  grid-column: 2 / 4;
+}
+.mofi:nth-of-type(2) {
+  grid-column: 4 / 6;
+  margin-left: -14px;
+}
+.mocf li,
+.mocfh {
+  border-bottom: 1px solid var(--rule-2);
+}
+.mocf li:last-child {
+  border-bottom: 0;
+}
+.mocf input[type="color"] {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+}
+.mocf input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.mocf input[type="color"]::-webkit-color-swatch {
+  border: 2px solid color-mix(in oklab, var(--ink) 30%, transparent);
+  border-radius: 50%;
+}
+.mocf input[type="color"]::-moz-color-swatch {
+  border: 2px solid color-mix(in oklab, var(--ink) 30%, transparent);
+  border-radius: 50%;
+}
+.mofi {
+  display: grid;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.mofi input {
+  width: calc(100% + 9px);
+  max-width: none;
+  min-height: 36px;
+  margin-left: -9px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+}
+.mofi input:hover:not(:disabled) {
+  border-color: var(--rule);
+}
+.mofi input:focus {
+  border-color: var(--field);
+  background: color-mix(in oklab, var(--desk) 55%, var(--paper));
+}
+.mocf small {
+  color: var(--ink-2);
+}
+.mocf .ck {
+  grid-column: 2;
+  min-height: 44px;
+  font-size: 14px;
+}
+.mocf small {
+  grid-column: 3 / 5;
+  justify-self: end;
+}
+.mocfh {
+  display: none;
+}
+@media (max-width: 899px) {
+  .mocf small span {
+    display: none;
+  }
+  .mofi:first-of-type span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .mofi:first-of-type {
+    align-self: end;
+  }
+}
+@media (pointer: coarse) {
+  .mofi input {
+    min-height: 44px;
+  }
+}
+/* Pe lat, numele coloanelor stau o singură dată, deasupra. */
+@media (min-width: 900px) {
+  .mocf li,
+  .mocfh {
+    grid-template-columns: 34px minmax(0, 1fr) 110px 100px 136px 38px;
+  }
+  .mocf li {
+    padding: 6px 0;
+  }
+  .mocfh {
+    display: grid;
+    gap: 14px;
+    padding-bottom: 6px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .mocfh span:first-child {
+    grid-column: 2;
+  }
+  .mofi:nth-of-type(n) {
+    grid-column: auto;
+    margin-left: 0;
+  }
+  .mofi span,
+  .mocf .ck span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .mocf .ck,
+  .mocf small,
+  .mocf .ib {
+    grid-area: auto;
+    align-self: center;
+  }
+  .mocf .ck {
+    justify-self: start;
+    min-width: 44px;
+  }
+  .mocf small {
+    justify-self: end;
+    text-align: right;
+  }
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
 }

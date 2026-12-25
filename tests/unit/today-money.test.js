@@ -2,16 +2,8 @@
 // iar id-urile lipsă primesc valori stabile.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts, matchMedia } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const FILES = [
-  "src/js/timetable/data.js",
-  "src/js/core/state.js",
-  "src/js/timetable/model.js",
-  "src/js/timetable/view-state.js",
-  "src/js/budget/model.js",
-  "src/js/today/render.js",
-];
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const load = () => loadScripts(FILES, { globals: { matchMedia }, now: "2026-12-07T09:30:00+02:00" });
 

@@ -1,438 +1,772 @@
-/* Tema (variabile, mod întunecat), stiluri de bază și grila orarului pe desktop. */
+/* Culori, litere și elementele de bază. Regulile sunt în docs/DESIGN.md.
+   Ideea: tabloul de bord al săptămânii tale. Un fundal aproape negru, tras spre culoarea aleasă; carduri de sticlă;
+   cifre subțiri cu zecimalele stinse; cadrane luminate. Culoarea spune mereu ceva: accentul = acțiuni și „acum”,
+   categoriile = ture, studiu, sală, personal, termene; roșu = examene, suprapuneri, absențe.
+   Nuanțele (--ah, --h-*) vin din core/look.js. Toate culorile sunt OKLCH cu luminozitate fixă, deci contrastul rămâne
+   peste 4,5:1 la text cu orice nuanță aleasă. */
 :root {
-  --bg: #f6f6f3;
-  --card: #fff;
-  --fg: #1c1c1a;
-  --mut: #6b6b66;
-  --ln: #e0e0da;
-  --s: 75%;
-  --l: 88%;
-  --bd: 55%;
-  --acc: #2f5fd0;
-  --bad: #d03a2f;
-  /* text pe fundal --acc / --bad (contrast AA în ambele teme) */
-  --onacc: #fff;
-  --onbad: #fff;
-  /* pickerele native (dată, oră, select), bifele și barele de derulare urmează tema */
-  color-scheme: light dark;
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #161615;
-    --card: #212120;
-    --fg: #ecece8;
-    --mut: #9a9a94;
-    --ln: #383835;
-    --s: 35%;
-    --l: 24%;
-    --acc: #7ea2ff;
-    --bad: #ff6b5e;
-    --onacc: #10131f;
-    --onbad: #10131f;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #161615;
-  --card: #212120;
-  --fg: #ecece8;
-  --mut: #9a9a94;
-  --ln: #383835;
-  --s: 35%;
-  --l: 24%;
-  --acc: #7ea2ff;
-  --bad: #ff6b5e;
-  --onacc: #10131f;
-  --onbad: #10131f;
+  --ah: 160;
+  --h-work: 80;
+  --h-study: 224;
+  --h-gym: 4;
+  --h-own: 286;
+  --h-task: 42;
+
+  /* Fundal, card, câmp sau element dintr-un card, element apăsat. */
+  --desk: oklch(0.155 0.012 var(--ah));
+  --paper: oklch(0.2 0.014 var(--ah));
+  --paper-2: oklch(0.245 0.016 var(--ah));
+  --paper-3: oklch(0.3 0.02 var(--ah));
+  /* Text: principal, secundar, stins (zecimale, etichete de axă). Toate trec de 4,5:1 pe orice suprafață de mai sus. */
+  --ink: oklch(0.965 0.006 var(--ah));
+  --ink-2: oklch(0.76 0.015 var(--ah));
+  --ink-3: oklch(0.67 0.015 var(--ah));
+  /* Linii: între carduri, între rânduri, marginea câmpurilor (3:1). */
+  --rule: oklch(0.31 0.015 var(--ah));
+  --rule-2: oklch(0.265 0.013 var(--ah));
+  --field: oklch(0.55 0.02 var(--ah));
+  /* Accentul: acțiuni, „acum”, selecția. */
+  --pen: oklch(0.82 0.17 var(--ah));
+  --on-pen: oklch(0.18 0.03 var(--ah));
+  --pen-bg: oklch(0.29 0.05 var(--ah));
+  /* Butonul principal. */
+  --pri-1: oklch(0.38 0.075 var(--ah));
+  --pri-2: oklch(0.28 0.05 var(--ah));
+  --pri-bd: oklch(0.52 0.1 var(--ah));
+  --on-pri: oklch(0.89 0.15 var(--ah));
+  /* Stări. */
+  --red: oklch(0.74 0.16 22);
+  --on-red: oklch(0.18 0.04 22);
+  --red-bg: oklch(0.28 0.065 22);
+  --ok: oklch(0.8 0.15 155);
+  --ok-bg: oklch(0.28 0.05 155);
+  --warn: oklch(0.82 0.14 85);
+  --warn-bg: oklch(0.29 0.05 85);
+  /* Categoriile: --k-… = culoarea plină (grafice, marginea blocurilor), --hl-… = fondul stins pe care stă text --on-hl. */
+  --k-l: 0.69;
+  --k-c: 0.15;
+  --k-class: oklch(0.84 0.014 var(--ah));
+  --k-work: oklch(0.69 0.15 var(--h-work));
+  --k-study: oklch(0.69 0.14 var(--h-study));
+  --k-gym: oklch(0.69 0.17 var(--h-gym));
+  --k-own: oklch(0.6 0.17 var(--h-own));
+  --k-task: oklch(0.69 0.17 var(--h-task));
+  --k-exam: var(--red);
+  --hl-class: oklch(0.29 0.014 var(--ah));
+  --hl-work: oklch(0.31 0.055 var(--h-work));
+  --hl-study: oklch(0.31 0.055 var(--h-study));
+  --hl-gym: oklch(0.31 0.065 var(--h-gym));
+  --hl-own: oklch(0.31 0.07 var(--h-own));
+  --hl-task: oklch(0.31 0.06 var(--h-task));
+  --on-hl: oklch(0.965 0.006 var(--ah));
+  /* Culoarea graficului din jur; un widget sau o pagină o schimbă. */
+  --tn: var(--pen);
+
+  --glow: 1;
+  --shade: oklch(0.08 0.01 var(--ah) / 68%);
+  --desk-dim: color-mix(in srgb, oklch(0.08 0.01 var(--ah)) 68%, var(--edge));
+  --sh: inset 0 1px 0 oklch(1 0 0 / 4%), 0 18px 40px -28px oklch(0 0 0 / 80%);
+  --sh-up: inset 0 1px 0 oklch(1 0 0 / 6%), 0 24px 60px -20px oklch(0 0 0 / 85%);
+  --card: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--paper) 90%, transparent),
+    color-mix(in oklab, var(--paper-2) 66%, transparent)
+  );
+  --card-bd: var(--rule-2);
+  --aura: oklch(0.36 0.07 var(--ah) / 26%);
+
+  --disp: "Segoe UI Variable Display", "SF Pro Display", "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  /* Colțuri: card, buton sau câmp, marcaj. */
+  --r: 14px;
+  --r-s: 9px;
+  --r-xs: 6px;
+  /* Spațiere: între carduri, în card, înălțimea unui rând din tablou. */
+  --gap: 14px;
+  --pc: 18px;
+  --row: 78px;
+  --rail: 0px;
+  --navh: calc(74px + env(safe-area-inset-bottom, 0px));
+  --pad: 12px;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
+  --desk: oklch(0.95 0.008 var(--ah));
+  --paper: oklch(0.995 0.002 var(--ah));
+  --paper-2: oklch(0.965 0.006 var(--ah));
+  --paper-3: oklch(0.925 0.012 var(--ah));
+  --ink: oklch(0.22 0.02 var(--ah));
+  --ink-2: oklch(0.45 0.02 var(--ah));
+  --ink-3: oklch(0.51 0.02 var(--ah));
+  --rule: oklch(0.88 0.01 var(--ah));
+  --rule-2: oklch(0.92 0.008 var(--ah));
+  --field: oklch(0.6 0.02 var(--ah));
+  --pen: oklch(0.485 0.13 var(--ah));
+  --on-pen: oklch(0.995 0.002 var(--ah));
+  --pen-bg: oklch(0.935 0.04 var(--ah));
+  --pri-1: oklch(0.52 0.13 var(--ah));
+  --pri-2: oklch(0.47 0.12 var(--ah));
+  --pri-bd: oklch(0.44 0.12 var(--ah));
+  --on-pri: oklch(0.995 0.002 var(--ah));
+  --red: oklch(0.51 0.19 25);
+  --on-red: oklch(0.995 0.002 25);
+  --red-bg: oklch(0.945 0.03 22);
+  --ok: oklch(0.48 0.12 152);
+  --ok-bg: oklch(0.945 0.04 152);
+  --warn: oklch(0.5 0.11 70);
+  --warn-bg: oklch(0.95 0.045 85);
+  --k-l: 0.62;
+  --k-class: oklch(0.42 0.02 var(--ah));
+  --k-work: oklch(0.62 0.15 var(--h-work));
+  --k-study: oklch(0.6 0.14 var(--h-study));
+  --k-gym: oklch(0.62 0.17 var(--h-gym));
+  --k-own: oklch(0.48 0.17 var(--h-own));
+  --k-task: oklch(0.62 0.17 var(--h-task));
+  --hl-class: oklch(0.945 0.008 var(--ah));
+  --hl-work: oklch(0.93 0.055 var(--h-work));
+  --hl-study: oklch(0.93 0.04 var(--h-study));
+  --hl-gym: oklch(0.93 0.04 var(--h-gym));
+  --hl-own: oklch(0.925 0.04 var(--h-own));
+  --hl-task: oklch(0.93 0.045 var(--h-task));
+  --on-hl: oklch(0.22 0.02 var(--ah));
+  --glow: 0;
+  --shade: oklch(0.25 0.02 var(--ah) / 42%);
+  --desk-dim: color-mix(in srgb, oklch(0.25 0.02 var(--ah)) 42%, var(--edge));
+  --sh: 0 1px 2px oklch(0.25 0.02 var(--ah) / 5%), 0 14px 30px -24px oklch(0.25 0.02 var(--ah) / 30%);
+  --sh-up: 0 2px 6px oklch(0.25 0.02 var(--ah) / 8%), 0 24px 50px -20px oklch(0.25 0.02 var(--ah) / 35%);
+  --card: linear-gradient(155deg, var(--paper), color-mix(in oklab, var(--paper) 82%, transparent));
+  --card-bd: var(--rule);
+  --aura: oklch(0.88 0.06 var(--ah) / 40%);
   color-scheme: light;
 }
+/* Accent neutru: acțiunile iau culoarea textului. */
+:root[data-mono] {
+  --pen: var(--ink);
+  --on-pen: var(--desk);
+  --pen-bg: var(--paper-3);
+  --pri-1: var(--ink);
+  --pri-2: var(--ink);
+  --pri-bd: var(--ink);
+  --on-pri: var(--desk);
+  --aura: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+:root[data-gl="0"] {
+  --glow: 0;
+}
+:root[data-cd="plin"] {
+  --card: var(--paper);
+}
+:root[data-cd="contur"] {
+  --card: color-mix(in oklab, var(--desk) 72%, transparent);
+  --card-bd: var(--rule);
+  --sh: none;
+}
+:root[data-rd="0"] {
+  --r: 5px;
+  --r-s: 4px;
+  --r-xs: 3px;
+}
+:root[data-rd="2"] {
+  --r: 22px;
+  --r-s: 14px;
+  --r-xs: 8px;
+}
+:root[data-dn="0"] {
+  --gap: 10px;
+  --pc: 14px;
+  --row: 68px;
+}
+:root[data-dn="2"] {
+  --gap: 18px;
+  --pc: 22px;
+  --row: 88px;
+}
+@media (min-width: 900px) {
+  :root {
+    --rail: 236px;
+    --navh: 0px;
+    --pad: 24px;
+  }
+  :root[data-mini] {
+    --rail: 84px;
+  }
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
+  background: var(--edge);
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--rule) transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font:
-    14px/1.4 system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  min-height: 100dvh;
+  color: var(--ink);
+  font: 400 15px/1.45 var(--body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
-.w {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 16px;
+/* Fundalul ales (--sky), în spatele paginii; nu se mișcă la derulare. În locul barei de derulare browserul pune doar o
+   culoare simplă (--edge), deci aura are marginea din dreapta într-o singură culoare, de sus până jos. */
+:root {
+  --edge: var(--desk);
+  --sky: var(--desk);
 }
-h1 {
-  font-size: 20px;
-  margin: 0 0 4px;
+:root[data-bg="aura"] {
+  --edge: color-mix(in oklab, var(--pen-bg) 50%, var(--desk));
+  --sky:
+    linear-gradient(270deg, var(--edge), transparent 62%),
+    radial-gradient(60vw 70vh at 4% 108%, var(--aura), transparent 72%), var(--desk);
 }
-h2 {
-  font-size: 15px;
-  margin: 18px 0 8px;
+:root[data-bg="grila"] {
+  --sky:
+    radial-gradient(70vw 60vh at 50% -20%, var(--aura), transparent 70%),
+    radial-gradient(circle at center, var(--rule) 1px, transparent 1.4px) 0 0 / 22px 22px, var(--desk);
 }
-.sub,
-.note,
-.st {
-  color: var(--mut);
-}
-.sub {
-  margin: 0 0 12px;
-}
-.note {
-  font-size: 12px;
-  margin-top: 10px;
-}
-.st {
-  font-size: 12px;
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-button,
-select,
-input {
-  font: inherit;
-  color: inherit;
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  padding: 6px 12px;
-}
-button {
-  cursor: pointer;
-}
-.act {
-  border-color: var(--acc);
-  box-shadow: 0 0 0 1px var(--acc);
-}
-.lg {
-  display: flex;
-  gap: 10px;
-  font-size: 12px;
-}
-.lg i {
-  font-style: normal;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: hsl(var(--h) var(--s) var(--l));
-  border-left: 4px solid hsl(var(--h) 65% var(--bd));
-}
-.gw {
-  overflow-x: auto;
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 12px;
-}
-.g {
-  display: grid;
-  grid-template-columns: 46px repeat(7, minmax(128px, 1fr));
-  min-width: 940px;
-}
-.hd {
-  padding: 6px 4px;
-  text-align: center;
-  font-weight: 600;
-  border-bottom: 1px solid var(--ln);
-}
-.hd small {
-  display: block;
-  font-weight: 400;
-  color: var(--mut);
-  font-size: 11px;
-}
-.tc,
-.dc {
-  position: relative;
-}
-.tc span {
-  position: absolute;
-  right: 6px;
-  font-size: 11px;
-  color: var(--mut);
-}
-.dc {
-  position: relative;
-  cursor: crosshair;
-  border-left: 1px solid var(--ln);
-  background: repeating-linear-gradient(to bottom, transparent 0 43px, var(--ln) 43px 44px);
-}
-.dc.off {
-  background-color: color-mix(in srgb, var(--mut) 10%, transparent);
-}
-.ot {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 11px;
-  color: var(--mut);
-}
-.b {
-  position: absolute;
-  box-sizing: border-box;
-  border-radius: 6px;
-  padding: 3px 4px;
-  font-size: 10.5px;
-  line-height: 1.25;
-  overflow: hidden;
-  background: hsl(var(--h) var(--s) var(--l));
-  border-left: 4px solid hsl(var(--h) 65% var(--bd));
-}
-/* Cursurile sunt mai discrete prin fundal (saturație mică, margine punctată), nu prin opacitate:
-   opacitatea estompa și textul (contrast 2.5:1). */
-.t-Curs {
-  --h: 210;
-  --s: 45%;
-  border-left-style: dashed;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .t-Curs {
-    --s: 25%;
-  }
-}
-:root[data-theme="dark"] .t-Curs {
-  --s: 25%;
-}
-.t-Seminar {
-  --h: 130;
-}
-.t-Laborator {
-  --h: 30;
-}
-.t-Personal {
-  --h: 175;
-  cursor: pointer;
-}
-.lab {
-  cursor: grab;
-  box-shadow: 0 0 0 1px hsl(var(--h) 65% var(--bd));
-}
-.x {
-  outline: 2px solid var(--bad);
-}
-.b.exam {
-  border: 2px solid var(--bad);
-  border-left-width: 5px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 28%, transparent);
-}
-.b.exam .examt {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--bad);
-  color: var(--onbad);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-.ghost {
-  display: none;
-  z-index: 4 !important;
-  background: var(--card);
-  border: 2px dashed hsl(var(--h) 65% var(--bd));
-  cursor: pointer;
-}
-.ghost.ov {
-  background: hsl(var(--h) var(--s) var(--l));
-}
-.ghost * {
-  pointer-events: none;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.nm {
-  flex: 0 0 220px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  font-weight: 600;
-  background: hsl(var(--h) var(--s) var(--l));
-  display: flex;
-  align-items: center;
-}
-.opt {
-  flex: 1 1 200px;
-  text-align: left;
-  font-size: 12px;
-}
-.cf {
-  color: var(--bad);
-}
-.ok {
-  color: var(--mut);
-}
-.frm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.frm.prefilled {
-  outline: 2px solid var(--acc);
-  outline-offset: 3px;
-  border-radius: 12px;
-}
-.frm.prefilled #cm {
-  color: var(--acc);
-  font-weight: 650;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  padding: 3px 8px;
-  background: var(--card);
-}
-.chip input {
-  padding: 0;
-}
-.pi {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--ln);
-}
-.dc.td {
-  background-color: color-mix(in srgb, var(--acc) 9%, transparent);
-}
-.hd.td {
-  color: var(--acc);
-}
-.btn {
-  display: inline-block;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  padding: 6px 12px;
-  background: var(--card);
-  cursor: pointer;
-}
-.chg {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-left: 4px solid var(--acc);
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin: 8px 0;
-  font-size: 13px;
-}
-#lg {
-  display: none;
+body::before {
+  content: "";
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: var(--bg);
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--sky);
 }
-#lg.on {
-  display: flex;
-}
-#lg form {
-  background: var(--card);
-  border: 1px solid var(--ln);
-  border-radius: 14px;
-  padding: 20px;
-  max-width: 340px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-#lg h2 {
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
   margin: 0;
 }
-#dt {
-  display: none;
-  gap: 4px;
-  margin-bottom: 8px;
+ul,
+ol {
+  padding: 0;
+  list-style: none;
 }
-#dt button {
-  flex: 1;
-  padding: 4px 0;
-  text-align: center;
-  line-height: 1.2;
+h1 {
+  font: 500 26px/1.15 var(--disp);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
-#dt small {
-  color: var(--mut);
+h2 {
+  font: 600 16px/1.3 var(--body);
+  letter-spacing: -0.005em;
 }
-@media (max-width: 720px) {
-  .w {
-    padding: 10px;
-  }
-  #dt {
-    display: flex;
-  }
-  .b {
-    font-size: 12px;
-  }
-  button,
-  select,
-  input {
-    min-height: 40px;
-  }
-  .nm,
-  .opt {
-    flex: 1 1 100%;
-  }
-  .frm > * {
-    flex: 1 1 auto;
-  }
-  .lg {
-    flex-wrap: wrap;
-  }
+h3 {
+  font: 600 14px/1.35 var(--body);
+}
+@media (min-width: 900px) {
   h1 {
-    font-size: 18px;
+    font-size: 32px;
   }
 }
-/* Accesibilitate: blocurile din orar se pot alege cu tastatura. */
-.b[role="button"]:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 1px;
-  z-index: 6 !important;
+a {
+  color: var(--pen);
 }
-/* Butonul „Adaugă activitate” din fiecare zi apare doar când primește focus de la tastatură. */
-.dc .qa {
+small {
+  font-size: 13px;
+}
+strong,
+b {
+  font-weight: 600;
+}
+/* Ore, coduri de materii, sume dintr-un rând: cifre aliniate, puțin mai apăsate. */
+.d {
+  font-family: var(--disp);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.mut,
+.st {
+  color: var(--ink-2);
+}
+.st {
+  font-size: 14px;
+}
+.bad,
+.neg,
+.cf {
+  color: var(--red);
+}
+.good {
+  color: var(--ok);
+}
+.sr {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  z-index: 7;
   width: 1px;
   height: 1px;
-  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
 }
-.dc .qa:focus-visible {
-  width: auto;
-  height: auto;
-  padding: 6px 10px;
-  clip-path: none;
-  background: var(--acc);
-  color: var(--onacc);
-  font-size: 12px;
+.nw {
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}
+svg.ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===== Cardul: suprafața pe care stă orice. .paper = numele vechi, același lucru. ===== */
+.card,
+.paper {
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+}
+
+/* ===== Butoane și câmpuri. :where() = fără specificitate, ca orice clasă să poată schimba aspectul. ===== */
+:where(button) {
+  font: 550 14px/1.2 var(--body);
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-s);
+  min-height: 38px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+:where(button):hover {
+  background: var(--paper-3);
+  border-color: var(--field);
+}
+:where(button):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+h1:focus,
+h2:focus,
+main:focus {
+  outline: none;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.btn svg.ic {
+  width: 17px;
+  height: 17px;
+}
+.pri,
+.act {
+  background: linear-gradient(180deg, var(--pri-1), var(--pri-2));
+  border-color: var(--pri-bd);
+  color: var(--on-pri);
+}
+.pri:hover,
+.act:hover {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--pri-1) 88%, var(--pen)), var(--pri-1));
+  border-color: var(--pen);
+}
+.dng {
+  color: var(--red);
+  border-color: color-mix(in oklab, var(--red) 45%, transparent);
+  background: var(--red-bg);
+}
+.dng:hover {
+  border-color: var(--red);
+  background: color-mix(in oklab, var(--red) 14%, var(--red-bg));
+}
+/* Acțiune în text. */
+.lk {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  color: var(--pen);
+}
+.lk:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ib {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-2);
+}
+.ib:hover {
+  background: var(--paper-3);
+  border-color: transparent;
+  color: var(--ink);
+}
+.wide {
+  width: 100%;
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  font: 400 15px/1.3 var(--body);
+  color: var(--ink);
+  background: color-mix(in oklab, var(--desk) 55%, var(--paper));
+  border: 1px solid var(--field);
+  border-radius: var(--r-s);
+  min-height: 42px;
+  padding: 8px 12px;
+  max-width: 100%;
+}
+:where(select) option {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+:where(textarea) {
+  width: 100%;
+  resize: vertical;
+}
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  border: 1.5px solid var(--field);
+  border-radius: var(--r-xs);
+  background: transparent;
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--pen);
+  background: var(--pen);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  position: absolute;
+  left: 32%;
+  top: 9%;
+  width: 28%;
+  height: 56%;
+  border: solid var(--on-pen);
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+  }
+}
+input[type="range"] {
+  accent-color: var(--pen);
+}
+input[type="color"] {
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid var(--field);
+  border-radius: var(--r-s);
+  background: transparent;
+}
+@media (pointer: coarse) {
+  :where(button) {
+    min-height: 44px;
+  }
+  .ib {
+    width: 44px;
+    min-height: 44px;
+  }
+  /* Sub 16 px, iPhone-ul mărește pagina când atingi un câmp. */
+  :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+    select,
+    textarea
+  ) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+/* Alegere dintre câteva variante: o șină, cu varianta aleasă ridicată. */
+.seg {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--r-s) + 2px);
+  background: color-mix(in oklab, var(--desk) 55%, var(--paper));
+}
+.seg button {
+  border: 1px solid transparent;
+  border-radius: var(--r-s);
+  background: none;
+  padding: 0 13px;
+  min-width: 0;
+  min-height: 32px;
+  flex: 1 1 auto;
+  color: var(--ink-2);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg [aria-pressed="true"],
+.seg [aria-current="true"] {
+  background: var(--paper-3);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+.seg button:focus-visible {
+  outline-offset: -2px;
+}
+.seg.full {
+  display: flex;
+}
+@media (pointer: coarse) {
+  .seg button {
+    min-height: 40px;
+  }
+}
+/* Rânduri de formular. */
+.fl {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 550;
+  min-width: 0;
+}
+.fl > input,
+.fl > select,
+.fl > textarea {
+  width: 100%;
+  font-weight: 400;
+}
+.fl small {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.fr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.fr > * {
+  flex: 1 1 130px;
+}
+.fr > .btn {
+  flex-grow: 0;
+}
+.ck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.rowb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* Minus, valoarea, plus (stepper din core/ui.js). */
+.sq {
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  font-size: 19px;
+  font-weight: 400;
+}
+.stp {
+  display: grid;
+  grid-template-columns: 40px minmax(40px, 1fr) 40px;
+  align-items: center;
+  max-width: 230px;
+}
+.stp .sq {
+  width: 40px;
+}
+.stp label {
+  position: relative;
+  display: grid;
+}
+.stp input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 0 12px;
+  border-color: transparent;
+  background: none;
+  text-align: center;
+  font: 400 22px/1 var(--disp);
+  letter-spacing: -0.02em;
+}
+.stp label:not(:has(small)) input {
+  padding-bottom: 0;
+}
+.stp small {
+  position: absolute;
+  inset: auto 0 1px;
+  text-align: center;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+@media (max-width: 420px) {
+  .stp {
+    grid-template-columns: 34px minmax(36px, 1fr) 34px;
+  }
+  .stp .sq {
+    width: 34px;
+  }
+}
+/* Etichete de ales: categorii, zile, culori, șabloane. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 0 13px;
+  font-weight: 500;
+}
+.chip[aria-pressed="true"],
+.chip:has(input:checked) {
+  background: var(--pen-bg);
+  border-color: color-mix(in oklab, var(--pen) 55%, transparent);
+  color: var(--pen);
+}
+label.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+label.chip:has(input:focus-visible) {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+label.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
+  }
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* ===== Categoriile. Elementul primește --c (fondul stins) și --c2 (culoarea plină). ===== */
+.hl {
+  --c: var(--hl-own);
+  --c2: var(--k-own);
+}
+.hl-work {
+  --c: var(--hl-work);
+  --c2: var(--k-work);
+}
+.hl-own {
+  --c: var(--hl-own);
+  --c2: var(--k-own);
+}
+.hl-gym {
+  --c: var(--hl-gym);
+  --c2: var(--k-gym);
+}
+.hl-study {
+  --c: var(--hl-study);
+  --c2: var(--k-study);
+}
+.hl-task {
+  --c: var(--hl-task);
+  --c2: var(--k-task);
+}
+/* Culoare aleasă de tine pentru o activitate sau o materie (--h = nuanță HSL). */
+.hl-hue {
+  --c: hsl(var(--h) 40% 20%);
+  --c2: hsl(var(--h) 65% 60%);
+}
+:root[data-theme="light"] .hl-hue {
+  --c: hsl(var(--h) 75% 91%);
+  --c2: hsl(var(--h) 65% 45%);
+}
+@supports (color: oklch(from red l c h)) {
+  .hl-hue {
+    --c: oklch(from hsl(var(--h) 85% 50%) 0.31 0.06 h);
+    --c2: oklch(from hsl(var(--h) 85% 50%) 0.69 0.15 h);
+  }
+  :root[data-theme="light"] .hl-hue {
+    --c: oklch(from hsl(var(--h) 85% 50%) 0.93 0.045 h);
+    --c2: oklch(from hsl(var(--h) 85% 50%) 0.6 0.16 h);
+  }
+}
+/* Nume însemnat cu culoarea categoriei. */
+.mark {
+  padding: 0.1em 0.5em 0.12em 0.6em;
+  border-radius: var(--r-xs);
+  color: var(--on-hl);
+  background: var(--c);
+  box-shadow: inset 3px 0 0 var(--c2);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Examen. */
+.ring {
+  border: 1.5px solid var(--red);
+  border-radius: var(--r-xs);
+  background: var(--red-bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

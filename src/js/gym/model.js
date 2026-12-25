@@ -354,7 +354,7 @@ function gyFinish(s) {
   return s;
 }
 // ---- orar ----
-// Contract pentru alte zone: antrenamentele planificate într-o zi ("AAAA-LL-ZZ") → [{ s, e, name }] (ore zecimale).
+// Contract pentru alte zone: antrenamentele planificate într-o zi ("AAAA-LL-ZZ") → [{ s, e, name, day }] (ore zecimale).
 function gyPlanned(dIso) {
   if (!isK(dIso) || !S.gym) return [];
   const dow = (new Date(dIso + "T12:00:00Z").getUTCDay() + 6) % 7;
@@ -362,7 +362,13 @@ function gyPlanned(dIso) {
     .filter((x) => x.dow == dow)
     .map((x) => {
       const day = x.pl ? gyDay(x.pl) : null;
-      return { s: x.s, e: Math.min(24, x.s + x.dur / 60), name: "Sală" + (day ? " · " + day.n : ""), id: x.id };
+      return {
+        s: x.s,
+        e: Math.min(24, x.s + x.dur / 60),
+        name: "Sală" + (day ? ": " + day.n : ""),
+        day: day ? day.n : "",
+        id: x.id,
+      };
     })
     .sort((a, b) => a.s - b.s);
 }

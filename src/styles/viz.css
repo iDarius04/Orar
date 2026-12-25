@@ -1,0 +1,504 @@
+/* Cifre și grafice (core/viz.js). Culoarea fiecăruia e --tn. Reguli: coloane de cel mult 18 px cu capătul rotunjit,
+   linii de 2 px, 2 px între segmente, grilă aproape invizibilă, textul în culorile textului, niciodată în cea a datelor. */
+.vn {
+  font: 300 34px/1 var(--disp);
+  letter-spacing: -0.035em;
+  font-variant-numeric: proportional-nums;
+  white-space: nowrap;
+}
+.vn i {
+  font-style: normal;
+  color: var(--ink-3);
+}
+.vn u {
+  margin-left: 0.2em;
+  font-size: max(12px, 0.44em);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: none;
+  color: var(--ink-2);
+}
+
+/* Cadran. */
+.vg {
+  position: relative;
+  width: 100%;
+  max-width: 250px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+/* Într-un widget cadranul încape și pe înălțime: 44 px = titlul, --vgx = ce mai stă sub el. */
+.wg .vg {
+  max-width: min(250px, calc((100cqh - 44px - var(--vgx, 0px)) * 1.92));
+}
+.vg::before {
+  content: "";
+  position: absolute;
+  inset: 6% 5% 0;
+  background: radial-gradient(95% 100% at 50% 100%, color-mix(in oklab, var(--tn) 20%, transparent), transparent 74%);
+  clip-path: ellipse(50% 100% at 50% 100%);
+}
+.vg svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+}
+.vg-t {
+  stroke: color-mix(in oklab, var(--tn) 16%, var(--rule));
+  stroke-width: 3;
+}
+.vg-k {
+  stroke: var(--ink-3);
+  stroke-width: 3;
+  stroke-dasharray: 0.35 1.65;
+  opacity: 0.5;
+}
+.vg-v {
+  stroke: var(--tn);
+  stroke-width: 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 calc(var(--glow) * 5px) color-mix(in oklab, var(--tn) 70%, transparent));
+}
+.vg-m {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.vg-g {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.vg-n {
+  position: absolute;
+  inset: auto 14% 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.vg-n .vn {
+  font-size: clamp(22px, 17cqi, 44px);
+}
+.vg-n small {
+  font-size: clamp(12px, 5.6cqi, 14px);
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+
+/* Inel. */
+.vr {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--vs, 48px);
+  height: var(--vs, 48px);
+  flex: none;
+}
+.vr svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  transform: rotate(-90deg);
+}
+.vr-t {
+  stroke: color-mix(in oklab, var(--tn) 18%, var(--rule-2));
+  stroke-width: 4;
+}
+.vr-v {
+  stroke: var(--tn);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.vr > span {
+  font: 550 13px/1 var(--disp);
+}
+
+/* Bară, cu riglă gradată dacă are .tk. .bar1 = numele vechi al barei simple. */
+.vm,
+.bar1 {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--tn) 16%, var(--rule-2));
+}
+.vm > i,
+.bar1 > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tn) 55%, var(--paper)), var(--tn));
+}
+.vm > u {
+  position: absolute;
+  inset-block: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.vm.tk {
+  margin-bottom: 9px;
+}
+.vm.tk::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 6px);
+}
+
+/* Coloane. Se întind pe înălțimea rămasă; --vh = cel puțin atât. */
+.vb,
+.vl {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vb-p,
+.vl-p {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: var(--vh, 72px);
+  border-bottom: 1px solid var(--rule);
+}
+.vb-p {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+.vb-c {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 4px 4px 0 0;
+}
+.vb-c:hover {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.vb-c > i {
+  width: 100%;
+  max-width: 18px;
+  height: var(--v);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(to top, color-mix(in oklab, var(--tn) 22%, transparent), var(--tn));
+}
+.vb.thin .vb-c > i {
+  max-width: 4px;
+  border-radius: 2px 2px 0 0;
+}
+.vb:not(.vs):has(.on) .vb-c:not(.on, :hover) > i {
+  opacity: 0.62;
+}
+.vb.vs .vb-c {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.vb.vs .vb-c > i {
+  height: auto;
+  border-radius: 1px;
+  background: var(--tn);
+}
+.vb.vs .vb-c > i:first-child {
+  border-radius: 4px 4px 1px 1px;
+}
+/* Axa și linia de referință. */
+.vx {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+/* Eticheta mai lată decât locul ei iese egal în ambele părți; prima și ultima, doar spre interior. */
+.vx span {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.vb.thin .vx span:first-child {
+  justify-content: flex-start;
+}
+.vb.thin .vx span:last-child {
+  justify-content: flex-end;
+}
+/* La o linie, eticheta stă exact sub punctul ei. */
+.vl .vx {
+  position: relative;
+  height: 15px;
+}
+.vl .vx span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.vl .vx span:first-child {
+  transform: none;
+}
+.vl .vx span.z {
+  transform: translateX(-100%);
+}
+.vx .on {
+  color: var(--ink);
+}
+.vf {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1.5px dashed var(--ink-3);
+  text-decoration: none;
+  pointer-events: none;
+}
+.vf span {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  background: color-mix(in oklab, var(--paper) 82%, transparent);
+}
+
+/* Linie. */
+.vl-p svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.vl-v,
+.vl-o {
+  stroke: var(--tn);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.vl-v {
+  filter: drop-shadow(0 0 calc(var(--glow) * 4px) color-mix(in oklab, var(--tn) 55%, transparent));
+}
+.vl-o {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.vl-a {
+  fill: color-mix(in oklab, var(--tn) 11%, transparent);
+}
+.vl-e {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--tn);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.vl-h span {
+  position: absolute;
+  inset-block: 0;
+  transform: translateX(-50%);
+}
+.vl-h span:hover::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--ink-3);
+}
+.vl-h span:not(.no):hover::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: var(--y);
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--tn);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+/* Matrice de puncte: --u = distanța dintre puncte. */
+.vd {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+.vd-c {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+button.vd-c:hover {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.vd-c.on {
+  color: var(--ink);
+}
+.vd-c small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.vd-p {
+  display: flex;
+  flex-direction: column-reverse;
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * var(--rows));
+  background: radial-gradient(circle at center, var(--rule) calc(var(--u) * 0.3), transparent calc(var(--u) * 0.36)) 0
+    0 / var(--u) var(--u);
+}
+.vd-p i {
+  height: calc(var(--u) * var(--n));
+  background: radial-gradient(circle at center, var(--tn) calc(var(--u) * 0.32), transparent calc(var(--u) * 0.38)) 0
+    0 / var(--u) var(--u);
+}
+
+/* Întreg împărțit pe categorii + legenda. */
+.vp {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.vp i {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 2px;
+  background: var(--tn);
+}
+.vp i:first-child {
+  border-radius: 4px 2px 2px 4px;
+}
+.vp i:last-child {
+  border-radius: 2px 4px 4px 2px;
+}
+.vk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.vk li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.vk i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tn);
+  flex: none;
+}
+.vk b {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+/* Rândul de cifre din capul unei pagini. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.kpi {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: calc(var(--pc) - 2px) var(--pc);
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.45;
+}
+button.kpi:hover {
+  background: var(--card);
+  border-color: color-mix(in oklab, var(--tn) 45%, var(--rule));
+}
+.kpi .kl {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.kpi .ks {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.kpi > .vm,
+.kpi > .vb,
+.kpi > .vl,
+.kpi > .vp {
+  width: 100%;
+  align-self: end;
+}
+@media (max-width: 899px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kpis > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .kpi .vn {
+    font-size: 28px;
+  }
+}
+
+/* Explicația de la cursor. */
+#tip {
+  position: fixed;
+  inset: auto;
+  z-index: 95;
+  display: none;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-s);
+  background: var(--paper-3);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: var(--sh-up);
+  pointer-events: none;
+}
+#tip.on {
+  display: block;
+}
+@media (forced-colors: active) {
+  .vb-c > i,
+  .vm > i,
+  .bar1 > i,
+  .vp i,
+  .vk i,
+  .vl-e {
+    forced-color-adjust: none;
+  }
+}

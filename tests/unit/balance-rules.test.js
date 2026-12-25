@@ -2,22 +2,13 @@
 // selecția (max 3), ascunderea pe săptămână, pragurile din S.cfg.bal și balCleanCfg.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const FILES = [
-  "src/js/timetable/data.js",
-  "src/js/core/state.js",
-  "src/js/timetable/model.js",
-  "src/js/timetable/deadlines.js",
-  "src/js/timetable/balance.js",
-  "src/js/core/cfg.js",
-];
 const W = 2; // 12–18 octombrie 2026, săptămână didactică obișnuită
 
 // Orar gol (fără cursurile și laboratoarele fixe), ca fiecare test să-și pună singur activitățile.
 function load() {
-  const app = loadScripts(FILES);
-  app.get(`globalThis.isK = (k) => typeof k == "string" && /^\\d{4}-\\d\\d-\\d\\d$/.test(k)`);
+  const app = loadScripts(FILES, { globals: { matchMedia } });
   app.get(`F.length = 0; for (const c in L) delete L[c]; S.struct = 0; S.dl = []; S.cfg = {}`);
   app.get(`globalThis.save = () => {}; globalThis.render = () => {}`);
   let id = 1;
@@ -58,7 +49,7 @@ test("fara-pauza: peste 4 ore; pauzele sub 30 min unesc blocurile, cele de 30 mi
   app.add(W, 2, 8, 10);
   app.add(W, 2, 10.25, 12.5);
   const o = app.obs().find((x) => x.id == "fara-pauza");
-  assert.equal(o.msg, "Miercuri, 08:00–12:30: 4,5 ore fără o pauză mai lungă.");
+  assert.equal(o.msg, "Miercuri, 8:00–12:30: 4,5 ore fără o pauză mai lungă.");
   assert.equal(o.d, 2);
   app = load();
   app.add(W, 2, 8, 10);
@@ -76,7 +67,7 @@ test("odihna-scurta: 22:00 → 08:00 = 10 ore nu; 22:30 → 08:00 = 9,5 ore da; 
   app.add(W, 0, 15.5, 22.5, { kind: "work", name: "Muncă" });
   app.add(W, 1, 8, 10);
   const o = app.obs().find((x) => x.id == "odihna-scurta");
-  assert.equal(o.msg, "Între luni seara (22:30) și marți (08:00) rămân doar 9,5 ore.");
+  assert.equal(o.msg, "Între luni seara (22:30) și marți (8:00) rămân doar 9,5 ore.");
   assert.equal(o.tip, "Poți pregăti din timp lucrurile pentru dimineață.");
   assert.equal(o.d, 0);
   assert.equal(has(app, "somn-ok"), false);
@@ -93,7 +84,7 @@ test("odihna-scurta: duminică → luni se uită în săptămâna următoare; nu
   app.add(W + 1, 0, 8, 10);
   assert.equal(
     app.obs().find((x) => x.id == "odihna-scurta").msg,
-    "Între duminică seara (23:00) și luni (08:00) rămân doar 9 ore.",
+    "Între duminică seara (23:00) și luni (8:00) rămân doar 9 ore.",
   );
   app = load();
   const last = app.get("NW") - 1;
@@ -131,7 +122,7 @@ test("fara-seara-libera și seara-libera: „după 18:00” înseamnă că ceva 
   let app = load();
   for (let d = 0; d < 7; d++) app.add(W, d, 17, 18);
   assert.equal(has(app, "fara-seara-libera"), false);
-  assert.equal(app.obs().find((x) => x.id == "seara-libera").msg, "Ai o seară liberă luni — bună pentru odihnă.");
+  assert.equal(app.obs().find((x) => x.id == "seara-libera").msg, "Ai o seară liberă luni, bună pentru odihnă.");
   app = load();
   for (let d = 0; d < 7; d++) app.add(W, d, 17, 18.25);
   assert.equal(app.obs().find((x) => x.id == "fara-seara-libera").msg, "Săptămâna aceasta nu ai nicio seară liberă.");

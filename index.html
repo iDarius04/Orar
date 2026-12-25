@@ -7,11 +7,15 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="description" content="Orarul facultății, turele, temele, examenele și banii, într-un singur loc." />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#2f5fd0" />
+    <meta name="theme-color" content="#080e0a" />
     <link rel="icon" href="icon.svg" />
-    <title>Planificator orar · 1022/2 · pe săptămâni</title>
+    <title>Orar</title>
     <!-- Biblioteca Supabase: începe să se descarce de aici, în paralel cu restul paginii; main.js o rulează (vezi startSync).
          integrity = hash-ul exact al fișierului. Dacă schimbi versiunea, recalculează-l:
          curl -sL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
@@ -23,266 +27,184 @@
       integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
       crossorigin="anonymous"
     />
-
+    <!-- Tema și aspectul se aleg înainte să se deseneze pagina, ca să nu clipească. -->
+    <script src="src/js/core/look.js"></script>
+    <script src="src/js/core/theme.js"></script>
     <link rel="stylesheet" href="src/styles/base.css" />
-    <link rel="stylesheet" href="src/styles/mobile.css" />
-    <link rel="stylesheet" href="src/styles/sheet.css" />
-    <link rel="stylesheet" href="src/styles/month-calendar.css" />
-    <link rel="stylesheet" href="src/styles/fullscreen.css" />
-    <link rel="stylesheet" href="src/styles/colors.css" />
+    <link rel="stylesheet" href="src/styles/viz.css" />
+    <link rel="stylesheet" href="src/styles/shell.css" />
+    <link rel="stylesheet" href="src/styles/parts.css" />
+    <link rel="stylesheet" href="src/styles/dash.css" />
+    <link rel="stylesheet" href="src/styles/w-day.css" />
+    <link rel="stylesheet" href="src/styles/w-study.css" />
+    <link rel="stylesheet" href="src/styles/w-life.css" />
+    <link rel="stylesheet" href="src/styles/timetable.css" />
+    <link rel="stylesheet" href="src/styles/faculty.css" />
+    <link rel="stylesheet" href="src/styles/work.css" />
     <link rel="stylesheet" href="src/styles/budget.css" />
     <link rel="stylesheet" href="src/styles/nutrition.css" />
-    <link rel="stylesheet" href="src/styles/balance.css" />
-    <link rel="stylesheet" href="src/styles/today.css" />
     <link rel="stylesheet" href="src/styles/gym.css" />
-    <link rel="stylesheet" href="src/styles/dashboard.css" />
-    <link rel="stylesheet" href="src/styles/material.css" />
+    <link rel="stylesheet" href="src/styles/journal.css" />
+    <link rel="stylesheet" href="src/styles/settings.css" />
+    <link rel="stylesheet" href="src/styles/print.css" media="print" />
   </head>
   <body>
-    <div id="lg">
-      <form id="lf">
-        <h2>Orarul meu</h2>
-        <input
-          id="lu"
-          type="email"
-          placeholder="Email"
-          aria-label="Email"
-          autocomplete="username"
-          autocapitalize="none"
-        /><input
-          id="lp"
-          type="password"
-          placeholder="Parolă (min. 6 caractere)"
-          aria-label="Parolă"
-          autocomplete="current-password"
+    <a class="skip" id="skip" href="#main">Sari la conținut</a>
+    <!-- Semnul aplicației: cele șapte zile ale săptămânii, în cerc; ziua de azi e aprinsă. Același desen e în icon.svg. -->
+    <svg hidden>
+      <symbol id="orarMark" viewBox="0 0 32 32">
+        <path
+          d="M26.76 8.7A13 13 0 0 1 28.86 17.91L23.37 16.66A7.4 7.4 0 0 0 22.36 12.21ZM28.41 19.86A13 13 0 0 1 22.52 27.24L20.08 22.17A7.4 7.4 0 0 0 22.93 18.61ZM20.72 28.11A13 13 0 0 1 11.28 28.11L13.72 23.04A7.4 7.4 0 0 0 18.28 23.04ZM9.48 27.24A13 13 0 0 1 3.59 19.86L9.07 18.61A7.4 7.4 0 0 0 11.92 22.17ZM3.14 17.91A13 13 0 0 1 5.24 8.7L9.64 12.21A7.4 7.4 0 0 0 8.63 16.66ZM6.49 7.14A13 13 0 0 1 15 3.04L15 8.67A7.4 7.4 0 0 0 10.89 10.65Z"
         />
-        <div class="cf" id="le" aria-live="polite"></div>
-        <button type="submit" id="lb" class="act">Autentificare</button
-        ><button type="button" id="rb">Creează cont</button
-        ><button type="button" id="sk">Continuă fără cont (doar pe acest dispozitiv)</button>
-      </form>
-    </div>
-    <div class="w">
-      <div id="tabs" role="tablist" aria-label="Secțiuni">
-        <button id="tA" role="tab" aria-selected="false" aria-controls="az">Azi</button
-        ><button id="tT" class="on" role="tab" aria-selected="true" aria-controls="tt">Orar</button
-        ><button id="tG" role="tab" aria-selected="false" aria-controls="gy">Sală</button
-        ><button id="tN" role="tab" aria-selected="false" aria-controls="nt">Mâncare</button
-        ><button id="tM" role="tab" aria-selected="false" aria-controls="mn">Bani</button>
-      </div>
-      <div id="az" role="tabpanel" aria-labelledby="tA" style="display: none"></div>
-      <div id="tt">
-        <h1>Planificator orar pe săptămâni</h1>
-        <p class="sub">
-          Grupa 1022/2 ↔ 1022/1 · semestrul I, 28.09.2026 – 21.02.2027. Alege săptămâna, apoi alege dacă o modificare
-          (schimb de laborator sau program personal) se aplică doar în ea sau în fiecare săptămână.
-        </p>
-        <div id="top">
-          <div class="bar nav">
-            <button id="pv" aria-label="Săptămâna anterioară">←</button
-            ><select id="ws" aria-label="Săptămâna"></select
-            ><button id="nx" aria-label="Săptămâna următoare">→</button><button id="td">Azi</button
-            ><button id="mcToggle" aria-expanded="false">Lună</button
-            ><button
-              id="fsToggle"
-              type="button"
-              aria-label="Activează modul ecran complet"
-              aria-pressed="false"
-              title="Ecran complet"
-            >
-              <span class="dk">Ecran complet</span><span class="mo">⛶</span>
-            </button>
+        <path class="on" d="M17 .43A15.6 15.6 0 0 1 27.55 5.51L22.37 9.64A9 9 0 0 0 17 7.06Z" />
+      </symbol>
+    </svg>
+    <div id="lg">
+      <div class="lgw">
+        <div class="lgb">
+          <div class="vg" aria-hidden="true">
+            <svg viewBox="0 0 200 104" focusable="false">
+              <path class="vg-t" d="M10 100A90 90 0 0 1 190 100" />
+              <path class="vg-k" d="M21 100A79 79 0 0 1 179 100" pathLength="120" />
+              <path class="vg-v" id="lgd" d="M10 100A90 90 0 0 1 190 100" pathLength="100" stroke-dasharray="0 200" />
+            </svg>
           </div>
-          <div id="dt"></div>
+          <svg class="logo" aria-hidden="true" focusable="false"><use href="#orarMark" /></svg>
+          <p>Orar</p>
         </div>
-        <section id="mc" hidden aria-label="Calendar lunar">
-          <div class="mc-head">
-            <button id="mcPrev" aria-label="Luna anterioară">←</button><strong id="mcTitle"></strong
-            ><button id="mcNext" aria-label="Luna următoare">→</button>
-          </div>
-          <div class="mc-grid" id="mcGrid"></div>
-          <div class="mc-legend">
-            <span><i class="work-key"></i>Tură de muncă</span><span><i class="exam-key"></i>Examen</span>
-          </div>
-        </section>
-        <div class="bar meta">
-          <span class="st" id="pr"></span><span class="st" id="sy" aria-live="polite"></span
-          ><span class="st" id="us"></span><button id="lo">Deconectare</button>
+        <div class="paper card">
+          <form id="lf">
+            <div>
+              <h1>Intră în cont</h1>
+              <p class="mut">Ca să ai aceleași date pe telefon și pe laptop.</p>
+            </div>
+            <label class="fl"
+              >Email
+              <input id="lu" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label class="fl"
+              >Parola
+              <input id="lp" type="password" autocomplete="current-password" minlength="6" />
+            </label>
+            <p class="err" id="le" aria-live="polite"></p>
+            <button type="submit" id="lb" class="btn pri">Intră în cont</button>
+            <div class="rowb">
+              <button type="button" id="rb" class="lk">Creează cont</button>
+              <button type="button" id="fp" class="lk">Am uitat parola</button>
+            </div>
+            <div class="or">
+              <button type="button" id="sk" class="btn wide">Continuă fără cont</button>
+              <p class="st">Datele rămân doar pe acest dispozitiv. Contul îl poți face și mai târziu.</p>
+            </div>
+          </form>
+          <form id="np" hidden>
+            <div>
+              <h1>Parolă nouă</h1>
+              <p class="mut">O folosești de acum înainte pe toate dispozitivele.</p>
+            </div>
+            <label class="fl"
+              >Parola nouă (cel puțin 6 caractere)
+              <input id="npw" type="password" autocomplete="new-password" minlength="6" required />
+            </label>
+            <p class="err" id="npe" aria-live="polite"></p>
+            <button type="submit" class="btn pri">Salvează parola</button>
+          </form>
         </div>
-        <div class="bar scope">
-          <b><span class="dk">Modificările se aplică:</span><span class="mo">Se aplică:</span></b
-          ><button id="s1">
-            <span class="dk">Doar săptămâna aceasta</span><span class="mo">Doar săpt. aceasta</span></button
-          ><button id="s2"><span class="dk">În fiecare săptămână</span><span class="mo">În fiecare săpt.</span></button>
-        </div>
-        <div class="bar tools">
-          <div class="lg">
-            <i class="t-Curs">Curs</i><i class="t-Seminar">Seminar</i><i class="t-Laborator">Laborator</i
-            ><i class="t-Personal">Personal</i><i class="t-Vac">Vacanță</i><i class="t-Ses">Sesiune</i
-            ><i class="t-Rest">Restanțe</i>
-          </div>
-          <label><input type="checkbox" id="tc" /> Arată cursurile</label><span class="st" id="st"></span>
-        </div>
-
-        <div class="gw"><div class="g" id="G"></div></div>
-        <p class="note" id="gridHint">
-          Apasă pe un interval liber din orar pentru a adăuga rapid o activitate. Ziua și ora vor fi completate automat.
-        </p>
-        <h2>Suprapuneri în săptămâna aceasta</h2>
-        <div id="cf"></div>
-        <section id="bal" class="bl" aria-label="Echilibrul săptămânii"></section>
-        <h2>Laboratoarele și engleza ta (apasă ca să alegi)</h2>
-        <div id="P"></div>
-        <div class="bar"><button id="rs">Resetează laboratoarele</button></div>
-        <h2 id="ttH">Cursurile din orar</h2>
-        <p class="note">
-          Apasă pe un curs din orar ca să-l modifici sau să-l scoți. Schimbările se aplică în fiecare săptămână.
-        </p>
-        <div class="bar ttb" role="group" aria-labelledby="ttH">
-          <button type="button" id="ttAdd">＋ Adaugă curs</button
-          ><button type="button" id="ttRst">Restabilește orarul inițial</button>
-        </div>
-        <div id="ttL"></div>
-        <details class="cd2">
-          <summary>Culorile materiilor (opțional)</summary>
-          <div id="CL"></div>
-        </details>
-        <h2 id="ft">Programul meu (muncă etc.)</h2>
-        <div class="bar shf">
-          <span class="st">Ture frecvente (alege zilele, apoi tura):</span
-          ><button data-sh="15:30-22:00">15:30–22:00</button><button data-sh="09:00-18:00">09:00–18:00</button
-          ><button data-sh="09:00-15:30">09:00–15:30</button><button data-sh="13:00-22:00">13:00–22:00</button>
-        </div>
-        <details id="qqa">
-          <summary>＋ Adăugare rapidă · termene · calendar</summary>
-          <div class="mf">
-            <input id="qqn" placeholder="Nume (ex. Dentist)" aria-label="Nume" /><select id="qqk" aria-label="Tip">
-              <option value="personal">Activitate</option>
-              <option value="work">Tură de muncă</option>
-              <option value="exam">Examen</option></select
-            ><input type="date" id="qqd" aria-label="Data" /><span style="display: flex; gap: 6px"
-              ><input type="time" id="qqs" value="10:00" aria-label="De la" /><input
-                type="time"
-                id="qqe"
-                value="11:00"
-                aria-label="Până la" /></span
-            ><button id="qqb" class="full">Adaugă</button><span id="qqm" class="st full" aria-live="polite"></span>
-          </div>
-          <div class="mf">
-            <input id="tdn" placeholder="Termen (ex. Proiect SO)" aria-label="Termen" /><input
-              type="date"
-              id="tdd"
-              aria-label="Data termenului"
-            /><button id="tdb" class="full">Adaugă termen</button>
-          </div>
-          <div id="tdl"></div>
-          <button id="icsb">Exportă în calendar (.ics)</button>
-        </details>
-        <div class="frm" id="activityForm">
-          <input id="cn" value="Muncă" size="12" aria-label="Nume" /><label id="ckWrap"
-            >Tipul activității
-            <select id="ck">
-              <option value="work">Tură de muncă</option>
-              <option value="personal">Activitate personală</option>
-              <option value="exam">Examen (doar săptămâna asta)</option>
-            </select></label
-          ><span id="cc" class="swr"></span><span id="cd" style="display: flex; gap: 4px; flex-wrap: wrap"></span
-          ><label>De la <input type="time" id="cs" value="10:00" /></label
-          ><label>Până la <input type="time" id="ce" value="18:00" /></label
-          ><select
-            id="cw"
-            title="Doar pentru programul recurent"
-            aria-label="Săptămânile (doar pentru programul recurent)"
-          >
-            <option value="0">Toate săptămânile (S1+S2)</option>
-            <option value="1">Doar S1</option>
-            <option value="2">Doar S2</option></select
-          ><button id="ca">Adaugă</button><button id="cdl" hidden>Șterge</button><button id="cx" hidden>Anulează</button
-          ><span class="cf" id="cm" aria-live="polite"></span>
-        </div>
-        <div class="st" id="sc" style="margin-top: 6px"></div>
-        <div id="PL" style="margin-top: 8px"></div>
-        <h2>Date: export și import</h2>
-        <div class="bar">
-          <button id="ex">Exportă datele (.json)</button
-          ><label class="btn"
-            >Importă din fișier<input type="file" id="im" accept=".json,application/json" hidden /></label
-          ><span class="st" id="xm" aria-live="polite"></span>
-        </div>
-        <div id="ic" class="chg" hidden></div>
-        <h2>Structura anului</h2>
-        <div class="bar yr">
-          <label><input type="checkbox" id="sg" /> Respectă structura anului FMI (vacanțe, sesiuni, zile libere)</label
-          ><label
-            >Săptămâna din 28.09 este
-            <select id="p0">
-              <option value="1">S1 (impară)</option>
-              <option value="2">S2 (pară)</option>
-            </select></label
-          >
-        </div>
-        <p class="note">
-          Paritatea se calculează după săptămânile didactice (28.09 = S1, 05.10 = S2, …), conform structurii anului FMI;
-          vacanțele nu o inversează. Verifică la facultate calendarul exact. Doar o simulare: pentru un schimb real,
-          cineva din 1022/1 trebuie să preia locul tău. Orele din orarul inițial sunt de 2 h; cursurile nu contează la
-          suprapuneri. Limba engleză: 1022/1 joi 14–16, 1022/2 miercuri 14–16 (profesor și sală presupuse la fel).
-          Modificările se salvează local și se sincronizează între dispozitive prin contul tău.
-        </p>
-      </div>
-      <div id="gy" role="tabpanel" aria-labelledby="tG" style="display: none"></div>
-      <div id="mn"></div>
-      <div id="nt"></div>
-      <div id="pgs"></div>
-    </div>
-    <div id="sh" hidden>
-      <div class="sc" role="dialog" aria-modal="true" aria-labelledby="sht" aria-describedby="shi">
-        <h3 id="sht"></h3>
-        <div class="st" id="shi"></div>
-        <div id="shb"></div>
       </div>
     </div>
-    <div id="nsh" hidden>
-      <div class="sc" id="nsc" role="dialog" aria-modal="true" aria-labelledby="nsht"></div>
-    </div>
+    <!-- Butoanele din bara laterală (navb), din bara de sus (top) și de lângă titlu, pe telefon (bar) le pune core/nav.js. -->
+    <nav id="nav" aria-label="Secțiuni">
+      <p class="brand">
+        <svg class="logo" aria-hidden="true" focusable="false"><use href="#orarMark" /></svg><b>Orar</b>
+      </p>
+      <div class="navc">
+        <div id="navb"></div>
+        <p id="sy" aria-live="polite"></p>
+      </div>
+    </nav>
+    <div id="bar"></div>
+    <header id="top"></header>
+    <main id="main" tabindex="-1">
+      <div id="az" class="pg" hidden></div>
+      <div id="tt" class="pg" hidden></div>
+      <div id="fa" class="pg" hidden></div>
+      <div id="wo" class="pg" hidden></div>
+      <div id="mn" class="pg" hidden></div>
+      <div id="gy" class="pg" hidden></div>
+      <div id="nt" class="pg" hidden></div>
+      <div id="jr" class="pg" hidden></div>
+      <div id="se" class="pg" hidden></div>
+    </main>
+    <button type="button" id="fab" data-do="quick" aria-label="Adaugă">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+    <dialog id="sheet" class="sheet" aria-labelledby="sheett"><div class="shb" id="sheetb"></div></dialog>
+    <div id="toast" role="status" hidden></div>
     <!-- Ordinea contează: fișierele sunt scripturi clasice care împart același scope global (vezi docs/ARCHITECTURE.md). -->
     <script src="config.js"></script>
-    <!-- Biblioteca Supabase nu mai e un <script> aici: main.js o adaugă din preload-ul din <head> (id="sbLib"),
-         după ce orarul s-a desenat din datele locale. -->
+    <!-- Datele și regulile -->
     <script src="src/js/timetable/data.js"></script>
+    <script src="src/js/core/util.js"></script>
     <script src="src/js/core/state.js"></script>
     <script src="src/js/sync/sync.js"></script>
     <script src="src/js/timetable/model.js"></script>
     <script src="src/js/timetable/view-state.js"></script>
-    <script src="src/js/timetable/render.js"></script>
-    <script src="src/js/timetable/editor.js"></script>
-    <script src="src/js/timetable/grid-events.js"></script>
-    <script src="src/js/timetable/sheet.js"></script>
-    <script src="src/js/timetable/controls.js"></script>
     <script src="src/js/core/backup.js"></script>
-    <script src="src/js/sync/auth.js"></script>
-    <script src="src/js/budget/model.js"></script>
-    <script src="src/js/budget/render.js"></script>
-    <script src="src/js/budget/events.js"></script>
-    <script src="src/js/budget/widgets.js"></script>
-    <script src="src/js/timetable/deadlines.js"></script>
-    <script src="src/js/timetable/ics-export.js"></script>
+    <script src="src/js/faculty/model.js"></script>
+    <script src="src/js/faculty/import.js"></script>
+    <script src="src/js/tasks/model.js"></script>
+    <script src="src/js/work/model.js"></script>
+    <script src="src/js/timetable/solve.js"></script>
     <script src="src/js/timetable/custom.js"></script>
+    <script src="src/js/timetable/ics-export.js"></script>
+    <script src="src/js/budget/model.js"></script>
     <script src="src/js/nutrition/data.js"></script>
     <script src="src/js/nutrition/model.js"></script>
-    <script src="src/js/nutrition/render.js"></script>
-    <script src="src/js/nutrition/events.js"></script>
-    <script src="src/js/nutrition/ai.js"></script>
     <script src="src/js/nutrition/targets.js"></script>
     <script src="src/js/timetable/balance.js"></script>
     <script src="src/js/gym/data.js"></script>
     <script src="src/js/gym/model.js"></script>
-    <script src="src/js/gym/render.js"></script>
-    <script src="src/js/gym/events.js"></script>
     <script src="src/js/core/cfg.js"></script>
+    <script src="src/js/faculty/exams.js"></script>
+    <script src="src/js/today/model.js"></script>
+    <script src="src/js/journal/model.js"></script>
+    <script src="src/js/dash/model.js"></script>
+    <script src="src/js/core/quick.js"></script>
+    <script src="src/js/search/find.js"></script>
+    <!-- Interfața -->
+    <script src="src/js/core/ui.js"></script>
+    <script src="src/js/core/viz.js"></script>
+    <script src="src/js/core/nav.js"></script>
+    <script src="src/js/timetable/grid.js"></script>
+    <script src="src/js/timetable/render.js"></script>
+    <script src="src/js/timetable/drag.js"></script>
+    <script src="src/js/timetable/sheet.js"></script>
+    <script src="src/js/timetable/activity.js"></script>
     <script src="src/js/today/render.js"></script>
-    <script src="src/js/today/zi.js"></script>
-    <script src="src/js/core/tabs.js"></script>
-    <script src="src/js/core/motion.js"></script>
+    <script src="src/js/tasks/render.js"></script>
+    <script src="src/js/faculty/render.js"></script>
+    <script src="src/js/faculty/subjects.js"></script>
+    <script src="src/js/work/render.js"></script>
+    <script src="src/js/budget/render.js"></script>
+    <script src="src/js/budget/parts.js"></script>
+    <script src="src/js/nutrition/render.js"></script>
+    <script src="src/js/nutrition/sheets.js"></script>
+    <script src="src/js/nutrition/ai.js"></script>
+    <script src="src/js/gym/render.js"></script>
+    <script src="src/js/gym/sheets.js"></script>
+    <script src="src/js/journal/render.js"></script>
+    <script src="src/js/dash/board.js"></script>
+    <script src="src/js/dash/edit.js"></script>
+    <script src="src/js/dash/options.js"></script>
+    <script src="src/js/dash/gallery.js"></script>
+    <script src="src/js/dash/w-day.js"></script>
+    <script src="src/js/dash/w-study.js"></script>
+    <script src="src/js/dash/w-life.js"></script>
+    <script src="src/js/settings/render.js"></script>
+    <script src="src/js/settings/look.js"></script>
+    <script src="src/js/search/search.js"></script>
+    <script src="src/js/core/quick-sheet.js"></script>
+    <script src="src/js/sync/auth.js"></script>
     <script src="src/js/main.js"></script>
   </body>
 </html>

@@ -52,4 +52,9 @@ module.exports = [
     files: ["tests/**/*.js", "scripts/**/*.js", "*.config.js", "eslint.config.js"],
     languageOptions: { sourceType: "commonjs", globals: { ...globals.node } },
   },
+  {
+    // Codul din page.evaluate() rulează în pagină, unde starea și funcțiile aplicației sunt globale.
+    files: ["tests/e2e/**/*.js"],
+    languageOptions: { globals: { ...globals.browser, ...sharedGlobals(path.join(__dirname, "src/js")) } },
+  },
 ];

@@ -1,0 +1,828 @@
+/* Facultate: registrul de prezență, temele, examenele, notele, materiile. */
+/* ===== Căsuțele: una pentru fiecare întâlnire. Le folosesc și obiceiurile din Jurnal, și widgetul de prezență.
+   --sq = mărimea lor. Fiecare stare are și formă, nu doar culoare. ===== */
+.sqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sqs i {
+  position: relative;
+  width: var(--sq, 19px);
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: min(var(--r-xs), 6px);
+}
+.sqs i::before,
+.sqs i::after {
+  position: absolute;
+}
+.sqs .q-p {
+  background: color-mix(in oklab, var(--ink) 44%, var(--paper));
+}
+.sqs .q-a {
+  background: var(--red);
+}
+.sqs .q-a::before,
+.sqs .q-a::after,
+.sqs .q-x::before {
+  content: "";
+  left: 22%;
+  top: calc(50% - 1px);
+  width: 56%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--on-red);
+  transform: rotate(45deg);
+}
+.sqs .q-a::after {
+  transform: rotate(-45deg);
+}
+.sqs .q-r {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.sqs .q-r::before {
+  content: "";
+  left: 34%;
+  top: 14%;
+  width: 28%;
+  height: 52%;
+  border: solid var(--ok);
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+.sqs .q-f {
+  border-color: var(--rule);
+  background: repeating-linear-gradient(-45deg, var(--field) 0 1px, transparent 1px 5px);
+}
+.sqs .q-v {
+  border-color: var(--field);
+}
+.sqs .q-x::before {
+  background: var(--ink-3);
+  transform: none;
+}
+.sqs .td {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+/* În registru coloana e săptămâna didactică (--c); săptămâna de acum (--now) are o bandă în spate. */
+.sqs.wk {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, var(--sq, 19px)));
+  justify-content: space-between;
+}
+.sqs.wk > * {
+  position: relative;
+  grid-column: var(--c);
+  width: 100%;
+}
+.prn .sqs.wk::before {
+  content: "";
+  position: absolute;
+  grid-column: var(--now) / calc(var(--now) + 1);
+  inset: -8px -3px;
+  border-radius: var(--r-xs);
+  background: color-mix(in oklab, var(--pen) 13%, transparent);
+}
+.seg.sm button {
+  padding: 0 9px;
+}
+/* Când marginea coboară sub pagină și are un singur card, îl întindem pe toată lățimea. */
+@media (min-width: 700px) and (max-width: 1159px) {
+  #fa .notes > :only-child {
+    grid-column: 1 / -1;
+  }
+  .pw {
+    columns: 2;
+    column-gap: 34px;
+  }
+  .pw .li.li {
+    break-inside: avoid;
+    border-top-color: transparent;
+  }
+  #fa .notes > :only-child:has(.vd) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 34px;
+  }
+  #fa .notes > :only-child:has(.vd) > h2 {
+    grid-column: 1 / -1;
+  }
+}
+.notes h2 + .stack,
+.notes .mut + .btn,
+.notes .mut + .stack,
+.fav .mut + .btn {
+  margin-top: 12px;
+}
+
+/* Pe ecran tactil, numele unei materii sau al unui examen se apasă și puțin în jurul lui. */
+@media (pointer: coarse) {
+  #fa .hbtn {
+    position: relative;
+  }
+  #fa .hbtn::after {
+    content: "";
+    position: absolute;
+    inset: -14px 0 -8px;
+  }
+  /* La fel bifa unei teme: 44 px în jurul pătratului de 20. */
+  .li > .tkc::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+/* ===== Prezența ===== */
+.prg {
+  container: prg / inline-size;
+}
+.prg .lead {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.prg .lead b:not(.bad) {
+  color: var(--ink);
+}
+.rg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  width: calc(100% + 20px);
+  min-height: 48px;
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+}
+button.rg:hover {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.rg small {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--ink-2);
+}
+.rg .sqs {
+  grid-area: 2 / 1 / auto / -1;
+}
+.rgw {
+  min-height: 0;
+  margin-top: 12px;
+  padding-block: 0;
+}
+.rgw .g {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.rgw b {
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--ink-3);
+}
+.rgw .td {
+  color: var(--pen);
+  font-weight: 650;
+  outline: 0;
+}
+.rgs {
+  padding-block: 10px;
+}
+.rgs h2 {
+  text-wrap: balance;
+}
+.lf {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  text-align: right;
+  color: var(--ink-2);
+}
+.lf.zero {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lf.bad {
+  font-weight: 600;
+  color: var(--red);
+}
+.pru {
+  display: flex;
+  gap: 3px;
+}
+.pru i {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--ink) 44%, var(--paper));
+}
+.pru .on {
+  background: var(--ok);
+}
+.pru .no {
+  background: var(--red);
+}
+@container prg (min-width: 660px) {
+  .rgs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 606px;
+    align-items: center;
+    gap: 14px;
+    padding-block: 4px;
+  }
+  .rgs > h2 {
+    margin: 0;
+  }
+  .prg .lf {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .prg .rg {
+    grid-template-columns: minmax(84px, 1fr) 318px 170px;
+  }
+  .prg .rg .sqs {
+    grid-area: 1 / 2;
+  }
+  .rgs .rg {
+    width: calc(100% + 10px);
+    margin-left: 0;
+  }
+  .prg .rg small {
+    display: block;
+    margin-left: 0;
+  }
+}
+/* Legenda și regula, la capătul registrului. */
+.rgk {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.rgk ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.rgk h2 {
+  color: var(--ink);
+}
+.rgk li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rgk p {
+  max-width: 78ch;
+}
+/* Orele cu prezență din săptămâna asta. */
+.pwd {
+  flex: 0 0 44px;
+}
+.pw .li {
+  gap: 10px;
+}
+.pw .same {
+  border-top-color: transparent;
+}
+.btn.sm {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+.pw .btn {
+  background: none;
+  color: var(--ink-2);
+}
+.pw .btn:hover {
+  background: var(--paper-3);
+  color: var(--ink);
+}
+.pw .btn[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--red) 45%, transparent);
+  background: var(--red-bg);
+  color: var(--red);
+}
+/* Fișa prezenței: cât mai ai, registrul pe scurt, apoi fiecare întâlnire; absențele se văd dintr-o privire. */
+.prs {
+  display: grid;
+  gap: 14px;
+}
+.prs .lf:not(.bad) {
+  color: var(--ink);
+}
+.mts [data-v="1"][aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--red) 45%, transparent);
+  background: var(--red-bg);
+  color: var(--red);
+}
+.mts [data-v="2"][aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--ok) 45%, transparent);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.prs .lf {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 17px;
+  text-align: left;
+}
+.prs .pru i {
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* ===== Cardul mare din Examene și Note: cadranul în stânga, cifrele în dreapta ===== */
+.fav {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+.fah {
+  display: grid;
+  gap: 18px;
+}
+.fahb {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+.fahb h2 {
+  font: 500 21px/1.25 var(--disp);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.fahb h2 + p {
+  margin-top: 4px;
+}
+.fahb > .fl {
+  width: 100%;
+}
+.fahw {
+  container: fah / inline-size;
+}
+@container fah (min-width: 560px) {
+  .fah {
+    grid-template-columns: 236px minmax(0, 1fr);
+    align-items: center;
+    gap: 34px;
+    padding-block: calc(var(--pc) + 4px);
+  }
+}
+/* În Note cardul cu media e primul pe telefon și în margine pe ecran mare. */
+@media (min-width: 1160px) {
+  .cols.rev > :first-child {
+    order: 1;
+  }
+}
+.fafi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: 16px 20px;
+  width: 100%;
+}
+.fafi > div,
+.fafi dd {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.fafi dt,
+.fafi small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.fafi .vn {
+  font-size: 28px;
+}
+
+/* ===== Examene ===== */
+.stl .mark {
+  min-height: 34px;
+  padding: 0 11px 0 13px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (pointer: coarse) {
+  .stl .mark,
+  .btn.sm {
+    min-height: 44px;
+  }
+}
+/* Examenele de după primul, legate de o linie; între ele, câte zile ai. */
+.ext {
+  --d: 50px;
+}
+.ext > li {
+  display: grid;
+  grid-template-columns: var(--d) minmax(0, 1fr) auto;
+  gap: 0 16px;
+  align-items: start;
+}
+.ext > li::before,
+.ext > li:not(:last-child)::after {
+  content: "";
+  grid-area: 1 / 1;
+  justify-self: center;
+  height: 100%;
+  border-left: 1px solid var(--rule);
+}
+.ext > li:not(:last-child)::after {
+  grid-row: 2 / span 2;
+}
+.ext > li:first-child::before {
+  margin-top: calc(-1 * var(--pc));
+  height: calc(100% + var(--pc));
+}
+.exg {
+  grid-column: 2 / -1;
+  padding: 14px 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.ext > li:first-child .exg {
+  padding-top: 0;
+}
+.exg.bad {
+  color: var(--red);
+}
+.exd {
+  z-index: 1;
+  grid-area: 2 / 1;
+  display: grid;
+  justify-items: center;
+  padding: 7px 0 6px;
+  border: 1px solid color-mix(in oklab, var(--red) 50%, transparent);
+  border-radius: var(--r-s);
+  background: var(--red-bg);
+}
+.exd b {
+  font: 400 22px/1 var(--disp);
+  letter-spacing: -0.02em;
+}
+.exd small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ext .g {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.ext h3 {
+  font-size: 15px;
+}
+.ext .g .mut {
+  font-size: 14px;
+}
+@media (max-width: 639px) {
+  .ext .btn:not(.mark, .hbtn) {
+    grid-column: 2 / -1;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+/* Calendarul sesiunii. */
+.ecal {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 12px;
+}
+.ech,
+.ecw {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.ech {
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink-3);
+}
+.ecw.cut {
+  margin-top: 8px;
+}
+.ecd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 1px 4px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: var(--paper-2);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+button.ecd:hover {
+  border-color: var(--field);
+}
+.ecd.past {
+  color: var(--ink-3);
+  background: none;
+}
+.ecd.ex {
+  border-color: var(--red);
+  background: var(--red-bg);
+  color: var(--ink);
+}
+.ecd.td {
+  outline: 2px solid var(--pen);
+  outline-offset: -1px;
+}
+.ecd i {
+  display: flex;
+  gap: 2px;
+  margin-top: auto;
+}
+.ecd u {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--k-work);
+}
+.ecd .s {
+  background: var(--k-study);
+}
+
+/* ===== Note ===== */
+/* Părțile notei: segmentul e lat cât ponderea și umplut cât nota primită; gol = încă fără notă. */
+.grb {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.grb span {
+  flex: 1 1 0;
+  min-width: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--tn) 16%, var(--rule-2));
+}
+.grb .no {
+  border: 1px dashed var(--field);
+  background: none;
+}
+.grb i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tn) 55%, var(--paper)), var(--tn));
+}
+.grl li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 18px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+.grl li + li {
+  border-top: 1px solid var(--rule-2);
+}
+.grl .hbtn {
+  font-weight: 550;
+}
+.grl small {
+  display: block;
+  color: var(--ink-2);
+}
+.grm {
+  grid-area: 2 / 1 / auto / -1;
+  display: grid;
+  gap: 7px;
+}
+.grm:empty {
+  display: none;
+}
+.grv {
+  text-align: right;
+}
+.grv .vn {
+  font-size: 26px;
+}
+.grv select {
+  min-width: 118px;
+}
+.grl + .st {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-2);
+  font-size: 13px;
+}
+@media (min-width: 640px) {
+  .grl li {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 118px;
+  }
+  .grm {
+    grid-area: 1 / 2;
+  }
+  .grm:empty {
+    display: grid;
+  }
+}
+.grs {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.cmp {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.cmp .fr {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.cmp .fl {
+  flex: 1 1 60px;
+}
+.cmp .fl:first-child {
+  flex: 2 1 90px;
+}
+.cmp .ib {
+  flex: 0 0 40px;
+}
+
+/* ===== Materii ===== */
+.sbg {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+  min-width: 0;
+}
+@media (min-width: 760px) {
+  .sbg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.sbc {
+  display: grid;
+  gap: 10px;
+}
+.sbc .sh {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin: 0;
+}
+.sbc .sh > h2 {
+  flex: 1;
+}
+/* Culoarea materiei: un punct plin; gol = fără culoare. Butonul lui nu înalță titlul. */
+.sbc .sh > .ib {
+  margin: -9px -9px -9px -6px;
+}
+.sbc .dot,
+.tks .dot {
+  background: var(--c2);
+}
+.sbc .dot:not(.hl) {
+  border: 1.5px solid var(--field);
+}
+.sbc .dot {
+  width: 12px;
+  height: 12px;
+}
+.tks .dot {
+  margin-right: 7px;
+}
+.sbc .li {
+  align-items: baseline;
+  gap: 10px;
+  min-height: 50px;
+}
+.sbk {
+  flex: 0 0 82px;
+}
+.sbk b {
+  font-weight: 550;
+}
+.sbc .li svg.ic {
+  align-self: center;
+  width: 17px;
+  height: 17px;
+  color: var(--ink-3);
+}
+.sbc .li:hover svg.ic {
+  color: var(--ink);
+}
+.sbc .chips {
+  align-items: center;
+}
+@media (pointer: coarse) {
+  .sbc .sh > .ib {
+    margin-block: -12px;
+  }
+}
+.sbc details {
+  margin-bottom: -8px;
+  border-top: 1px solid var(--rule-2);
+}
+.sbc summary {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.sbc details .fr {
+  align-items: start;
+  padding-bottom: 12px;
+}
+
+/* ===== Teme ===== */
+.tkj {
+  white-space: pre;
+}
+.tkl .sh {
+  justify-content: flex-start;
+  margin-bottom: 2px;
+}
+@media (min-width: 640px) {
+  /* Pe rânduri late termenul stă în dreapta, pe o coloană ușor de parcurs. */
+  .tkl .li > .g {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 18px;
+    align-items: center;
+  }
+  .tkl .li small {
+    display: contents;
+    font-size: 13px;
+  }
+  .tkl .tks {
+    grid-area: 2 / 1;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .tkl .tkw {
+    grid-area: 1 / 2 / span 2;
+    font-size: 14px;
+  }
+  .tkl .tkw:not(.bad) {
+    color: var(--ink-2);
+  }
+  .tkl .tkj {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+/* Sub fiecare zi din grafic: un punct pentru fiecare termen, o liniuță roșie pentru un examen. */
+.notes .vd {
+  margin: 12px 0 10px;
+}
+.notes .vd-c small {
+  text-align: center;
+}
+.tkd {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  min-height: 6px;
+  margin-top: 4px;
+}
+.tkd i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--k-task);
+}
+.tkd .x {
+  width: 13px;
+  border-radius: 3px;
+  background: var(--k-exam);
+}
+.tkb {
+  margin-top: 8px;
+}
+@media (forced-colors: active) {
+  .sqs i,
+  .pru i,
+  .grb i,
+  .tkd i,
+  .ecd u {
+    forced-color-adjust: none;
+  }
+}

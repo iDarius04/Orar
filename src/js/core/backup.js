@@ -49,7 +49,12 @@ function clean(d) {
       else if (isK(e.d) && e.d >= MIN_DAY && e.d <= MAX_DAY && dayIndex(e.d) >= 0) {
         const a = num(e.s, 0, 24, null),
           b = num(e.e, 0, 24, null);
-        if (a != null && b != null && b > a) o.dx[k] = { d: e.d, s: a, e: b, u: num(e.u, 0, 9e15, 0) };
+        if (a != null && b != null && b > a) {
+          o.dx[k] = { d: e.d, s: a, e: b, u: num(e.u, 0, 9e15, 0) };
+          // Mutat la cealaltă semigrupă: sala și profesorul de acolo.
+          if (typeof e.r == "string" && e.r) o.dx[k].r = san(e.r, 40);
+          if (typeof e.t == "string" && e.t) o.dx[k].t = san(e.t, 60);
+        }
       }
     }
   if (d.exam && typeof d.exam == "object")
@@ -107,6 +112,10 @@ function clean(d) {
   if (d.gym && typeof d.gym == "object") o.gym = cleanGym(d.gym);
   if (d.cfg && typeof d.cfg == "object") o.cfg = cleanCfg(d.cfg);
   if (d.zi && typeof d.zi == "object") o.zi = cleanZi(d.zi);
+  if (d.fac && typeof d.fac == "object") o.fac = cleanFac(d.fac);
+  if (d.work && typeof d.work == "object") o.work = cleanWork(d.work);
+  if (Array.isArray(d.todo)) o.todo = cleanTodo(d.todo);
+  if (d.ui && typeof d.ui == "object") o.ui = cleanUi(d.ui);
   if (Array.isArray(d.dl))
     o.dl = d.dl
       .filter((q) => q && /^\d{4}-\d\d-\d\d$/.test(q.d))
@@ -118,81 +127,69 @@ function clean(d) {
       }));
   return o;
 }
-async function doExport() {
-  const data = JSON.stringify(
-      { app: "orar-1022", versiune: 6, exportat: new Date().toISOString(), date: pack() },
-      null,
-      1,
-    ),
-    fn = "orar-" + new Date().toISOString().slice(0, 10) + ".json";
-  try {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-    a.download = fn;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    $("xm").textContent = "Export pornit.";
-  } catch (e) {
-    $("xm").textContent = "Nu am putut exporta.";
-  }
+// ===== Export, import și copiile automate =====
+const bkJson = () =>
+  JSON.stringify({ app: "orar-1022", versiune: 6, exportat: new Date().toISOString(), date: pack() }, null, 1);
+// Descarcă un text ca fișier.
+function saveFile(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type })),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$("ex").onclick = doExport;
-$("im").onchange = async (e) => {
-  const f = e.target.files[0];
-  e.target.value = "";
-  if (!f) return;
-  const ic = $("ic");
-  ic.hidden = false;
+// Fișierul ales → { p: datele validate, at: data exportului, money: doar banii (exporturile vechi din Bani) }.
+// Aruncă eroare dacă nu e un export de-al aplicației, ca un fișier oarecare să nu golească datele.
+function bkRead(text) {
+  const j = JSON.parse(text);
+  if (!j || typeof j != "object") throw new Error("format necunoscut");
+  const at = String(j.exportat || j.at || "").slice(0, 10);
+  if (j.kind == "money" && j.money && typeof j.money == "object")
+    return { p: { money: cleanMoney(j.money) }, at, money: true };
+  const d = j.date || j;
+  if (!["one", "ser", "base", "money"].some((k) => d[k] && typeof d[k] == "object"))
+    throw new Error("format necunoscut");
+  return { p: clean(d), at, money: false };
+}
+// Ce conține un set de date, pe scurt, ca să știi ce înlocuiești.
+function bkWhat(p) {
+  const m = p.money || {},
+    f = p.fac || {};
+  return [
+    plural((p.one || []).length + (p.ser || []).length, "activitate", "activități"),
+    plural((m.tx || []).length, "cheltuială", "cheltuieli"),
+    plural((p.todo || []).length + (p.dl || []).length, "temă", "teme"),
+    plural((f.abs || []).length, "absență", "absențe"),
+  ].join(", ");
+}
+// Înlocuire completă: ce lipsește din fișier (ex. mâncare) dispare și din datele curente. money = doar banii.
+function bkApply(p, money = false) {
+  if (!money)
+    SK.forEach((k) => {
+      if (k != "ts" && !(k in p)) delete S[k];
+    });
+  Object.assign(S, p);
+}
+// Copii automate pe acest dispozitiv: una pe zi, ultimele 7, în localStorage["orar-auto:AAAA-LL-ZZ"].
+const BK_KEEP = 7,
+  bkList = () => {
+    const r = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("orar-auto:")) r.push(k.slice(10));
+    }
+    return r.filter(isK).sort().reverse();
+  };
+function bkAuto(k) {
   try {
-    const j = JSON.parse(await f.text()),
-      p = clean(j.date || j),
-      n = p.ser.length + p.one.length,
-      m = Object.keys(p.wp).length;
-    ic.innerHTML =
-      "Fișier: <b>" +
-      san(f.name) +
-      "</b>" +
-      (j.exportat ? " (exportat " + san(String(j.exportat).slice(0, 10)) + ")" : "") +
-      " · " +
-      n +
-      " programe personale, " +
-      m +
-      ' săptămâni cu schimburi de laborator. Importul <b>înlocuiește</b> datele curente.<div class="bar" style="margin:6px 0 0"><button id="iy">Înlocuiește datele</button><button id="in">Anulează</button></div>';
-    $("iy").onclick = () => {
-      // Înlocuire completă: ce lipsește din fișier (ex. bani, mâncare, termene) dispare și din datele curente.
-      SK.forEach((k) => {
-        if (k != "ts" && !(k in p)) delete S[k];
-      });
-      Object.assign(S, p);
-      ed = null;
-      sel = null;
-      save();
-      ic.hidden = true;
-      $("xm").textContent = "Date importate.";
-      render();
-    };
-    $("in").onclick = () => {
-      ic.hidden = true;
-    };
-  } catch (err) {
-    ic.textContent = "Fișier invalid: " + err.message;
-  }
-};
-$("sg").onchange = (e) => {
-  S.struct = e.target.checked ? 1 : 0;
-  save();
-  render();
-};
-$("p0").onchange = (e) => {
-  S.par0 = +e.target.value;
-  save();
-  render();
-};
-$("rs").onclick = () => {
-  for (const c in L) S.base[c] = DEF[c] || 0;
-  S.wp = {};
-  sel = null;
-  save();
-  render();
-};
+    if (!S.ts || localStorage.getItem("orar-auto:" + k)) return;
+    localStorage.setItem("orar-auto:" + k, JSON.stringify(pack()));
+  } catch (e) {}
+  // Și când spațiul s-a umplut: ștergem copiile vechi, ca salvarea obișnuită să aibă loc.
+  bkList()
+    .slice(BK_KEEP)
+    .forEach((d) => localStorage.removeItem("orar-auto:" + d));
+}

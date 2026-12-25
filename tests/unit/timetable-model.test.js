@@ -2,39 +2,31 @@
 // plus adunarea evenimentelor pentru .ics (UID-uri stabile).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const FILES = [
-  "src/js/timetable/data.js",
-  "src/js/core/state.js",
-  "src/js/timetable/model.js",
-  "src/js/timetable/deadlines.js",
-  "src/js/timetable/ics-export.js",
-];
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-// Fiecare test are propria stare. isK stă în core/backup.js (proprietatea altui modul), deci îl punem aici
-// cu aceeași definiție, ca să nu încărcăm tot backup.js.
+// Fiecare test are propria stare.
 function load() {
-  const app = loadScripts(FILES);
-  app.get(`globalThis.isK = (k) => typeof k == "string" && /^\\d{4}-\\d\\d-\\d\\d$/.test(k)`);
+  const app = loadScripts(FILES, { globals: { matchMedia } });
   return app;
 }
 
-test("TW: 14 săptămâni didactice (12 + 2), restul 0; semestrul are 21 de săptămâni", () => {
+test("TW: 14 săptămâni didactice (12 + 2) în semestrul I, restul 0; axa ține până la 03.10.2027", () => {
   const app = load();
   const TW = plain(app.get("TW"));
-  assert.equal(app.get("NW"), 21);
-  assert.deepEqual(TW, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 13, 14, 0, 0, 0, 0, 0]);
+  assert.equal(app.get("NW"), 53);
+  assert.equal(app.get("MAX_DAY"), "2027-10-03");
+  assert.deepEqual(TW.slice(0, 21), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 13, 14, 0, 0, 0, 0, 0]);
   assert.equal(app.get("wkey(12)"), "2026-12-21");
   assert.equal(app.get("wlab(12)"), "vacanță de Crăciun");
-  assert.equal(app.get("wlab(0)"), "S1 · sem. 1");
+  assert.equal(app.get("wlab(0)"), "săptămâna 1, impară");
 });
 
 test("par: alternează S1/S2 după numărul săptămânii didactice, continuă după vacanță, par0=2 inversează", () => {
   const app = load();
   const TW = plain(app.get("TW"));
-  const did = TW.map((t, w) => [t, w]).filter(([t]) => t);
+  const did = TW.map((t, w) => [t, w]).filter(([t, w]) => t && w < 21);
   for (const [t, w] of did) assert.equal(app.get(`par(${w})`), t % 2 ? 1 : 2, "săptămâna " + w);
   app.get("S.par0 = 2");
   for (const [t, w] of did) assert.equal(app.get(`par(${w})`), t % 2 ? 2 : 1, "par0=2, săptămâna " + w);
@@ -59,7 +51,7 @@ test("FREE: fiecare zi liberă cade într-o săptămână didactică, în timpul
     assert.ok(i >= 0, k);
     assert.ok(d < 5, k + " e în weekend");
     assert.equal(app.get(`wtype(${w})`), "did", k);
-    assert.equal(app.get(`off(${w}, ${d})`), "zi liberă · " + FREE[k]);
+    assert.equal(app.get(`off(${w}, ${d})`), "zi liberă (" + FREE[k] + ")");
   }
 });
 

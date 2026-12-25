@@ -63,12 +63,8 @@ function balTh() {
   return o;
 }
 
-// Formatare: 9.5 → „9,5”, 8.25 → „08:15”, indice absolut de zi → „dd.mm”.
+// Formatare: 9.5 → „9,5”, indice absolut de zi → „dd.mm”.
 const balN = (n) => String(Math.round(n * 2) / 2).replace(".", ","),
-  balHm = (t) => {
-    const m = Math.round(t * 60);
-    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  },
   balFd = (i) => fd(new Date(B0 + i * DAY));
 
 const balIsExam = (x) => !!x.xm || (x.k != "Personal" && !!(S.exam || {})[x.od + "|" + x.key]);
@@ -103,12 +99,12 @@ function balMerge(iv, gap) {
 }
 const balLoad = (iv) => balMerge(iv, 0).reduce((n, [s, e]) => n + e - s, 0);
 
-// Termenele (S.dl) și examenele din săptămânile w0..w1, ca indici absoluți de zi: [{ i, name }].
+// Temele cu termen și examenele din săptămânile w0..w1, ca indici absoluți de zi: [{ i, name }], cu numele escapat.
 function balDue(w0, w1) {
   const r = [];
-  (S.dl || []).forEach((q) => {
-    const i = q && typeof q.d == "string" ? dayIndex(q.d) : -1;
-    if (i >= 0) r.push({ i, name: q.name });
+  tdOpen().forEach((q) => {
+    const i = q.d ? dayIndex(q.d) : -1;
+    if (i >= 0) r.push({ i, name: esc(q.n) });
   });
   for (let w = Math.max(0, w0); w <= Math.min(NW - 1, w1); w++)
     items(w).forEach((x) => {
@@ -150,7 +146,7 @@ function balAll(w, from) {
           "fara-pauza",
           "atentie",
           d,
-          D[d] + ", " + balHm(r[0]) + "–" + balHm(r[1]) + ": " + balN(r[1] - r[0]) + " ore fără o pauză mai lungă.",
+          D[d] + ", " + hm(r[0]) + "–" + hm(r[1]) + ": " + balN(r[1] - r[0]) + " ore fără o pauză mai lungă.",
           "Ia apă și o gustare; și 10 minute de mers între activități ajută.",
         ),
       );
@@ -177,11 +173,11 @@ function balAll(w, from) {
           "Între " +
             D[d].toLowerCase() +
             " seara (" +
-            balHm(end) +
+            hm(end) +
             ") și " +
             D[(d + 1) % 7].toLowerCase() +
             " (" +
-            balHm(s) +
+            hm(s) +
             ") rămân doar " +
             balN(rest) +
             " ore.",
@@ -251,7 +247,7 @@ function balAll(w, from) {
   if (late && !shortRest) o.push(balObj("somn-ok", "bine", null, "După serile lungi ai destul timp de odihnă."));
   const fe = freeEve.findIndex((f, d) => f && d >= from);
   if (fe >= 0)
-    o.push(balObj("seara-libera", "bine", fe, "Ai o seară liberă " + D[fe].toLowerCase() + " — bună pentru odihnă."));
+    o.push(balObj("seara-libera", "bine", fe, "Ai o seară liberă " + D[fe].toLowerCase() + ", bună pentru odihnă."));
   const fz = W.findIndex((iv, d) => !iv.length && d >= from);
   if (fz >= 0) o.push(balObj("zi-libera", "bine", fz, D[fz] + " e complet liberă."));
   return o;
@@ -281,7 +277,7 @@ function balGym(w) {
     .sort((a, b) => a.d - b.d || a.s - b.s)
     .forEach((g) => {
       const d = g.d,
-        when = D[d] + ", " + balHm(g.s) + "–" + balHm(g.e);
+        when = D[d] + ", " + hm(g.s) + "–" + hm(g.e);
       const hit = A.find((y) => y.d == d && (cls(y) || shift(y)) && g.s < y.e && y.s < g.e);
       if (hit)
         add(
@@ -300,7 +296,7 @@ function balGym(w) {
         add(
           "sala-dupa-tura",
           d,
-          when + ": sala începe la scurt timp după tura încheiată la " + balHm(late < 0 ? late + 24 : late) + ".",
+          when + ": sala începe la scurt timp după tura încheiată la " + hm(late < 0 ? late + 24 : late) + ".",
           "Poți alege un antrenament mai ușor sau altă zi.",
         );
       const next = (d < 6 ? A.filter((y) => y.d == d + 1) : nx.filter((y) => y.d == 0)).filter(cls);
@@ -314,11 +310,11 @@ function balGym(w) {
             "Între sala de " +
               D[d].toLowerCase() +
               " (" +
-              balHm(g.e) +
+              hm(g.e) +
               ") și cursul de " +
               D[(d + 1) % 7].toLowerCase() +
               " (" +
-              balHm(s) +
+              hm(s) +
               ") rămân doar " +
               balN(gap) +
               " ore.",
@@ -354,7 +350,7 @@ function balPick(obs) {
 // Blocuri de studiu: pentru fiecare termen/examen din următoarele 7 zile, intervale libere de cel puțin `study`
 // minute între 08:00 și 21:00 (cu 15 minute de rezervă în jurul activităților), de azi (T) până în ziua dinainte.
 // Cel mult 2 pe termen; zilele mai ușoare au prioritate; niciodată într-o zi plină sau dimineața (înainte de 12:00)
-// după o odihnă scurtă. Blocurile deja adăugate („Studiu · nume”) apar cu added: true.
+// după o odihnă scurtă. Blocurile deja adăugate („Studiu: nume”) apar cu added: true.
 // → [{ name, di (ziua termenului), j (ziua blocului), s, e, added }], indici absoluți de zi.
 function balStudy(T, nowH) {
   if (!balOn() || !(T >= 0 && T < NW * 7)) return [];
@@ -374,7 +370,8 @@ function balStudy(T, nowH) {
     .forEach((q) => {
       const sn = balStudyName(q.name),
         have = (S.one || [])
-          .filter((o) => o.name == sn && Array.isArray(o.days) && o.days.length)
+          // „Studiu · nume” e forma din varianta veche.
+          .filter((o) => (o.name == sn || o.name == sn.replace(":", " ·")) && Array.isArray(o.days) && o.days.length)
           .map((o) => ({ o, j: dayIndex(o.wk) + o.days[0] }))
           .filter((x) => x.j >= T && x.j < q.i)
           .slice(0, 2);
@@ -412,11 +409,11 @@ function balStudy(T, nowH) {
     });
   return out;
 }
-const balStudyName = (n) => ttCut("Studiu · " + n, 80);
-// Adaugă blocul propus ca activitate personală doar în săptămâna lui (S.one, ca adăugarea rapidă), apoi salvează.
+const balStudyName = (n) => ttCut("Studiu: " + n, 80);
+// Adaugă blocul propus ca activitate personală, doar în ziua lui. Nu salvează; o face apelantul (cu „Anulează”).
 function balAddStudy(x) {
   S.one.push({
-    id: Date.now(),
+    id: newId(),
     wk: wkey(Math.floor(x.j / 7)),
     name: balStudyName(x.name),
     kind: "personal",
@@ -426,133 +423,12 @@ function balAddStudy(x) {
     e: x.e,
     hue: null,
   });
-  save();
-  render();
 }
 
-// Cardul „Echilibru” (HTML pentru #bal). render() îl pune în pagină și păstrează ce <details> erau deschise.
-let balSlots = [];
-function balCard(w, obs) {
-  const on = balOn(),
-    th = balTh();
-  let h = "";
-  balSlots = [];
-  if (on) {
-    const pick = balPick(obs);
-    h +=
-      '<h2>Echilibru</h2><div class="bl-card">' +
-      (pick.length
-        ? pick
-            .map(
-              (x) =>
-                '<div class="bl-obs ' +
-                (x.sev == "atentie" ? "bl-warn" : x.sev == "bine" ? "bl-good" : "bl-info") +
-                '"><span class="bl-ic" aria-hidden="true"></span><div class="bl-tx"><p>' +
-                x.msg +
-                "</p>" +
-                (x.tip ? "<small>" + x.tip + "</small>" : "") +
-                '</div><button type="button" class="bl-x" data-dis="' +
-                x.k +
-                '" title="Ascunde pentru săptămâna aceasta" aria-label="Ascunde pentru săptămâna aceasta">✕</button></div>',
-            )
-            .join("")
-        : '<div class="bl-obs bl-none"><div class="bl-tx"><p>Săptămână echilibrată. Nimic de semnalat.</p></div></div>');
-    const T = typeof tIdx == "function" ? tIdx() : -1;
-    if (Math.floor(T / 7) == w) {
-      const n = new Date();
-      balSlots = balStudy(T, n.getHours() + n.getMinutes() / 60);
-      h += balSlots
-        .map(
-          (x, i) =>
-            '<div class="bl-study"><span>Pentru ' +
-            x.name +
-            " (" +
-            balFd(x.di) +
-            "): " +
-            D[x.j % 7].toLowerCase() +
-            " " +
-            balHm(x.s) +
-            "–" +
-            balHm(x.e) +
-            (x.added ? "" : " liber") +
-            ".</span>" +
-            (x.added
-              ? '<button type="button" disabled>Adăugat ✓</button>'
-              : '<button type="button" data-add="' + i + '">Adaugă bloc de studiu</button>') +
-            "</div>",
-        )
-        .join("");
-    }
-    h +=
-      '<details class="bl-help" data-bl="help"><summary>Ajutor</summary><p>Dacă te simți copleșit, nu trebuie să te ' +
-      "descurci singur. Vorbește cu cineva de încredere sau cu cabinetul de consiliere al universității. Linia " +
-      'gratuită de sprijin emoțional ARPS: <a href="tel:0800801200"><b>0800 801 200</b></a>. În caz de urgență: ' +
-      '<a href="tel:112"><b>112</b></a>.</p></details></div>';
-  }
-  h +=
-    '<details class="bl-set" data-bl="set"><summary>Setări echilibru</summary>' +
-    '<label class="bl-on"><input type="checkbox" id="balOn"' +
-    (on ? " checked" : "") +
-    " /> Verificare echilibru săptămânal</label>" +
-    (on
-      ? '<div class="bl-th"><b>Praguri</b>' +
-        Object.keys(balDef)
-          .map(
-            (k) =>
-              "<label>" +
-              balLabels[k] +
-              ' <input type="number" inputmode="decimal" data-th="' +
-              k +
-              '" min="' +
-              balDef[k][1] +
-              '" max="' +
-              balDef[k][2] +
-              '" step="' +
-              (k == "gap" || k == "study" ? 5 : k == "streak" || k == "dlN" || k == "dlD" ? 1 : 0.5) +
-              '" value="' +
-              th[k] +
-              '" /></label>',
-          )
-          .join("") +
-        '<button type="button" id="balReset">Resetează la implicit</button></div>'
-      : "") +
-    "</details>";
-  return h;
-}
-// Zilele cu observații „atenție” → { zi: mesaj }, pentru punctul de pe grilă.
-function balDots(obs) {
-  const r = {};
-  obs.forEach((x) => {
-    if (x.sev == "atentie" && x.d != null) r[x.d] = r[x.d] ? r[x.d] + " " + x.msg : x.msg;
-  });
-  return r;
-}
-
-// Scrie setările trecând prin balCleanCfg, apoi salvează și redesenează.
+// Schimbă setările trecând prin balCleanCfg. Nu salvează; o face apelantul.
 function balSet(f) {
   const c = CD(),
     b = balCleanCfg(c.bal);
   f(b);
   c.bal = balCleanCfg(b);
-  save();
-  render();
-}
-const balBox = $("bal");
-if (balBox) {
-  balBox.addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.dis) {
-      const k = b.dataset.dis;
-      balSet((c) => (c.dis[wkey(wk)] = (c.dis[wkey(wk)] || []).concat(k)));
-    } else if (b.dataset.add != null) {
-      const x = balSlots[+b.dataset.add];
-      if (x && !x.added) balAddStudy(x);
-    } else if (b.id == "balReset") balSet((c) => (c.th = {}));
-  });
-  balBox.addEventListener("change", (e) => {
-    const i = e.target;
-    if (i.id == "balOn") balSet((c) => (c.on = i.checked));
-    else if (i.dataset && i.dataset.th) balSet((c) => (c.th[i.dataset.th] = parseFloat(i.value)));
-  });
 }

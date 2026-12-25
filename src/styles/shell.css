@@ -1,0 +1,1068 @@
+/* Cadrul aplicației: bara laterală, bara de sus, antetul paginii, cardurile și listele, panoul, mesajele, autentificarea. */
+.skip {
+  position: fixed;
+  left: 8px;
+  top: -60px;
+  z-index: 90;
+  padding: 10px 14px;
+  border-radius: var(--r-s);
+  background: var(--paper-3);
+  border: 2px solid var(--pen);
+}
+.skip:focus {
+  top: 8px;
+}
+/* Ce primește focusul nu rămâne ascuns sub bara de jos. */
+html {
+  scroll-padding-block: 12px calc(var(--navh) + 12px);
+}
+#main {
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--pad) calc(var(--navh) + 84px);
+  margin-left: var(--rail);
+}
+/* Bara de sus și pagina stau pe aceeași coloană, oricât de lat e ecranul. */
+.pg,
+.topw {
+  max-width: 1480px;
+  margin-inline: auto;
+}
+@media (min-width: 900px) {
+  #main {
+    padding-top: 16px;
+    padding-bottom: 40px;
+  }
+}
+/* Semnul aplicației: șapte zile în cerc, cea de azi aprinsă. */
+.logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  fill: currentColor;
+}
+#orarMark .on {
+  fill: var(--pen);
+}
+/* Starea sincronizării: plin = în regulă, inel = doar aici sau offline. Cuvintele stau mereu lângă punct sau la cursor. */
+[data-sy] {
+  --sc: var(--ink-3);
+  --sb: inset 0 0 0 2px var(--sc);
+}
+[data-sy="ok"],
+[data-sy="go"],
+[data-sy="bad"] {
+  --sc: var(--ok);
+  --sb: inset 0 0 0 4px var(--sc);
+}
+[data-sy="go"] {
+  --sc: var(--pen);
+}
+[data-sy="off"] {
+  --sc: var(--warn);
+}
+[data-sy="bad"] {
+  --sc: var(--red);
+}
+
+/* ===== Bara de sus (ecran mare): căutarea în stânga, acțiunile în dreapta ===== */
+#top {
+  display: none;
+}
+@media (min-width: 900px) {
+  #top {
+    display: block;
+    margin-left: var(--rail);
+    padding: 14px var(--pad) 0;
+  }
+}
+.topw,
+.tact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topw {
+  justify-content: space-between;
+  gap: 16px;
+}
+.topw button {
+  min-height: 42px;
+}
+/* Arată ca un câmp, dar deschide panoul de căutare. */
+.tsr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 360px;
+  min-width: 0;
+  padding: 0 10px 0 14px;
+  border-color: var(--card-bd);
+  background: var(--card);
+  color: var(--ink-2);
+  font-weight: 400;
+  text-align: left;
+}
+.tsr span {
+  flex: 1;
+}
+.tsr svg.ic {
+  width: 18px;
+  height: 18px;
+}
+.tsr kbd {
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xs);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font: 500 12px/20px var(--body);
+}
+.tact .btn {
+  margin-right: 4px;
+}
+.tact .ib {
+  position: relative;
+  width: 42px;
+  border-color: var(--card-bd);
+  background: var(--card);
+}
+.tact .ib:hover {
+  border-color: var(--rule);
+  background: var(--paper-3);
+}
+/* Contul: litera ta și starea sincronizării. */
+.tact .ib b {
+  font: 600 15px/1 var(--disp);
+}
+.tact .ib i {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow:
+    var(--sb),
+    0 0 0 2px var(--paper);
+}
+
+/* ===== Navigarea: bară plutitoare jos pe telefon; semnul și un card în stânga pe ecran mare ===== */
+#nav {
+  position: fixed;
+  z-index: 40;
+  inset: auto 10px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.brand,
+#rlt,
+#navb > .nv,
+#sy {
+  display: none;
+}
+.navc {
+  height: 62px;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--r) + 6px);
+  background: color-mix(in oklab, var(--paper) 96%, transparent);
+  box-shadow: var(--sh-up);
+}
+/* Pagina se stinge treptat sub bară, în loc să se vadă tăiată în jurul ei. */
+#nav::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: auto 0 0;
+  height: calc(var(--navh) + 22px);
+  background: linear-gradient(transparent, color-mix(in oklab, var(--desk) 92%, transparent) 62%);
+  pointer-events: none;
+}
+#navb ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 60px;
+}
+.nv {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nv:hover {
+  color: var(--ink);
+  background: none;
+  border-color: transparent;
+}
+.nv[aria-current="page"] {
+  color: var(--ink);
+}
+.nv[aria-current="page"] svg.ic {
+  color: var(--pen);
+}
+.nv:focus-visible {
+  outline-offset: -3px;
+}
+.nv .bdg {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 5px);
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in oklab, var(--pen) 50%, transparent);
+  border-radius: 10px;
+  background: var(--pen-bg);
+  color: var(--pen);
+  font: 600 12px/18px var(--disp);
+  text-align: center;
+}
+.nv .bdg.late {
+  border-color: transparent;
+  background: var(--red);
+  color: var(--on-red);
+}
+@media (max-width: 899px) {
+  #navb li:nth-child(n + 6) {
+    display: none;
+  }
+  /* Pagina deschisă: o gradație aprinsă pe marginea barei, ca pe un cadran. */
+  .nv[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    width: 26px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--pen);
+    box-shadow: 0 0 calc(var(--glow) * 10px) var(--pen);
+  }
+}
+/* Căutarea și meniul, pe rândul titlului (doar pe telefon). */
+#bar {
+  position: absolute;
+  z-index: 30;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: 6px;
+  display: flex;
+}
+#fab {
+  position: fixed;
+  z-index: 39;
+  right: 16px;
+  bottom: calc(var(--navh) + 8px);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 1px solid var(--pri-bd);
+  border-radius: calc(var(--r) + 4px);
+  background: linear-gradient(180deg, var(--pri-1), var(--pri-2));
+  color: var(--on-pri);
+  box-shadow:
+    0 10px 28px -8px color-mix(in oklab, var(--pen) calc(var(--glow) * 45%), transparent),
+    var(--sh-up);
+}
+#fab svg.ic {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+/* În timpul antrenamentului, locul e al cronometrului de pauză. */
+body:has(#gy:not([hidden]) .gylive) #fab {
+  display: none;
+}
+#fab:active {
+  transform: scale(0.95);
+}
+@media (min-width: 900px) {
+  #bar,
+  #fab,
+  #nav::before {
+    display: none;
+  }
+  #nav {
+    inset: 14px auto 14px 16px;
+    width: calc(var(--rail) - 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding-left: 20px;
+  }
+  .brand b {
+    font: 600 20px/1 var(--disp);
+    letter-spacing: -0.025em;
+  }
+  #rlt {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    display: inline-grid;
+  }
+  .navc {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: auto;
+    padding: 8px;
+    border-color: var(--card-bd);
+    border-radius: var(--r);
+    background: var(--card);
+    box-shadow: var(--sh);
+  }
+  #navb {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* Pe un ecran scund se derulează doar lista; Setările rămân la vedere. */
+  #navb ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    min-height: 0;
+    margin-bottom: auto;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  #navb li {
+    flex: none;
+  }
+  .nv,
+  #navb > .nv {
+    display: flex;
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 42px;
+    padding: 0 12px 0 16px;
+    font-size: 14px;
+  }
+  .nv:hover {
+    background: color-mix(in oklab, var(--paper-3) 45%, transparent);
+  }
+  .nv[aria-current="page"] {
+    border-color: var(--rule);
+    background: linear-gradient(90deg, var(--paper-3), color-mix(in oklab, var(--paper-2) 60%, transparent));
+  }
+  .nv .bdg {
+    position: static;
+    margin-left: auto;
+  }
+  #sy {
+    display: block;
+    position: relative;
+    min-height: 26px;
+    padding: 6px 8px 4px 40px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  #sy::first-letter {
+    text-transform: uppercase;
+  }
+  #sy:not(:empty)::before {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: var(--sb);
+  }
+  /* Bara strânsă: doar pictograme, cu numele la cursor. Butonul care o desface stă jos, în locul stării sincronizării. */
+  :root[data-mini] .brand b,
+  :root[data-mini] .nv > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  :root[data-mini] #navb .nv {
+    justify-content: center;
+    padding: 0;
+  }
+  :root[data-mini] .nv .bdg {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 3px);
+  }
+  :root[data-mini] #rlt {
+    top: auto;
+    right: auto;
+    bottom: 9px;
+    left: 9px;
+    width: calc(100% - 18px);
+    min-height: 42px;
+  }
+  :root[data-mini] #sy {
+    height: 44px;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+}
+
+/* ===== Antetul paginii ===== */
+.ph {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+.ph > .tt {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ph h1 {
+  padding-right: 92px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+.ph .sub {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+.ph .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 900px) {
+  .ph h1 {
+    padding-right: 0;
+  }
+}
+/* Pe telefon titlul are rândul lui, iar uneltele stau lângă subtitlu când încap. */
+@media (max-width: 899px) {
+  .ph {
+    gap: 6px 8px;
+    margin-bottom: 14px;
+  }
+  .ph > .tt {
+    display: contents;
+  }
+  .ph h1 {
+    flex: 1 1 100%;
+  }
+  .ph .sub {
+    flex: 1 1 150px;
+    margin: 0;
+  }
+  .ph .tools {
+    gap: 4px;
+  }
+  .ph .tools .seg button {
+    padding: 0 10px;
+  }
+  /* „Azi” sau „Luna asta”, când ești deja acolo. */
+  .tools .here {
+    display: none;
+  }
+}
+/* Săptămâna sau luna se alege apăsând chiar pe titlu: un <select> transparent stă peste text. */
+.jump {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.jump svg.ic {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+}
+.jump select,
+.jump input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.jump input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.jump:focus-within {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
+  border-radius: var(--r-xs);
+}
+
+/* ===== Cardurile unei pagini: foaia principală și cele de pe margine ===== */
+.sec {
+  padding: var(--pc);
+}
+.sec + .sec {
+  border-top: 1px solid var(--rule-2);
+}
+.sec > h2 {
+  margin-bottom: 10px;
+}
+.sh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.sh > h2 {
+  margin: 0;
+}
+.sh .lk {
+  min-height: 32px;
+  font-weight: 500;
+}
+.cols {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+}
+.notes {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+  min-width: 0;
+}
+.notes > section,
+.notes > details {
+  min-width: 0;
+  padding: var(--pc);
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+}
+.notes h2 + p,
+.notes h2 + ul {
+  margin-top: 6px;
+}
+.st + .btn,
+.st + .rowb,
+.rowb + .st,
+.notes p + p:has(> .btn:not(.lk)) {
+  margin-top: 8px;
+}
+@media (min-width: 700px) and (max-width: 1159px) {
+  .notes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1160px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+/* Rând dintr-o listă: text în stânga, cifre sau acțiuni în dreapta. */
+.li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+.li + .li {
+  border-top: 1px solid var(--rule-2);
+}
+.li > .g {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.li small {
+  display: block;
+  color: var(--ink-2);
+}
+.li small.bad {
+  color: var(--red);
+}
+.li > .btn {
+  flex: none;
+}
+.li .r {
+  flex: none;
+  text-align: right;
+}
+/* Rând pe care se apasă. */
+button.li,
+.li > button.g {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+  font-size: 15px;
+}
+button.li + button.li,
+button.li + .li,
+.li + button.li {
+  border-top: 1px solid var(--rule-2);
+}
+.li > button.g {
+  padding: 4px 0;
+}
+button.li:hover b,
+.li > button.g:hover b {
+  color: var(--pen);
+}
+.empty {
+  color: var(--ink-2);
+  padding: 6px 0;
+  max-width: 62ch;
+}
+.empty .btn {
+  margin-top: 10px;
+}
+/* Subpagini (Facultate, Bani): cuvinte pe un rând, cu linie sub cel ales. */
+.subs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--pad)) 16px;
+  padding: 0 calc(var(--pad) - 2px);
+}
+.subs button {
+  position: relative;
+  flex: none;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  padding: 0 12px;
+  min-height: 42px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.subs button:hover {
+  color: var(--ink);
+}
+.subs [aria-current="page"] {
+  color: var(--ink);
+}
+.subs button::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: transparent;
+}
+.subs [aria-current="page"]::after {
+  background: var(--pen);
+}
+.subs button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ===== Panoul: fișă care urcă de jos pe telefon, la mijloc pe ecran mare ===== */
+dialog.sheet {
+  /* Marginile conținutului: sus, în lateral. */
+  --st: 16px;
+  --sl: 16px;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(88dvh, 860px);
+  margin: auto 0 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-width: 1px 0 0;
+  border-radius: calc(var(--r) + 6px) calc(var(--r) + 6px) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  box-shadow: var(--sh-up);
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+dialog.sheet::backdrop {
+  background: var(--shade);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+.shb {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 72px;
+  scrollbar-width: thin;
+  padding: var(--st) var(--sl) calc(20px + env(safe-area-inset-bottom, 0px));
+}
+/* Titlul și închiderea rămân sus când derulezi o fișă lungă; rândurile se sting sub ele. */
+.shh {
+  position: sticky;
+  z-index: 3;
+  top: calc(-1 * var(--st));
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin: calc(-1 * var(--st)) calc(-1 * var(--sl)) 0;
+  padding: var(--st) var(--sl) 14px;
+  background: linear-gradient(var(--paper) calc(100% - 10px), transparent);
+}
+.shh > div {
+  flex: 1;
+  min-width: 0;
+}
+.shh h2 {
+  font: 500 22px/1.2 var(--disp);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.shh p {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+.shh .ib {
+  margin: -7px -8px 0 0;
+}
+.sha {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.sha > .btn {
+  min-height: 44px;
+}
+/* Schimbările rare din fișa unei ore, strânse sub un titlu. */
+.sha > details {
+  border-top: 1px solid var(--rule-2);
+}
+.sha details .sha {
+  margin: 4px 0 0;
+}
+/* În panouri: aer între titlu, explicație și buton. */
+.shb h3 + p,
+.shb h3 + .btn,
+.shb h3 + .add1 {
+  margin-top: 4px;
+}
+.shb p + .btn:not(.lk),
+.shb p + .add1,
+.shb ul + .add1 {
+  margin-top: 10px;
+}
+@media (min-width: 700px) {
+  dialog.sheet {
+    --st: 20px;
+    --sl: 24px;
+    width: 500px;
+    margin: 9vh auto auto;
+    border-width: 1px;
+    border-radius: calc(var(--r) + 4px);
+    max-height: 82vh;
+  }
+  dialog.sheet.wider {
+    width: 680px;
+  }
+  .shb {
+    padding-bottom: 24px;
+  }
+  /* Două răspunsuri: unul lângă altul. */
+  .sha.two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* --desk-dim = marginea paginii văzută prin umbra panoului: se vede doar în locul barei de derulare. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  background: var(--desk-dim);
+}
+.err {
+  color: var(--red);
+  font-weight: 550;
+  min-height: 1.4em;
+}
+.err:empty {
+  display: none;
+}
+/* O pagină ca pictogramă mare: „Mai mult” și căutarea. */
+.nvt {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 74px;
+  padding: 0;
+  border-color: var(--rule-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.nvt svg.ic {
+  color: var(--ink-2);
+}
+.nvt:hover svg.ic,
+.nvt[aria-current="page"] svg.ic {
+  color: var(--pen);
+}
+.nvt[aria-current="page"] {
+  border-color: var(--rule);
+  background: var(--paper-3);
+}
+/* „Mai mult”, pe telefon: restul paginilor, cât un rând de bară, apoi tema și sincronizarea. */
+.mnu {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.mnu + .li {
+  margin-top: 10px;
+}
+.sys {
+  position: relative;
+  padding: 10px 0 4px 32px;
+}
+.sys::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: var(--sb);
+}
+
+/* ===== Mesajul scurt, cu „Anulează” ===== */
+#toast {
+  position: fixed;
+  z-index: 80;
+  left: calc(var(--rail) + 12px);
+  right: 12px;
+  bottom: calc(var(--navh) + 14px);
+  width: fit-content;
+  max-width: min(520px, calc(100vw - 24px));
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 6px 8px 6px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-s);
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow:
+    inset 3px 0 0 var(--pen),
+    var(--sh-up);
+  animation: sheet-up 0.18s ease-out;
+}
+#toast:not(:has(button)) {
+  padding-right: 18px;
+}
+#toast span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#toast button {
+  flex: none;
+  min-height: 36px;
+  color: var(--pen);
+}
+/* Cu panoul deschis stă sus, în spațiul rămas liber deasupra lui, ca să nu acopere butoanele. */
+dialog #toast {
+  left: 12px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+/* Pe telefon lasă liber butonul de adăugare. */
+@media (max-width: 899px) {
+  body > #toast {
+    right: 82px;
+    margin: 0;
+    max-width: none;
+  }
+  #toast button {
+    min-height: 40px;
+  }
+}
+/* Pagina care nu s-a putut desena. */
+.oops {
+  display: flex;
+  gap: 14px;
+  max-width: 640px;
+}
+.oops > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--red-bg);
+  color: var(--red);
+}
+.oops > div {
+  display: grid;
+  gap: 8px;
+}
+.oops .rowb {
+  margin-top: 6px;
+}
+
+/* ===== Autentificarea ===== */
+#lg {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  overflow: auto;
+  padding: 24px 16px;
+  background: var(--sky);
+}
+#lg.on {
+  display: grid;
+}
+.lgw {
+  margin: auto;
+  width: min(100%, 400px);
+}
+/* Semnul, pe un cadran: partea aprinsă e cât a trecut din zi. */
+.lgb {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 78px 0 18px;
+  font: 600 30px/1 var(--disp);
+  letter-spacing: -0.03em;
+}
+.lgb .logo {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+}
+.lgb .vg {
+  position: absolute;
+  inset: auto 0 -6px;
+  max-width: 330px;
+}
+#lg .card {
+  position: relative;
+  padding: 24px;
+  background: var(--paper);
+}
+#lg form {
+  display: grid;
+  gap: 14px;
+}
+#lg h1 {
+  font-size: 24px;
+}
+#lg h1 + p {
+  margin-top: 4px;
+}
+#lg .btn {
+  min-height: 44px;
+}
+#lg .rowb {
+  justify-content: space-between;
+}
+#lg .or {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-2);
+}
+/* Pe un ecran scund rămâne doar semnul, fără cadran. */
+@media (max-height: 760px) {
+  .lgb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 0 20px;
+    font-size: 26px;
+  }
+  .lgb .logo {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+  .lgb .vg {
+    display: none;
+  }
+}
+
+/* ===== Bucăți din panouri ===== */
+.kv {
+  display: grid;
+  gap: 4px;
+}
+.kv div {
+  display: flex;
+  gap: 10px;
+}
+.kv dt {
+  flex: 0 0 74px;
+  color: var(--ink-2);
+}
+.kv dd {
+  min-width: 0;
+}
+.note {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--pen-bg);
+  box-shadow: inset 3px 0 0 var(--pen);
+}
+.note.red {
+  background: var(--red-bg);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.note.red b {
+  color: var(--red);
+}
+/* Culoarea unei activități. */
+.swt {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c2);
+}
+.swt[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}

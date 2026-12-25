@@ -1,9 +1,9 @@
 // Exportul .ics (src/js/timetable/ics-export.js): buildIcs e pur, deci îl testăm direct.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const app = loadScripts(["src/js/timetable/data.js", "src/js/timetable/ics-export.js"]);
+const app = loadScripts(FILES, { globals: { matchMedia } });
 const buildIcs = app.get("buildIcs");
 const NOW = new Date(Date.UTC(2026, 11, 5, 14, 3, 9));
 const ev = (o) => ({ uid: "tt-1@orar.app", date: "2026-10-05", s: 10, e: 12, summary: "Curs", ...o });

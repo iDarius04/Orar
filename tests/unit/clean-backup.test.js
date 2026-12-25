@@ -1,24 +1,10 @@
 // Validarea datelor la import/sincronizare: clean() din src/js/core/backup.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts, matchMedia } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const load = () =>
-  loadScripts(
-    [
-      "src/js/timetable/data.js",
-      "src/js/core/state.js",
-      "src/js/sync/sync.js",
-      "src/js/timetable/model.js",
-      "src/js/timetable/view-state.js",
-      "src/js/core/backup.js",
-      "src/js/budget/model.js",
-      "src/js/nutrition/data.js",
-      "src/js/nutrition/model.js",
-    ],
-    { globals: { matchMedia }, now: "2026-11-25T10:00:00Z" },
-  );
+const load = () => loadScripts(FILES, { globals: { matchMedia }, now: "2026-11-25T10:00:00Z" });
 const app = load();
 const clean = (d) => plain(app.get("clean")(d));
 const FKEY = "F:BLFP:Curs:0:8";

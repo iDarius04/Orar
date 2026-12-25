@@ -8,7 +8,7 @@ async function nutAI(id) {
   const e0 = ND().log.find((x) => x.id == id);
   if (!SB || !UID || !e0 || !e0.txt || e0.v || nutAsking.has(id)) return;
   nutAsking.add(id);
-  if (mtab == "n") nutRender();
+  nutAIdraw();
   try {
     const { data, error } = await SB.functions.invoke("estimate-macros", { body: { txt: e0.txt } });
     if (error) throw error;
@@ -32,14 +32,15 @@ async function nutAI(id) {
     nutAIerr = await nutAIerrMsg(err);
   }
   nutAsking.delete(id);
-  if (mtab == "n") {
-    nutRender();
-    nutSheet();
-  }
+  nutAIdraw();
 }
+// Mesele se văd și în widgetul de pe Azi, de unde se pot scrie.
+const nutAIdraw = () => (mtab == "n" || mtab == "a") && render();
 // Mesajul pentru o eroare a funcției AI. La 429 (limita zilnică sau prea multe cereri) arătăm mesajul
-// serverului: supabase-js pune răspunsul în error.context, cu JSON-ul { error: "..." }.
+// serverului: supabase-js pune răspunsul în error.context, cu JSON-ul { error: "..." }. Fără internet spunem asta.
 async function nutAIerrMsg(err) {
+  if (typeof navigator == "object" && navigator.onLine === false)
+    return "Nu ai internet acum. Încearcă din nou când revine, sau scrie valorile de mână.";
   const generic = "Calculul cu AI nu a mers acum. Apasă pe masă și încearcă din nou, sau scrie valorile de mână.",
     res = err && err.context;
   if (!res || res.status != 429) return generic;
@@ -49,7 +50,7 @@ async function nutAIerrMsg(err) {
   } catch (x) {}
   return generic;
 }
-// Mesele rămase „de calculat” (de ex. scrise offline) se calculează când deschizi tabul.
+// Mesele rămase „de calculat” (de ex. scrise offline) se calculează când deschizi tabul sau când revine internetul.
 function nutAIpending() {
   nutPending().forEach((e) => {
     if (!nutAIfail.has(e.id)) nutAI(e.id);

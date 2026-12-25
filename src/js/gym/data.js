@@ -55,8 +55,8 @@ const gyKey = (k) => SALA_EX.findIndex((x) => x[0] == k) + 1;
 const GY_TPL = [
   {
     id: "t1",
-    n: "Full Body 3×/săpt",
-    lvl: "începător · alternezi A și B",
+    n: "Full Body, de 3 ori pe săptămână",
+    lvl: "începător, alternezi A și B",
     days: [
       [1, "Full Body A", "sq 3 5 8|bp 3 6 10|row 3 8 12|rdl 2 8 12|lr 2 12 20|plank 2 30 60"],
       [2, "Full Body B", "dl 2 4 6|ohp 3 6 10|lat 3 8 12|lp 2 10 15|bc 2 10 15|tpd 2 10 15"],
@@ -64,8 +64,8 @@ const GY_TPL = [
   },
   {
     id: "t2",
-    n: "Upper/Lower 4×/săpt",
-    lvl: "începător–intermediar",
+    n: "Upper/Lower, de 4 ori pe săptămână",
+    lvl: "începător sau intermediar",
     days: [
       [3, "Upper 1", "bp 4 5 8|row 4 6 10|ibp 3 8 12|lat 3 8 12|lr 3 12 20|hc 2 10 15"],
       [4, "Lower 1", "sq 4 5 8|rdl 3 8 10|bss 3 8 12|lc 3 10 15|calf 3 10 15|hlr 3 8 15"],
@@ -76,7 +76,7 @@ const GY_TPL = [
   {
     id: "t3",
     n: "Push/Pull/Legs",
-    lvl: "intermediar · 3× sau 6×/săpt",
+    lvl: "intermediar, de 3 sau 6 ori pe săptămână",
     days: [
       [7, "Push", "bp 4 5 8|dbohp 3 8 12|ibp 3 8 12|lr 4 12 20|tpd 3 10 15|cfly 2 12 15"],
       [8, "Pull", "pull 4 6 10|row 3 6 10|crow 3 10 12|fp 3 12 20|bc 3 8 12|hc 2 10 15"],

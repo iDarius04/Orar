@@ -6,6 +6,8 @@ const PORT = 8123;
 
 module.exports = defineConfig({
   testDir: "tests/e2e",
+  // Fiecare test pornește cu o pagină și date noi, deci pot rula toate în paralel.
+  fullyParallel: true,
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

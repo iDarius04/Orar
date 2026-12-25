@@ -1,20 +1,12 @@
 // Avertismentele pentru sală din Echilibru (spec-sala.md §4): suprapunere, după o tură târzie, < 8 h până la curs.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts } = require("../helpers/load-scripts");
+const { loadScripts, matchMedia, FILES } = require("../helpers/load-scripts");
 
-const FILES = [
-  "src/js/timetable/data.js",
-  "src/js/core/state.js",
-  "src/js/timetable/model.js",
-  "src/js/timetable/deadlines.js",
-  "src/js/timetable/balance.js",
-];
 const W = 2;
 
 function load() {
-  const app = loadScripts(FILES);
-  app.get(`globalThis.isK = (k) => typeof k == "string" && /^\\d{4}-\\d\\d-\\d\\d$/.test(k)`);
+  const app = loadScripts(FILES, { globals: { matchMedia } });
   app.get(`F.length = 0; for (const c in L) delete L[c]; S.struct = 0; S.dl = []; S.cfg = {}`);
   let id = 1;
   app.add = (w, d, s, e, extra = {}) =>
@@ -41,7 +33,7 @@ test("sala-suprapunere: cu un curs sau o tură da; capetele care se ating sau al
   const o = app.find("sala-suprapunere");
   assert.equal(o.sev, "atentie");
   assert.equal(o.d, 0);
-  assert.equal(o.msg, "Luni, 09:45–11:00: sala se suprapune cu Fundamentele bazelor de date.");
+  assert.equal(o.msg, "Luni, 9:45–11:00: sala se suprapune cu Fundamentele bazelor de date.");
   app = load();
   app.work(W, 2, 15.5, 22);
   app.gym(W, 2, 21.5, 23);
@@ -82,7 +74,7 @@ test("sala-curs-devreme: sub 8 h până la primul curs de a doua zi; exact 8 h n
   const o = app.find("sala-curs-devreme");
   assert.equal(o.d, 1);
   assert.equal(o.tip, "Dacă se poate, mută antrenamentul mai devreme, ca să rămână timp de somn.");
-  assert.equal(o.msg, "Între sala de marți (23:30) și cursul de miercuri (07:00) rămân doar 7,5 ore.");
+  assert.equal(o.msg, "Între sala de marți (23:30) și cursul de miercuri (7:00) rămân doar 7,5 ore.");
   app = load();
   app.cls(0, 7);
   app.gym(W, 6, 22, 23.5);
