@@ -1,7 +1,7 @@
 // Migrarea formatelor vechi de date (src/js/core/state.js). Protejează datele salvate de versiunile anterioare.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadScripts, memoryStorage } = require("../helpers/load-scripts");
+const { loadScripts, memoryStorage, matchMedia, FILES: ALL } = require("../helpers/load-scripts");
 
 // Obiectele vin din alt context vm (alt Object.prototype), deci le comparăm ca JSON.
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -20,6 +20,24 @@ test("v2: săptămânile numerotate devin date de luni, relative la 26.10.2026",
   assert.equal(o.v, 6);
   assert.deepEqual(plain(o.dx), {});
   assert.deepEqual(plain(o.exam), {});
+});
+
+test("toate locurile care scriu versiunea formatului folosesc DATA_V", () => {
+  const app = loadScripts(ALL, { globals: { matchMedia } }),
+    v = app.get("DATA_V");
+  assert.equal(app.get("migrate({}).v"), v);
+  assert.equal(app.get("freshState().v"), v);
+  assert.equal(app.get("clean({}).v"), v);
+  assert.equal(app.get("JSON.parse(bkJson()).versiune"), v);
+});
+
+test("datele dintr-o versiune mai nouă nu trec prin validare, ca să nu piardă câmpuri", () => {
+  const app = loadScripts(ALL, { globals: { matchMedia } });
+  for (const e of ["clean({ v: DATA_V + 1 })", "bkRead(JSON.stringify({ date: { v: DATA_V + 1, one: [] } }))"])
+    assert.throws(
+      () => app.get(e),
+      (x) => x.newer === true,
+    );
 });
 
 test("v3+: păstrează cheile și adaugă doar câmpurile lipsă", () => {

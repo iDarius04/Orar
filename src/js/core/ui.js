@@ -234,14 +234,15 @@ function focusBack(el) {
     to.focus({ preventScroll: root === to });
   };
 }
-function toast(msg, undo) {
+// undo = ce face butonul din mesaj, de obicei „Anulează”.
+function toast(msg, undo, label = "Anulează") {
   const back = undo && focusBack(document.activeElement.closest("#toast") ? null : document.activeElement);
   const t = $("toast"),
     d = $("sheet"),
     host = d && d.open ? d : document.body;
   if (t.parentNode !== host) host.appendChild(t);
   t.hidden = true;
-  paint(t, `<span>${azE(msg)}</span>${undo ? '<button type="button">Anulează</button>' : ""}`);
+  paint(t, `<span>${azE(msg)}</span>${undo ? `<button type="button">${label}</button>` : ""}`);
   const b = t.querySelector("button");
   if (b)
     b.onclick = (e) => {

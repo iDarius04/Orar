@@ -29,11 +29,11 @@ async function pushNow() {
   return "ok";
 }
 function push() {
-  if (!UID) return;
+  if (!UID || syncHold) return;
   clearTimeout(wt);
   wt = setTimeout(async () => {
     const r = await lock(async () => {
-      if (!UID) return "";
+      if (!UID || syncHold) return "";
       SY("se sincronizează…");
       try {
         const x = await pushNow();

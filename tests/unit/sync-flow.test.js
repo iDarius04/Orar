@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { memoryStorage } = require("../helpers/load-scripts");
+const { memoryStorage, matchMedia, FILES } = require("../helpers/load-scripts");
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -55,7 +55,8 @@ function fakeSB(server) {
 }
 
 // answer = ce apasă utilizatorul în întrebările aplicației (true = primul buton).
-function load({ storage = memoryStorage(), answer = true } = {}) {
+// real = cu toată logica aplicației, deci și cu validarea adevărată (clean). edit = { fișier: (text) => text }, o altă versiune.
+function load({ storage = memoryStorage(), answer = true, real = false, edit = {} } = {}) {
   const el = () => ({
     classList: { add() {}, remove() {}, toggle() {} },
     querySelectorAll: () => [],
@@ -73,25 +74,34 @@ function load({ storage = memoryStorage(), answer = true } = {}) {
     console: { ...console, warn() {} },
     localStorage: storage,
     document,
-    window: { addEventListener() {} },
+    window: { addEventListener: (type, fn) => (ctx.__on[type] = fn) },
+    __on: {},
     __answer: answer,
     setTimeout: (fn) => (ctx.__pending.push(fn), 0),
     clearTimeout() {},
     setInterval: () => 0,
     clearInterval() {},
-    location: { reload() {} },
+    location: { reload: () => ctx.__reloads++ },
+    matchMedia,
+    __reloads: 0,
     __asked: [],
     __pending: [],
   });
-  for (const f of ["src/js/timetable/data.js", "src/js/core/state.js", "src/js/sync/sync.js"])
-    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  const src = (f) => {
+    const text = fs.readFileSync(path.join(ROOT, f), "utf8"),
+      out = edit[f] ? edit[f](text) : text;
+    assert.ok(!edit[f] || out != text, "edit nu a schimbat nimic în " + f);
+    vm.runInContext(out, ctx, { filename: f });
+  };
+  (real ? FILES : ["src/js/timetable/data.js", "src/js/core/state.js", "src/js/sync/sync.js"]).forEach(src);
   // Ce ar veni din alte fișiere: validarea completă (clean), desenarea și întrebările nu contează aici.
+  if (!real) vm.runInContext("var clean = (d) => JSON.parse(JSON.stringify(d));", ctx);
   vm.runInContext(
-    `var clean = (d) => JSON.parse(JSON.stringify(d)), render = () => {}, toast = () => {};
+    `var render = () => {}, toast = () => {};
      var ask = async (title) => (__asked.push(title), __answer);`,
     ctx,
   );
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "src/js/sync/auth.js"), "utf8"), ctx, { filename: "auth.js" });
+  src("src/js/sync/auth.js");
   const run = (e) => vm.runInContext(e, ctx);
   // Rulează push-urile programate (debounce) până nu mai rămâne niciunul.
   const flush = async () => {
@@ -281,4 +291,99 @@ test("varianta veche a aplicației a scris ultima: absențele, temele și mutăr
   // Și ajung înapoi în cont.
   assert.equal(server.row.state.fac.abs.length, 1);
   assert.deepEqual(Object.keys(server.row.state.dx), ["2027-03-01|U:5"]);
+});
+
+// ===== O versiune veche a aplicației, pornită din copia de pe dispozitiv, cu date scrise deja de cea nouă =====
+// Versiunea următoare, inventată aici: o temă are și prioritate (pri), iar formatul datelor crește.
+const NEXT = {
+  "src/js/core/state.js": (t) => t.replace("DATA_V = 6,", "DATA_V = 7,"),
+  "src/js/tasks/model.js": (t) => t.replace("if (isK(q.d)) {", "if (q.pri) o.pri = 1;\n      if (isK(q.d)) {"),
+};
+const task = (o) => ({ id: 1, n: "Proiect", d: "2026-12-10", ...o });
+async function device(server, opt = {}) {
+  const a = load({ real: true, ...opt });
+  a.run("x => SB = x")(fakeSB(server));
+  a.run("UID = 'u1'; if (!" + !!opt.first + ") localStorage.setItem('orar-user', 'u1')");
+  await a.run("onUser('a@b.ro')");
+  await a.flush();
+  return a;
+}
+const js = (a, e) => JSON.parse(a.run("JSON.stringify(" + e + ")"));
+
+test("versiunea veche nu șterge câmpurile adăugate de versiunea nouă și nu pierde ce modifici în ea", async () => {
+  const server = { row: { state: { v: 6, one: [], ser: [], todo: [task()] }, ts: 500 } },
+    phoneStore = memoryStorage(),
+    phone = await device(server, { storage: phoneStore }),
+    laptop = await device(server, { edit: NEXT });
+  laptop.run("S.todo[0].pri = 1; save()");
+  await laptop.flush();
+  assert.equal(server.row.state.v, 7);
+  // Telefonul rulează încă versiunea veche și adaugă o temă: abia la trimitere află că în cont sunt date mai noi.
+  phone.run("S.todo.push({ id: 2, n: 'De pe telefon' }); save()");
+  await phone.flush();
+  assert.equal(server.row.state.todo[0].pri, 1, "câmpul nou rămâne în cont");
+  assert.equal(server.row.state.v, 7, "formatul nu e coborât");
+  assert.deepEqual(js(phone, "S.todo.map((q) => q.id)"), [1, 2], "modificarea făcută între timp rămâne pe telefon");
+  assert.match(phone.els.sy.textContent, /versiune/);
+  // Și de aici încolo nu mai trimite nimic, orice ai modifica.
+  const ts = server.row.ts;
+  phone.run("S.todo[1].n = 'Tot de pe telefon'; save()");
+  await phone.flush();
+  await phone.run("pull()");
+  assert.equal(server.row.ts, ts);
+  // La următoarea deschidere telefonul are versiunea nouă, cu aceleași date locale: totul se combină.
+  const phone2 = await device(server, { storage: phoneStore, edit: NEXT });
+  for (const l of [js(phone2, "S.todo"), server.row.state.todo]) {
+    assert.deepEqual(l.map((q) => q.id).sort(), [1, 2]);
+    assert.equal(l.find((q) => q.id == 1).pri, 1);
+    assert.equal(l.find((q) => q.id == 2).n, "Tot de pe telefon");
+  }
+});
+
+test("prima autentificare pe versiunea veche: ce adaugi nu înlocuiește datele din cont", async () => {
+  const one = { id: 9, wk: "2026-12-07", name: "Din cont", kind: "own", days: [0], s: 8, e: 9 },
+    server = { row: { state: { v: 7, one: [one], ser: [], todo: [task({ pri: 1 })] }, ts: 500 } },
+    storage = memoryStorage(),
+    a = await device(server, { storage, first: true });
+  a.run("S.todo = [{ id: 2, n: 'Nouă' }]; save()");
+  await a.flush();
+  assert.equal(server.row.ts, 500, "versiunea veche nu trimite nimic");
+  const b = await device(server, { storage, edit: NEXT });
+  for (const st of [js(b, "S"), server.row.state]) {
+    assert.equal(st.one.length, 1);
+    assert.deepEqual(st.todo.map((q) => q.id).sort(), [1, 2]);
+    assert.equal(st.todo.find((q) => q.id == 1).pri, 1);
+  }
+});
+
+test("ieșirea din cont cu sincronizarea oprită întreabă doar dacă s-ar pierde ceva", async () => {
+  const server = { row: { state: { v: 6, one: [], ser: [], todo: [task()] }, ts: 500 } },
+    newer = { state: { v: 7, one: [], ser: [], todo: [task({ pri: 1 })] }, ts: 900 };
+  for (const [edit, asked] of [
+    ["", ["Ieși din cont?"]],
+    ["S.todo[0].n = 'Altceva'; save()", ["Ieși din cont?", "Ultimele modificări nu s-au salvat în cont"]],
+  ]) {
+    server.row = { state: { v: 6, one: [], ser: [], todo: [task()] }, ts: 500 };
+    const a = await device(server);
+    server.row = JSON.parse(JSON.stringify(newer));
+    await a.run("pull()");
+    a.run(edit);
+    await a.run("logout()");
+    assert.deepEqual([...a.run("__asked")], asked);
+    assert.deepEqual(server.row, newer, "contul rămâne neatins");
+    assert.equal(a.run("syncHold"), false);
+    assert.equal(a.storage.getItem("orar-merge:u1"), null);
+  }
+});
+
+test("alt tab cu versiunea nouă: tabul vechi se reîncarcă, nu îi preia datele cu lipsuri", async () => {
+  const a = await device({ row: null }),
+    on = a.run("__on").storage,
+    send = (v) => on({ key: "orar-v2", newValue: JSON.stringify({ v, one: [], ser: [], todo: [task({ id: 5 })] }) });
+  send(7);
+  assert.equal(a.run("__reloads"), 1);
+  assert.equal(a.run("(S.todo || []).length"), 0);
+  send(6);
+  assert.equal(a.run("__reloads"), 1);
+  assert.equal(a.run("S.todo.length"), 1);
 });

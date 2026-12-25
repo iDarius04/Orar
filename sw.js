@@ -2,7 +2,7 @@
 // O versiune nouă se descarcă întreagă în fundal și se vede la următoarea deschidere (vezi „Versiunea nouă” din main.js).
 // VERSION e amprenta fișierelor din PRECACHE și o scrie `npm run stamp`. Dacă rămâne neschimbată, dispozitivele care au
 // deja aplicația nu primesc modificările; tests/unit/precache.test.js oprește o publicare cu amprenta veche.
-const VERSION = "6a37107c7352";
+const VERSION = "6a789521e230";
 const C = "orar-" + VERSION;
 // Pe localhost, rețeaua are întâietate, ca să vezi imediat ce modifici. (Pe 127.0.0.1 se poartă ca pe site.)
 const DEV = self.location.hostname == "localhost";

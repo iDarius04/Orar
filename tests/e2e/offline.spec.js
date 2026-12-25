@@ -35,6 +35,8 @@ async function install(page, s) {
   await page.getByRole("button", { name: "Continuă fără cont" }).click();
   await page.waitForFunction(() => navigator.serviceWorker.controller);
 }
+// Descărcarea unei versiuni întregi durează mai mult de 5 secunde când calculatorul e ocupat.
+const SLOW = { timeout: 15_000 };
 const caches_ = (page) => page.evaluate(() => caches.keys());
 const brand = (page) => page.locator("#navb .nv span").first();
 
@@ -68,11 +70,73 @@ test("o versiune nouă se descarcă în fundal și apare întreagă la următoar
     await page.reload();
     await expect(brand(page)).toHaveText("Azi");
     await expect(page.locator("html")).not.toHaveAttribute("data-v", "nou");
-    await expect.poll(() => caches_(page)).toEqual(["orar-test-nou"]);
+    await expect.poll(() => caches_(page), SLOW).toEqual(["orar-test-nou"]);
     expect(old).not.toBe("orar-test-nou");
     await page.reload();
     await expect(brand(page)).toHaveText("Azi nou");
     await expect(page.locator("html")).toHaveAttribute("data-v", "nou");
+  } finally {
+    await s.close();
+  }
+});
+
+test("datele scrise de o versiune mai nouă nu sunt atinse până la reîncărcare", async ({ page }) => {
+  const s = await site();
+  // Un cont fals: rândul din orar_data stă în test, ca să rămână același după reîncărcare.
+  let row = { ts: 500, state: { v: 7, one: [], ser: [], todo: [{ id: 1, n: "Proiect", d: "2026-12-10", pri: 1 }] } };
+  await page.exposeFunction("cloudRead", () => row);
+  await page.exposeFunction("cloudWrite", (state, ts, was) => was === row.ts && !!(row = { state, ts }));
+  const login = () =>
+    page.evaluate(() => {
+      const from = () => {
+        let val, was;
+        const b = {
+          select: () => b,
+          update: (v) => ((val = v), b),
+          eq: (k, v) => (k == "ts" && (was = v), b),
+          maybeSingle: async () => ({ data: await window.cloudRead(), error: null }),
+          then: (ok, bad) =>
+            window
+              .cloudWrite(val.state, val.ts, was)
+              .then((done) => ({ data: done ? [{}] : [], error: null }))
+              .then(ok, bad),
+        };
+        return b;
+      };
+      SB = { from, auth: { signOut: async () => {} } };
+      UID = "u1";
+      return onUser("test@example.com");
+    });
+  try {
+    await install(page, s);
+    // Pagina următoare pornește ținută de versiunea instalată, ca la orice deschidere obișnuită.
+    await page.reload();
+    await page.evaluate(() => localStorage.setItem("orar-user", "u1"));
+    await login();
+    await expect(page.locator("#sy")).toContainText("versiune mai nouă");
+    await expect(page.locator("#toast")).toBeHidden();
+    await page.evaluate(() => act("", () => (S.todo = [{ id: 2, n: "De pe telefon" }])));
+    await page.waitForTimeout(1200);
+    expect(row.ts, "versiunea veche nu trimite nimic").toBe(500);
+    // Se publică versiunea nouă; revenirea în aplicație o descarcă și abia atunci apare butonul.
+    s.edit = {
+      "sw.js": (t) => t.replace(/const VERSION = "[^"]*"/, 'const VERSION = "test-nou"'),
+      "src/js/core/state.js": (t) => t.replace("DATA_V = 6,", "DATA_V = 7,"),
+      "src/js/tasks/model.js": (t) => t.replace("if (isK(q.d)) {", "if (q.pri) o.pri = 1;\n      if (isK(q.d)) {"),
+    };
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.locator("#toast")).toContainText("versiune nouă", SLOW);
+    await Promise.all([page.waitForEvent("load"), page.locator("#toast button").click()]);
+    expect(await page.evaluate(() => DATA_V)).toBe(7);
+    await login();
+    await expect
+      .poll(() => row.state.todo.map((q) => [q.id, q.pri || 0]).sort())
+      .toEqual([
+        [1, 1],
+        [2, 0],
+      ]);
+    expect(await page.evaluate(() => S.todo.length)).toBe(2);
+    await expect(page.locator("#sy")).toContainText("sincronizat ✓");
   } finally {
     await s.close();
   }

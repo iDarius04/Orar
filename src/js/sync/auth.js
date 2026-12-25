@@ -56,13 +56,44 @@ function fromOld(d, bs) {
   );
   return o;
 }
+// ===== Date dintr-o versiune mai nouă a aplicației =====
+// Aplicația se deschide din copia de pe dispozitiv (sw.js), deci după o lansare versiunea veche mai rulează o dată, poate cu
+// date scrise deja de cea nouă pe alt dispozitiv. Ar șterge câmpurile pe care nu le știe, așa că nu mai ia și nu mai
+// trimite nimic: ce modifici rămâne pe dispozitiv și se combină cu contul după reîncărcare.
+let syncHold = false,
+  // Versiunea nouă s-a instalat cât pagina era deschisă (main.js), deci o reîncărcare o pornește.
+  swNew = false;
+const swc = () => window.navigator && navigator.serviceWorker;
+function holdTell() {
+  const ready = swNew || !(swc() && swc().controller);
+  SY(ready ? "versiune nouă: reîncarcă aplicația" : "în pauză: contul are date dintr-o versiune mai nouă a aplicației");
+  if (ready) toast("Aplicația are o versiune nouă. Ce ai modificat e salvat.", () => location.reload(), "Reîncarcă");
+}
+function holdSync() {
+  clearTimeout(wt);
+  syncHold = true;
+  // Fără bază (ex. prima autentificare), starea de aici ar trece drept mai nouă și ar înlocui contul: cerem combinarea.
+  if (!getBase())
+    try {
+      localStorage.setItem(guestMergeKey(), "1");
+    } catch (e) {}
+  holdTell();
+  // Caută versiunea nouă acum, nu la următoarea deschidere.
+  if (swc())
+    swc()
+      .getRegistration()
+      .then((r) => r && r.update())
+      .catch(() => {});
+}
 function pull() {
-  if (!UID || authAsk) return Promise.resolve();
+  if (!UID || authAsk || syncHold) return Promise.resolve();
   return lock(pullNow);
 }
 async function pullNow() {
-  if (!UID) return;
+  if (!UID || syncHold) return;
   try {
+    // Datele de pe dispozitiv sunt mai noi: le-a salvat aici o versiune care între timp a fost retrasă.
+    if (newer(S)) return holdSync();
     // Verificarea periodică: dacă serverul are tot versiunea știută (ts == RT) și nici local nu s-a schimbat nimic
     // față de ultima sincronizare, nu mai descărcăm toată starea (poate avea sute de KB cu Bani și Mâncare).
     if (RT && S.ts) {
@@ -83,6 +114,7 @@ async function pullNow() {
       }
       throw r.error;
     }
+    if (r.data && newer(r.data.state)) return holdSync();
     let d = r.data && r.data.state,
       rt = r.data ? +r.data.ts : 0;
     const need = !r.data;
@@ -342,7 +374,7 @@ async function logout() {
   const was = UID;
   clearTimeout(wt);
   let ok = true;
-  if (SB && UID && S.ts) {
+  if (SB && UID && S.ts && !syncHold) {
     try {
       // Așteptăm orice sincronizare în curs; la conflict combinăm întâi cu serverul și mai încercăm o dată.
       let r = await lock(pushNow);
@@ -356,11 +388,15 @@ async function logout() {
       ok = false;
     }
   }
+  // Cu sincronizarea oprită nu se trimite nimic: se pierde ceva doar dacă ai modificat de la ultima sincronizare.
+  if (syncHold) ok = !S.ts || eq(strip(pack()), getBase());
   if (
     !ok &&
     !(await ask(
       "Ultimele modificări nu s-au salvat în cont",
-      "Probabil ești offline. Dacă ieși acum, se pierd de pe dispozitivul acesta.",
+      syncHold
+        ? "Contul are date dintr-o versiune mai nouă a aplicației. Reîncarcă aplicația ca să se salveze. Dacă ieși acum, se pierd de pe dispozitivul acesta."
+        : "Probabil ești offline. Dacă ieși acum, se pierd de pe dispozitivul acesta.",
       "Ieși și pierde-le",
       "Rămân în cont",
     ))
@@ -371,11 +407,12 @@ async function logout() {
   } catch (e) {}
   // Ștergem și baza: altfel, la următoarea autentificare, starea goală ar fi trimisă peste datele din cont.
   dropBase();
+  syncHold = false;
   UID = null;
   umail = "";
   clearInterval(pt);
   try {
-    if (was) localStorage.removeItem("orar-base:" + was);
+    if (was) ["orar-base:", "orar-merge:"].forEach((k) => localStorage.removeItem(k + was));
     localStorage.removeItem("orar-user");
     localStorage.removeItem("orar-v2");
     // Și copiile automate de pe dispozitiv.
@@ -390,10 +427,10 @@ async function logout() {
   showLogin();
 }
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && UID) pull();
+  if (!document.hidden && UID) syncHold ? holdSync() : pull();
 });
 window.addEventListener("online", () => {
-  if (UID) pull();
+  if (UID) syncHold ? holdSync() : pull();
 });
 // Mai multe taburi deschise: fiecare preia imediat ce salvează celălalt (altfel un tab cu date vechi
 // le-ar trimite peste modificările din celălalt tab).
@@ -405,6 +442,8 @@ window.addEventListener("storage", (e) => {
   if (e.key != "orar-v2" || !e.newValue) return;
   try {
     const o = JSON.parse(e.newValue);
+    // Celălalt tab rulează deja versiunea nouă: o pornim și aici, altfel am salva peste datele lui.
+    if (newer(o)) return location.reload();
     if (o && typeof o == "object" && !eq(o, pack())) adopt(migrate(o));
   } catch (x) {}
 });
