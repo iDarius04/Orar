@@ -178,7 +178,8 @@ test("lângă marginea ecranului pagina se derulează singură", async ({ app })
     h = app.viewportSize().height;
   await p.down(a);
   await p.move({ x: a.x, y: h - 20 });
-  await expect.poll(() => app.evaluate(() => scrollY)).toBeGreaterThan(250);
+  // Destul de departe ca locul de la început să nu mai fie cel mai apropiat, oricât de repede merge calculatorul.
+  await expect.poll(() => app.evaluate(() => scrollY), { timeout: 15_000 }).toBeGreaterThan(600);
   await p.move({ x: a.x, y: h / 2 });
   await p.up();
   await still(app);
