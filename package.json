@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node scripts/serve.js",
+    "stamp": "node scripts/stamp.js",
     "test": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test",
     "lint": "eslint .",

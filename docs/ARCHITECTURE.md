@@ -140,7 +140,10 @@ variabile în `base.css`, iar nuanțele le alege utilizatorul, deci nu se scriu 
 
 ## Offline
 
-`sw.js` precache-uiește fișierele din `PRECACHE` la instalare și apoi servește „network first, cache ca rezervă”.
+`sw.js` salvează fișierele din `PRECACHE` la instalare și apoi deschide aplicația din copia aceasta, fără să aștepte
+rețeaua. O versiune nouă se descarcă întreagă în fundal și se vede la următoarea deschidere. Pe `localhost` rețeaua are
+întâietate, ca să vezi imediat modificările; pe `127.0.0.1` se poartă ca pe site.
 Fiecare fișier local încărcat din `index.html` trebuie să fie în `PRECACHE`; testul `precache.test.js` verifică
-asta, pentru că un fișier lipsă (sau unul care nu există) strică instalarea service worker-ului. La fiecare publicare
-se schimbă `VERSION`.
+asta, pentru că un fișier lipsă (sau unul care nu există) strică instalarea service worker-ului. `VERSION` e
+amprenta acestor fișiere: după orice modificare la ele rulează `npm run stamp`, altfel testul pică (și modificarea n-ar
+ajunge pe dispozitivele care au deja aplicația).

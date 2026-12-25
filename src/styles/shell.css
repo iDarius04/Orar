@@ -22,7 +22,8 @@ html {
 }
 /* Bara de sus și pagina stau pe aceeași coloană, oricât de lat e ecranul. */
 .pg,
-.topw {
+.topw,
+#ld {
   max-width: 1480px;
   margin-inline: auto;
 }
@@ -1065,4 +1066,71 @@ dialog #toast {
 .swt[aria-pressed="true"] {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+
+/* ===== Conturul de la încărcare: arată unde vin meniul, titlul și cardurile, până le desenează scripturile =====
+   Apare cu o mică întârziere, ca la o pornire rapidă să nu clipească. */
+#ld,
+#navb:empty,
+#top:empty::before {
+  --lc: color-mix(in oklab, var(--ink) 9%, transparent);
+  animation: ld-in 0.2s 0.15s ease-out backwards;
+}
+@keyframes ld-in {
+  from {
+    opacity: 0;
+  }
+}
+#ld {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+#ld > i {
+  grid-column: 1 / -1;
+  width: 132px;
+  height: 30px;
+  margin: 6px 0 14px;
+  border-radius: var(--r-s);
+  background: var(--lc);
+}
+#ld > .card {
+  height: 168px;
+}
+#ld > .card:nth-of-type(3n + 1) {
+  grid-column: 1 / -1;
+}
+/* Locurile butoanelor: jos pe telefon, în stânga pe ecran mare. */
+#navb:empty {
+  height: 60px;
+  background: radial-gradient(circle, var(--lc) 12px, transparent 12.5px) 0 0 / 20% 100%;
+}
+@media (min-width: 900px) {
+  #ld {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #ld > .card {
+    height: 220px;
+  }
+  #ld > .card:nth-of-type(3n + 1) {
+    grid-column: span 2;
+  }
+  #top:empty::before {
+    content: "";
+    display: block;
+    width: 360px;
+    height: 42px;
+    margin-left: max(0px, (100% - 1480px) / 2);
+    border-radius: var(--r-s);
+    background: var(--lc);
+  }
+  #navb:empty {
+    flex: 0 1 352px;
+    height: auto;
+    background: linear-gradient(transparent 14px, var(--lc) 14px 28px, transparent 28px) 16px 0 / 65% 44px repeat-y;
+  }
+  :root[data-mini] #navb:empty {
+    background-position: 50% 0;
+    background-size: 20px 44px;
+  }
 }

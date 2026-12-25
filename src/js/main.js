@@ -6,12 +6,29 @@
     k = navFromHash() || uiNav().st || localStorage.getItem("orar-tab");
   mtab = "";
   setTab(k, false);
+  // Pagina e desenată: conturul de la încărcare a stat destul.
+  $("ld").remove();
   if (!fromLink) history.replaceState({ k: mtab }, "", "#" + PAGES[mtab].slug);
 }
 bkAuto(azIso(new Date()));
 // Cadranul din ecranul de autentificare arată cât a trecut din zi.
 $("lgd").setAttribute("stroke-dasharray", (nowH() / 24) * 100 + " 200");
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Versiunea nouă se instalează în fundal (sw.js). Pagina de față are deja toate fișierele, deci o poate lăsa să ia locul
+// celei vechi; o vezi la următoarea deschidere.
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register("sw.js")
+    .then((r) => {
+      const go = (w) => {
+        if (!w) return;
+        if (w.state == "installed") w.postMessage("skip");
+        else w.addEventListener("statechange", () => w.state == "installed" && w.postMessage("skip"));
+      };
+      go(r.waiting);
+      go(r.installing);
+      r.addEventListener("updatefound", () => go(r.installing));
+    })
+    .catch(() => {});
 // Fără sincronizare: cine are deja cont sau a ales „fără cont” intră direct în aplicație, cu datele de pe dispozitiv.
 const noSync = (msg) => {
   if (localStorage.getItem("orar-user")) return SY("offline: se sincronizează la reconectare");

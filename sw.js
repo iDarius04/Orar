@@ -1,8 +1,11 @@
-// Service worker minimal: aplicația se deschide și offline (datele se sincronizează la reconectare).
-// Schimbă versiunea la fiecare lansare: cache-ul vechi e șters la activare, ca pagina să nu amestece fișiere vechi și noi.
-const VERSION = "2026-12-25a";
+// Service worker: aplicația se deschide din copia de pe dispozitiv, fără să aștepte rețeaua, deci merge și offline.
+// O versiune nouă se descarcă întreagă în fundal și se vede la următoarea deschidere (vezi „Versiunea nouă” din main.js).
+// VERSION e amprenta fișierelor din PRECACHE și o scrie `npm run stamp`. Dacă rămâne neschimbată, dispozitivele care au
+// deja aplicația nu primesc modificările; tests/unit/precache.test.js oprește o publicare cu amprenta veche.
+const VERSION = "6a37107c7352";
 const C = "orar-" + VERSION;
-const TIMEOUT = 4000; // după atât, dacă rețeaua nu răspunde, folosim copia din cache
+// Pe localhost, rețeaua are întâietate, ca să vezi imediat ce modifici. (Pe 127.0.0.1 se poartă ca pe site.)
+const DEV = self.location.hostname == "localhost";
 // Fișierele aplicației, ca să meargă offline din prima. Când adaugi/redenumești un fișier în index.html, adaugă-l și aici (testul tests/unit/precache.test.js verifică asta).
 const PRECACHE = [
   "./",
@@ -92,9 +95,13 @@ const PRECACHE = [
   "src/js/sync/auth.js",
   "src/js/main.js",
 ];
-self.addEventListener("install", (e) => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(C).then((c) => c.addAll(PRECACHE)));
+self.addEventListener("install", (e) =>
+  // „reload”: fișierele vin de la server, nu din cache-ul browserului, ca o versiune să nu amestece fișiere vechi și noi.
+  e.waitUntil(caches.open(C).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" }))))),
+);
+// Versiunea nouă așteaptă până când pagina deschisă și-a încărcat toate fișierele: abia atunci copia veche se poate șterge.
+self.addEventListener("message", (e) => {
+  if (e.data == "skip") self.skipWaiting();
 });
 self.addEventListener("activate", (e) =>
   e.waitUntil(
@@ -112,32 +119,21 @@ self.addEventListener("fetch", (e) => {
   // Doar fișierele aplicației și biblioteca de pe CDN; restul trece direct la rețea.
   if (!same && u.hostname !== "cdn.jsdelivr.net") return;
   const nav = r.mode === "navigate",
-    // Fără parametri în cheie (?v=...), altfel cache-ul ar crește la nesfârșit.
+    // Fără parametri în cheie (?v=...), altfel nu s-ar găsi copia.
     key = same ? u.origin + u.pathname : r.url;
   e.respondWith(
     (async () => {
-      const net = fetch(r).then((x) => {
-        // Păstrăm doar răspunsurile bune: o eroare 404/500 nu înlocuiește copia bună din cache.
-        if (x.ok && (x.type === "basic" || x.type === "cors")) {
-          const y = x.clone();
-          e.waitUntil(caches.open(C).then((c) => c.put(key, y)));
-        }
-        return x;
-      });
-      const fromCache = async () => (await caches.match(key)) || (nav ? await caches.match("./") : undefined);
-      let timer;
-      const slow = new Promise((res) => (timer = setTimeout(() => res(null), TIMEOUT)));
+      // Doar cache-ul versiunii acesteia: cât se instalează următoarea, există două.
+      const c = await caches.open(C),
+        hit = await c.match(key);
+      if (hit && !(same && DEV)) return hit;
       try {
-        const x = await Promise.race([net, slow]);
-        if (x) return x;
-        // Rețeaua e prea lentă: copia din cache, dacă există; altfel așteptăm totuși rețeaua.
-        return (await fromCache()) || (await net);
+        const x = await fetch(r);
+        // Biblioteca de pe CDN are versiunea în adresă, deci copia ei rămâne bună. Un răspuns cu eroare nu se păstrează.
+        if (!same && x.ok && x.type === "cors") e.waitUntil(c.put(key, x.clone()));
+        return x;
       } catch {
-        const m = await fromCache();
-        if (m) return m;
-        return Response.error();
-      } finally {
-        clearTimeout(timer);
+        return hit || (nav && (await c.match("./"))) || Response.error();
       }
     })(),
   );

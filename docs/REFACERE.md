@@ -84,7 +84,7 @@ trece și el la varianta nouă.
 
 ## Înainte de publicare
 
-1. `VERSION` nou în `sw.js`, apoi `npm run check` și `npm run test:e2e`.
+1. `npm run stamp` (scrie `VERSION` în `sw.js`), apoi `npm run check` și `npm run test:e2e`.
 2. Pentru „Am uitat parola”: adresa site-ului trebuie să fie în Supabase, la _Authentication → URL Configuration → Redirect URLs_.
 3. Jarvis (asistentul din ramura `timetable-editor`) nu e în această copie. Interfața lui e scrisă pentru varianta veche.
 
