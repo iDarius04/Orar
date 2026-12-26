@@ -279,6 +279,8 @@ async function onUser(email) {
   render();
   SY("se sincronizează…");
   await pull();
+  inShow();
+  inPull();
   clearInterval(pt);
   pt = setInterval(() => {
     if (!document.hidden) pull();
@@ -407,6 +409,7 @@ async function logout() {
   } catch (e) {}
   // Ștergem și baza: altfel, la următoarea autentificare, starea goală ar fi trimisă peste datele din cont.
   dropBase();
+  inWipe();
   syncHold = false;
   UID = null;
   umail = "";

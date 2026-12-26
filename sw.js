@@ -2,7 +2,7 @@
 // O versiune nouă se descarcă întreagă în fundal și se vede la următoarea deschidere (vezi „Versiunea nouă” din main.js).
 // VERSION e amprenta fișierelor din PRECACHE și o scrie `npm run stamp`. Dacă rămâne neschimbată, dispozitivele care au
 // deja aplicația nu primesc modificările; tests/unit/precache.test.js oprește o publicare cu amprenta veche.
-const VERSION = "6a789521e230";
+const VERSION = "1df3b9d7ef55";
 const C = "orar-" + VERSION;
 // Pe localhost, rețeaua are întâietate, ca să vezi imediat ce modifici. (Pe 127.0.0.1 se poartă ca pe site.)
 const DEV = self.location.hostname == "localhost";
@@ -59,6 +59,7 @@ const PRECACHE = [
   "src/js/journal/model.js",
   "src/js/dash/model.js",
   "src/js/core/quick.js",
+  "src/js/inbox/model.js",
   "src/js/search/find.js",
   "src/js/core/ui.js",
   "src/js/core/viz.js",
@@ -92,6 +93,7 @@ const PRECACHE = [
   "src/js/settings/look.js",
   "src/js/search/search.js",
   "src/js/core/quick-sheet.js",
+  "src/js/inbox/render.js",
   "src/js/sync/auth.js",
   "src/js/main.js",
 ];
@@ -111,8 +113,36 @@ self.addEventListener("activate", (e) =>
       .then(() => clients.claim()),
   ),
 );
+// Meniul Distribuie al telefonului (share_target din manifest) trimite aici un formular. Îl păstrăm pe dispozitiv, în
+// cache-ul „share”, și deschidem aplicația, care îl arată la „De verificat” (src/js/inbox). Merge și fără internet.
+async function share(r) {
+  const home = new URL("./", self.registration.scope).href;
+  try {
+    const f = await r.formData(),
+      c = await caches.open("share"),
+      parts = ["title", "text", "url"].map((k) => String(f.get(k) || "").trim()).filter(Boolean),
+      // Multe aplicații pun același link și în text, și în url.
+      txt = parts.filter((p, i) => !parts.some((q, j) => j != i && q.includes(p) && (q != p || j < i))).join("\n"),
+      pics = f.getAll("file").filter((x) => x instanceof File && x.size && x.type.startsWith("image/")),
+      put = async (o, pic) => {
+        const id = crypto.randomUUID(),
+          at = home + "share/" + id;
+        if (pic) await c.put(at + ".img", new Response(pic));
+        await c.put(
+          at + ".json",
+          new Response(JSON.stringify({ id, at: Date.now(), src: "Distribuit", fresh: 1, ...o })),
+        );
+      };
+    if (pics.length) for (const p of pics.slice(0, 10)) await put({ txt: "", img: 1 }, p);
+    else if (txt) await put({ txt: txt.slice(0, 2000) });
+  } catch (x) {
+    console.error(x);
+  }
+  return Response.redirect(home, 303);
+}
 self.addEventListener("fetch", (e) => {
   const r = e.request;
+  if (r.method === "POST" && r.url === new URL("share", self.registration.scope).href) return e.respondWith(share(r));
   if (r.method !== "GET" || /supabase\.co/.test(r.url)) return;
   const u = new URL(r.url),
     same = u.origin === self.location.origin;

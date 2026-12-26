@@ -163,6 +163,7 @@ const FILES = [
   "src/js/journal/model.js",
   "src/js/dash/model.js",
   "src/js/core/quick.js",
+  "src/js/inbox/model.js",
   "src/js/search/find.js",
 ];
 

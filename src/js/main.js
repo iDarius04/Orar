@@ -89,3 +89,5 @@ function loadSync() {
 $("sk").addEventListener("click", () => $("main").focus({ preventScroll: true }));
 loadSync();
 window.addEventListener("online", loadSync);
+// Ce ai trimis din meniul Distribuie (sw.js) sau a rămas de verificat.
+inBoot();

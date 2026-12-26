@@ -71,13 +71,16 @@ function navDraw() {
       `<button type="button" class="ib" data-do="${act}" aria-label="${say}" data-tip="${say}" ${at}>${icon}</button>`;
   paint(
     $("top"),
-    `<div class="topw"><button type="button" class="tsr" data-do="search" aria-keyshortcuts="/">${ic("cauta")}<span>Caută în tot</span><kbd aria-hidden="true">/</kbd></button><div class="tact"><button type="button" class="btn pri" data-do="quick" aria-keyshortcuts="n">${ic("plus")}Adaugă</button>${tb("thToggle", ic(thGet() == "auto" ? "tema" : dark ? "luna" : "azi"), tema)}${tb("nav", ic("set"), "Setări", 'data-p="s"')}${tb("seOpen", (mail ? `<b>${esc(mail[0].toUpperCase())}</b>` : ic("cont")) + `<i data-sy="${sy.k}"></i>`, cont, 'data-v="cont"')}</div></div>`,
+    `<div class="topw"><button type="button" class="tsr" data-do="search" aria-keyshortcuts="/">${ic("cauta")}<span>Caută în tot</span><kbd aria-hidden="true">/</kbd></button><div class="tact">${inAll().length ? tb("inList", ic("tava") + `<b class="bdg">${inAll().length}</b>`, "De verificat: " + inAll().length) : ""}<button type="button" class="btn pri" data-do="quick" aria-keyshortcuts="n">${ic("plus")}Adaugă</button>${tb("thToggle", ic(thGet() == "auto" ? "tema" : dark ? "luna" : "azi"), tema)}${tb("nav", ic("set"), "Setări", 'data-p="s"')}${tb("seOpen", (mail ? `<b>${esc(mail[0].toUpperCase())}</b>` : ic("cont")) + `<i data-sy="${sy.k}"></i>`, cont, 'data-v="cont"')}</div></div>`,
   );
   // Butoanele de lângă titlu, pe telefon. Dacă toate paginile încap jos, al doilea deschide direct Setările.
   const more = navMore();
   paint(
     $("bar"),
-    icBtn("search", "cauta", "Caută") +
+    (inAll().length
+      ? `<button type="button" class="ib" data-do="inList" aria-label="De verificat: ${inAll().length}">${ic("tava")}<b class="bdg">${inAll().length}</b></button>`
+      : "") +
+      icBtn("search", "cauta", "Caută") +
       (more.length > 1
         ? icBtn("menu", "meniu", "Mai mult: " + more.map((k) => PAGES[k].name).join(", "))
         : icBtn("nav", "set", "Setări", 'data-p="s"')),

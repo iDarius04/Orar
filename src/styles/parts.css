@@ -264,3 +264,38 @@ details.sec > summary {
     flex-basis: 100%;
   }
 }
+
+/* Inbox: „De verificat”. Rândul deschide elementul; butonul de lângă el îl șterge. */
+.inr {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.inr > .li {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.inr b {
+  overflow-wrap: anywhere;
+}
+.ib:has(> .bdg) {
+  position: relative;
+}
+.ib > .bdg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--pen-bg);
+  color: var(--pen);
+  font: 600 12px/18px var(--disp);
+  text-align: center;
+}
+[data-form="wpSave"] > .note,
+[data-k="inkeys"] > .note,
+[data-k="inkeys"] > .rowb {
+  margin-block: 12px;
+}

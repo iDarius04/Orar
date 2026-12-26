@@ -48,6 +48,7 @@ src/
     journal/model.js         Jurnal: datele zilei, obiceiuri, obiective, notițe (S.zi)
     dash/model.js            widgeturile care există (WG), panourile tale, paginile din navigare (S.ui)
     core/quick.js            text obișnuit → tură, examen, activitate, temă, cheltuială
+    inbox/model.js           ce vine din telefon și așteaptă confirmarea (vezi INBOX.md)
     core/cfg.js              setările sincronizate (S.cfg)
     search/find.js           căutarea în toate datele
 

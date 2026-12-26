@@ -1,7 +1,8 @@
 // Panoul „Adaugă”: scrii un rând, vezi ce s-a înțeles din el și corectezi înainte să salvezi.
 // Recunoașterea textului și salvarea sunt în core/quick.js (quickParse, quickSave).
 // QK.q = ce se salvează; QK.own = câmpurile corectate de mână, pe care textul nu le mai schimbă.
-const QK = { text: "", q: null, own: {}, err: "" };
+// QK.from = elementul din Inbox de la care vine textul: e preluat (inClaim) chiar înainte de salvare.
+const QK = { text: "", q: null, own: {}, err: "", from: null, busy: false };
 const QK_EX = [
     "tură mâine 15:30-22",
     "examen statistică 20.01 la 9",
@@ -12,8 +13,8 @@ const QK_EX = [
   // Pictograma fiecărui fel; culoarea lui e în parts.css (.qkt).
   QK_IC = { todo: "ok", own: "orar", work: "munca", exam: "fac", cash: "bani" };
 // Deschide panoul. Cu un text gata scris (ex. dintr-un widget) arată direct ce s-a înțeles din el, cu focusul pe salvare.
-function qkOpen(text = "") {
-  Object.assign(QK, { text: String(text).trim().slice(0, 160), q: null, own: {}, err: "" });
+function qkOpen(text = "", from = null) {
+  Object.assign(QK, { text: String(text).trim().slice(0, 160), q: null, own: {}, err: "", from, busy: false });
   qkRead();
   sheet(qkDraw);
 }
@@ -44,10 +45,11 @@ function qkDraw() {
   const q = QK.q,
     ex = (t) =>
       `<button type="button" class="chip" data-do="qkEx" data-v="${t}">${ic(QK_IC[quickParse(t, azIso(new Date())).type])}${t}</button>`;
-  return `${shHead("Adaugă")}<form data-form="qk" class="stack"><label class="fl qkl">Scrie pe scurt ce și când<input name="t" data-in="qkText" ${q ? "" : "data-first"} maxlength="160" autocomplete="off" enterkeyhint="done" placeholder="dentist marți la 16" value="${esc(QK.text)}"></label>${
+  const wait = inAll().length;
+  return `${shHead("Adaugă", QK.from && QK.from.note ? esc(QK.from.note) : "")}<form data-form="qk" class="stack"><label class="fl qkl">Scrie pe scurt ce și când<input name="t" data-in="qkText" ${q ? "" : "data-first"} maxlength="160" autocomplete="off" enterkeyhint="done" placeholder="dentist marți la 16" value="${esc(QK.text)}"></label>${
     q
       ? qkFields(q)
-      : `<div class="qkex"><p class="st">De exemplu</p><div class="chips">${QK_EX.map(ex).join("")}</div></div><div class="qkm">${btn("acNew", ic("orar") + "Formularul complet pentru orar")}${btn("woPaste", ic("copie") + "Lipește mai multe ture")}</div>`
+      : `<div class="qkex"><p class="st">De exemplu</p><div class="chips">${QK_EX.map(ex).join("")}</div></div><div class="qkm">${btn("acNew", ic("orar") + "Formularul complet pentru orar")}${btn("woPaste", ic("copie") + "Lipește mai multe ture")}${inPick()}${wait ? btn("inList", ic("tava") + `De verificat (${wait})`) : ""}</div>`
   }</form>`;
 }
 // Sub dată: ziua săptămânii, cât mai e până atunci și cât durează, ca o greșeală să sară în ochi.
@@ -143,9 +145,10 @@ DOC.qk = (el) => {
   qkRead();
   sheetDraw();
 };
-DOF.qk = () => {
-  const q = QK.q;
-  if (!q) return;
+DOF.qk = async () => {
+  const q = QK.q,
+    from = QK.from;
+  if (!q || QK.busy) return;
   const timed = q.type == "own" || q.type == "work" || q.type == "exam",
     i = q.d ? dayIndex(q.d) : -1;
   QK.err =
@@ -159,8 +162,17 @@ DOF.qk = () => {
             ? "Ora de final trebuie să fie după ora de început."
             : "";
   if (QK.err) return sheetDraw();
+  if (from) {
+    QK.busy = true;
+    const err = await inClaim(from);
+    if (QK.from === from) QK.busy = false;
+    if (err) {
+      QK.err = err;
+      return sheetDraw();
+    }
+  }
   let msg = "";
-  sheetClose();
+  inNext(from);
   if (q.type == "exam" && q.c && !/^examen/i.test(q.name)) q.name = "Examen " + q.name;
   act(
     () => msg,
