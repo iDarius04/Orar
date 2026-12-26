@@ -40,7 +40,7 @@ function seAccount() {
     "Cont",
     `<div class="serow">${
       UID
-        ? `<p class="g"><b>${esc(umail)}</b><small>${st}</small></p><div class="rowb">${btn("seSync", "Sincronizează acum")}${btn("seOut", "Ieși din cont", "", "dng")}</div>`
+        ? `<p class="g"><b>${esc(umail)}</b><small>${st}</small></p><div class="rowb">${syncHold ? btn("seReload", "Reîncarcă aplicația", "", "pri") : btn("seSync", "Sincronizează acum")}${btn("seOut", "Ieși din cont", "", "dng")}</div>`
         : had
           ? `<p class="g">${st ? cap(st) + "." : "Se conectează…"}<small>Modificările se salvează pe dispozitivul acesta și ajung în cont când revine internetul.</small></p>`
           : `<p class="g">Folosești aplicația fără cont: datele sunt doar pe dispozitivul acesta. Cu un cont le ai și pe telefon, și pe laptop.</p>${btn("seIn", "Intră în cont sau creează unul", "", "pri")}`
@@ -345,6 +345,7 @@ Object.assign(DO, {
   seIn: () => showLogin(),
   seOut: () => logout(),
   seSync: () => pull(),
+  seReload: () => location.reload(),
   seTplDel: (el) => {
     if (woTpl().length < 2)
       return toast("Lista are nevoie de cel puțin o tură. Adaugă alta, apoi scoate-o pe aceasta.");
@@ -429,7 +430,9 @@ Object.assign(DOC, {
       SE.file = bkRead(await file.text());
       sheet(seFileDraw);
     } catch (e) {
-      err.textContent = "Fișierul nu e o copie făcută de aplicație, sau e stricat. Datele tale au rămas neschimbate.";
+      err.textContent = e.newer
+        ? "Copia e făcută cu o versiune mai nouă a aplicației. Reîncarcă aplicația și mai încearcă. Datele tale au rămas neschimbate."
+        : "Fișierul nu e o copie făcută de aplicație, sau e stricat. Datele tale au rămas neschimbate.";
     }
     el.value = "";
   },

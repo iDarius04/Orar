@@ -46,7 +46,7 @@ function navSync() {
         ? "go"
         : /^offline/.test(t)
           ? "off"
-          : /lipsește|invalide/.test(t)
+          : /lipsește|invalide|versiune/.test(t)
             ? "bad"
             : "loc",
   };

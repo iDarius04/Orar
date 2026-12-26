@@ -115,8 +115,11 @@ variabile în `base.css`, iar nuanțele le alege utilizatorul, deci nu se scriu 
 
 - Toată starea e în obiectul `S`. Cheile sincronizate sunt în `SK` (`core/state.js`).
 - Local: `localStorage["orar-v2"]`. Pe server: un rând pe utilizator în `orar_data` (coloana `state`, JSON).
-- Versiunea formatului e `S.v` (acum 6). Orice schimbare a formei datelor trece prin `migrate()` și primește
-  un test în `tests/unit/migration.test.js`. O cheie nouă are nevoie de regula ei `clean…()`, altfel dispare la sincronizare.
+- Versiunea formatului e `DATA_V` (`core/state.js`, acum 6) și stă în date ca `S.v`. Orice schimbare a formei datelor trece
+  prin `migrate()` și primește un test în `tests/unit/migration.test.js`. O cheie nouă are nevoie de regula ei `clean…()`,
+  altfel dispare la sincronizare.
+- **`DATA_V` crește la orice cheie sau câmp nou salvat**, chiar dacă datele vechi rămân bune. Altfel versiunile vechi ale
+  aplicației nu au cum să știe că există ceva ce ele ar șterge (vezi „Sincronizarea”).
 - `S.money`, `S.food`, `S.gym`, `S.zi`, `S.fac`, `S.work`, `S.todo` și `S.ui` se creează la prima folosire. Elementele din
   liste au `id`, ca `m3()` să le combine unul câte unul.
 - `S.ui` = tabloul Azi (`bd` panouri, `wg` widgeturi), paginile din navigare (`nav`) și aspectul (`look`). Cât timp n-ai
@@ -135,6 +138,11 @@ variabile în `base.css`, iar nuanțele le alege utilizatorul, deci nu se scriu 
 - `pull()` compară trei variante: ultima stare sincronizată (în `localStorage["orar-base:<user>"]`), cea locală
   și cea de pe server, și le combină cu `m3()`. La conflict câștigă varianta locală.
 - `pull()` rulează la login, la fiecare 20 de secunde și când pagina redevine vizibilă.
+- **Date dintr-o versiune mai nouă.** Aplicația se deschide din copia de pe dispozitiv, deci după o lansare versiunea veche mai
+  rulează o dată. Dacă în cont găsește `v` mai mare decât `DATA_V`, `holdSync()` oprește sincronizarea: nu ia și nu trimite
+  nimic, modificările rămân pe dispozitiv, iar când versiunea nouă s-a instalat apare butonul „Reîncarcă”. După reîncărcare
+  se combină cu contul. De aceea, după o lansare care crește `DATA_V`, o problemă se repară cu încă o versiune, nu prin
+  întoarcerea la cea veche.
 - **Varianta veche a aplicației** nu cunoaște `S.fac`, `S.work`, `S.todo` și `S.ui` și șterge mutările din semestrul II. Dacă ea a
   scris ultima, `fromOld()` (sync/auth.js) pune la loc ce lipsește din ultima stare sincronizată și trimite înapoi în cont.
 

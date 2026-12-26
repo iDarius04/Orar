@@ -19,9 +19,11 @@ const num = (v, a, b, d) => {
 const isK = (k) => typeof k == "string" && /^\d{4}-\d\d-\d\d$/.test(k);
 function clean(d) {
   if (!d || typeof d != "object") throw new Error("format necunoscut");
+  // Validarea păstrează doar câmpurile pe care le știe, deci datele mai noi ar ieși de aici cu lipsuri.
+  if (newer(d)) throw Object.assign(new Error("versiune mai nouă"), { newer: true });
   d = migrate(JSON.parse(JSON.stringify(d)));
   const o = {
-    v: 6,
+    v: DATA_V,
     dx: {},
     exam: {},
     par0: d.par0 == 2 ? 2 : 1,
@@ -129,7 +131,7 @@ function clean(d) {
 }
 // ===== Export, import și copiile automate =====
 const bkJson = () =>
-  JSON.stringify({ app: "orar-1022", versiune: 6, exportat: new Date().toISOString(), date: pack() }, null, 1);
+  JSON.stringify({ app: "orar-1022", versiune: DATA_V, exportat: new Date().toISOString(), date: pack() }, null, 1);
 // Descarcă un text ca fișier.
 function saveFile(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type })),

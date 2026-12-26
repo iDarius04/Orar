@@ -1,4 +1,8 @@
 // Starea aplicației (S), migrarea formatelor vechi și salvarea în localStorage.
+// Versiunea formatului datelor. Crește la orice cheie sau câmp nou salvat, nu doar când se schimbă forma celor vechi:
+// după ea își dă seama o versiune veche a aplicației că nu știe tot ce e în cont (vezi holdSync, sync/auth.js).
+const DATA_V = 6,
+  newer = (o) => !!o && +o.v > DATA_V;
 // Migrare v2 -> v3: săptămânile nu mai sunt indici relativi la 26.10, ci data de luni (ex. "2026-10-26")
 const wkOld = (i) => iso(new Date(OLDB0 + i * 7 * DAY));
 function migrate(o) {
@@ -26,12 +30,12 @@ function migrate(o) {
     o.exam = o.exam || {};
     o.v = 5;
   }
-  if (o.v < 6) o.v = 6;
+  if (o.v < DATA_V) o.v = DATA_V;
   return o;
 }
 // Starea goală: la prima pornire, la deconectare și la „fără cont”.
 const freshState = () => ({
-  v: 6,
+  v: DATA_V,
   dx: {},
   exam: {},
   par0: 1,

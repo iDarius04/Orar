@@ -15,7 +15,14 @@ bkAuto(azIso(new Date()));
 $("lgd").setAttribute("stroke-dasharray", (nowH() / 24) * 100 + " 200");
 // Versiunea nouă se instalează în fundal (sw.js). Pagina de față are deja toate fișierele, deci o poate lăsa să ia locul
 // celei vechi; o vezi la următoarea deschidere.
-if ("serviceWorker" in navigator)
+if ("serviceWorker" in navigator) {
+  // La prima vizită pagina nu e ținută de nicio versiune, deci preluarea nu înseamnă că a apărut una nouă.
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had) return;
+    swNew = true;
+    if (syncHold) holdTell();
+  });
   navigator.serviceWorker
     .register("sw.js")
     .then((r) => {
@@ -29,6 +36,7 @@ if ("serviceWorker" in navigator)
       r.addEventListener("updatefound", () => go(r.installing));
     })
     .catch(() => {});
+}
 // Fără sincronizare: cine are deja cont sau a ales „fără cont” intră direct în aplicație, cu datele de pe dispozitiv.
 const noSync = (msg) => {
   if (localStorage.getItem("orar-user")) return SY("offline: se sincronizează la reconectare");
