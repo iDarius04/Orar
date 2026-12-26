@@ -329,7 +329,7 @@ Object.assign(DO, {
     ttFocus();
   },
   woPaste: () => {
-    Object.assign(WP, { text: "", rows: null, bad: [], err: "" });
+    Object.assign(WP, { text: "", rows: null, bad: [], late: [], err: "", from: null, gone: [], busy: false });
     sheet(wpDraw);
   },
   wpBack: () => {
@@ -377,28 +377,53 @@ $("wo").addEventListener("keydown", (e) => {
   cell().focus();
 });
 // ===== Lipirea turelor dintr-un text =====
-const WP = { text: "", rows: null, bad: [], late: [], err: "" };
+// WP.from = elementul din Inbox de la care vine lista; atunci WP.gone = turele din program care nu mai sunt în ea.
+const WP = { text: "", rows: null, bad: [], late: [], err: "", from: null, gone: [], busy: false };
+// Lista venită prin Inbox se deschide direct la turele găsite.
+function wpOpen(it) {
+  Object.assign(WP, { text: it.txt, rows: null, bad: [], late: [], err: "", from: it, gone: [], busy: false });
+  wpFind();
+  sheet(wpDraw);
+}
 function wpDraw() {
   if (!WP.rows)
     return `${shHead("Lipește turele", "Câte una pe rând, cu data și orele.")}<form data-form="wp" class="stack"><label class="fl">Turele<textarea name="t" rows="8" data-in="wp" data-first spellcheck="false" placeholder="07.12 15:30-22:00&#10;marți 8 dec 13-22">${esc(WP.text)}</textarea></label><p class="err" role="alert">${WP.err}</p><div class="sha"><button type="submit" class="btn pri">Arată turele găsite</button></div></form>`;
   const add = WP.rows.filter((q) => q.on && !q.old),
-    sum = woSum(add);
-  return `${shHead(plural(WP.rows.length, "tură găsită", "ture găsite"), "Scoate bifa de la cele pe care nu le vrei.")}<form data-form="wpSave"><ul>${WP.rows
+    out = WP.gone.filter((q) => q.on),
+    sum = woSum(add),
+    all = woSum(WP.rows).paid,
+    it = WP.from,
+    same = it && it.total && Math.abs(all - it.total) < 0.01;
+  return `${shHead(plural(WP.rows.length, "tură găsită", "ture găsite"), "Scoate bifa de la cele pe care nu le vrei.")}${it && it.note ? `<div class="note red"><p>${esc(it.note)}</p></div>` : ""}<form data-form="wpSave"><ul>${WP.rows
     .map(
       (q, i) =>
         `<li><label class="li wpr"><input type="checkbox" data-ch="wpRow" data-i="${i}"${q.on && !q.old ? " checked" : ""}${q.old ? " disabled" : ""}><span class="g"><b>${cap(kMid(q.d))}, ${ttTime(q)}</b>${q.old ? "<small>e deja în program</small>" : q.hit ? `<small class="bad">se suprapune cu ${q.hit}</small>` : ""}</span><span class="r mut">${nr(q.paid, 2)} h</span></label></li>`,
     )
-    .join(
-      "",
-    )}</ul>${WP.bad.length ? `<div class="note red"><p><b>Rânduri neînțelese:</b> ${WP.bad.map(esc).join("; ")}.</p></div>` : ""}${WP.late.length ? `<div class="note red"><p><b>După sfârșitul calendarului:</b> ${andList(WP.late)}.</p></div>` : ""}<div class="sha"><button type="submit" class="btn pri"${add.length ? "" : " disabled"}>Pune ${plural(add.length, "tură", "ture")} în program</button>${btn("wpBack", "Înapoi la text")}</div>${add.length ? `<p class="st wpt">În total ${woPay(sum)}.</p>` : ""}</form>`;
+    .join("")}</ul>${
+    it && it.total
+      ? `<div class="note${same ? "" : " red"}"><p>${same ? `Totalul se potrivește: ${nr(it.total, 2)} h plătite.` : `<b>Totalul nu se potrivește:</b> ${nr(it.total, 2)} h în poză, ${nr(all, 2)} h aici. Verifică orele.`}</p></div>`
+      : ""
+  }${
+    WP.gone.length
+      ? `<h3>Nu mai sunt în listă</h3><p class="st">Sunt în programul tău, dar nu și în lista primită. Bifează-le pe cele de scos.</p><ul>${WP.gone
+          .map(
+            (q, i) =>
+              `<li><label class="li wpr"><input type="checkbox" data-ch="wpGone" data-i="${i}"${q.on ? " checked" : ""}><span class="g"><b>${cap(kMid(q.d))}, ${ttTime(q)}</b></span><span class="r mut">${nr(q.paid, 2)} h</span></label></li>`,
+          )
+          .join("")}</ul>`
+      : ""
+  }${WP.bad.length ? `<div class="note red"><p><b>Rânduri neînțelese:</b> ${WP.bad.map(esc).join("; ")}.</p></div>` : ""}${WP.late.length ? `<div class="note red"><p><b>După sfârșitul calendarului:</b> ${andList(WP.late)}.</p></div>` : ""}<p class="err" role="alert">${WP.err}</p><div class="sha">${
+    it && !add.length && !out.length
+      ? btn("inDone", "Nu schimba nimic", "", "pri")
+      : `<button type="submit" class="btn pri"${add.length + out.length ? "" : " disabled"}>${add.length || !out.length ? `Pune ${plural(add.length, "tură", "ture")} în program` : ""}${out.length ? (add.length ? ", scoate " : "Scoate ") + (add.length ? out.length : plural(out.length, "tură", "ture")) : ""}</button>`
+  }${btn("wpBack", "Înapoi la text")}</div>${add.length ? `<p class="st wpt">În total ${woPay(sum)}.</p>` : ""}</form>`;
 }
 DOI.wp = (el) => (WP.text = el.value);
 DOC.wpRow = (el) => {
   WP.rows[+el.dataset.i].on = el.checked;
   sheetDraw();
 };
-DOF.wp = (f) => {
-  WP.text = f.elements.t.value;
+function wpFind() {
   const r = woParse(WP.text, azIso(new Date())),
     // Același rând lipit de două ori e o singură tură; ce trece de sfârșitul calendarului nu se poate pune.
     rows = r.rows.filter(
@@ -429,11 +454,44 @@ DOF.wp = (f) => {
         });
       })
     : null;
+  WP.gone = WP.from && WP.rows ? inGone(WP.rows).map((q) => ({ d: q.d, s: q.s, e: q.e, paid: q.paid, on: false })) : [];
+}
+DOF.wp = (f) => {
+  WP.text = f.elements.t.value;
+  wpFind();
   sheetDraw();
 };
-DOF.wpSave = () => {
-  const l = WP.rows.filter((q) => q.on && !q.old);
-  sheetClose();
-  if (l[0]) woM = l[0].d.slice(0, 7);
-  act(plural(l.length, "tură pusă", "ture puse") + " în program", () => l.forEach((q) => woAdd(q.d, q.s, q.e)));
+DOC.wpGone = (el) => {
+  WP.gone[+el.dataset.i].on = el.checked;
+  sheetDraw();
+};
+DOF.wpSave = async () => {
+  const l = WP.rows.filter((q) => q.on && !q.old),
+    out = WP.gone.filter((q) => q.on),
+    from = WP.from;
+  if (WP.busy || !(l.length + out.length)) return;
+  if (from) {
+    WP.busy = true;
+    WP.err = await inClaim(from);
+    if (WP.from === from) WP.busy = false;
+    if (WP.err) return sheetDraw();
+  }
+  inNext(from);
+  woM = (l[0] || out[0]).d.slice(0, 7);
+  act(
+    [
+      l.length && plural(l.length, "tură pusă", "ture puse"),
+      out.length && plural(out.length, "tură scoasă", "ture scoase"),
+    ]
+      .filter(Boolean)
+      .join(", ") + (out.length ? "" : " în program"),
+    () => {
+      l.forEach((q) => woAdd(q.d, q.s, q.e));
+      // Căutate din nou: programul se poate schimba prin sincronizare cât e panoul deschis.
+      out.forEach((q) => {
+        const t = woList(q.d, q.d).find((y) => y.s == q.s && y.e == q.e);
+        if (t) woDel(t);
+      });
+    },
+  );
 };

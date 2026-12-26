@@ -98,6 +98,7 @@ function load({ storage = memoryStorage(), answer = true, real = false, edit = {
   if (!real) vm.runInContext("var clean = (d) => JSON.parse(JSON.stringify(d));", ctx);
   vm.runInContext(
     `var render = () => {}, toast = () => {};
+     var inShow = () => {}, inPull = () => {}, inWipe = () => {};
      var ask = async (title) => (__asked.push(title), __answer);`,
     ctx,
   );

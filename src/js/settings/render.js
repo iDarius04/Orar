@@ -10,6 +10,7 @@ const SE_PARTS = {
   azi: "Pagina Azi",
   munca: "Muncă",
   bal: "Echilibru",
+  tel: "Telefon",
   cal: "Calendar",
   date: "Copie de siguranță",
   taste: "Taste",
@@ -26,7 +27,7 @@ function seRender() {
       )
       .join(
         "",
-      )}</ul></nav><div class="ses">${seAccount()}${seLook()}${sePages()}${seToday()}${seWork()}${seBalance()}${seCalendar()}${seCopies()}${seKeys()}</div></div>`,
+      )}</ul></nav><div class="ses">${seAccount()}${seLook()}${sePages()}${seToday()}${seWork()}${seBalance()}${seSec("tel", "Trimite din telefon", inSettings())}${seCalendar()}${seCopies()}${seKeys()}</div></div>`,
   );
 }
 const seSec = (id, title, body) =>
